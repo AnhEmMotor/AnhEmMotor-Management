@@ -1,7 +1,16 @@
 <script setup lang="ts">
-import { upgradeLogList } from '@/mock/upgrade/changeLog';
-
 defineOptions({ name: 'ChangeLog' });
+
+interface UpgradeLogItem {
+  version: string;
+  date: string;
+  title: string;
+  detail?: string[];
+  remark?: string;
+  requireReLogin?: boolean;
+}
+
+const upgradeLogList: UpgradeLogItem[] = [];
 </script>
 
 <template>

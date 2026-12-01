@@ -30,8 +30,6 @@
     "node_modules",
     "dist",
     "**/*.js",
-    "src/views/analytics-reporting",
-    "src/views/contract",
     "src/hooks/core/useChart.ts"
   ]
 }

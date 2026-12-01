@@ -28,7 +28,7 @@ import { Permissions } from '@/domain/constants/permissions';
 import type { InventoryReceipt, InputInfo } from '@/domain/inventory/receipt.types';
 import AuditTrailModal from '@/components/business/audit-trail-modal/index.vue';
 import ImportResultDialog from '@/components/business/import-result-dialog/index.vue';
-import { useInventoryReceiptTable } from '@/views/inventory/input/hooks/useInventoryReceiptTable';
+import { useInventoryReceiptTable } from '@/modules/Warehouse/logic/inventory/input/hooks/useInventoryReceiptTable';
 
 defineOptions({ name: 'InventoryReceipt' });
 

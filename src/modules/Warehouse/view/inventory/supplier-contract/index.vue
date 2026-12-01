@@ -13,7 +13,7 @@ import {
   View,
 } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
-import { useSupplierContractTable } from '@/views/inventory/supplier-contract/hooks/useSupplierContractTable';
+import { useSupplierContractTable } from '@/modules/Warehouse/logic/inventory/supplier-contract/hooks/useSupplierContractTable';
 import type { SupplierContractStatus } from '@/domain/supplier/contract.types';
 
 defineOptions({ name: 'InventorySupplierContract' });

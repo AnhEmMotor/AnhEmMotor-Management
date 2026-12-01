@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { Plus } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus';
-import ReportPageHeader from '@/views/analytics-reporting/components/ReportPageHeader.vue';
+import ReportPageHeader from '@/modules/Accountant/view/reporting/ReportPageHeader.vue';
 import { useWarrantyCategoryTable } from '@/modules/Factory/logic/service/warranty-category/hooks/useWarrantyCategoryTable';
 import type { WarrantyTerm } from '@/domain/warranty/warranty-category.types';
 

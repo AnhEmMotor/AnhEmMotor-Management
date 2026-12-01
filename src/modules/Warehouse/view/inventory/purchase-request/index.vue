@@ -19,7 +19,7 @@ import {
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import AuditTrailModal from '@/components/business/audit-trail-modal/index.vue';
-import { usePurchaseRequestTable } from '@/views/inventory/purchase-request/hooks/usePurchaseRequestTable';
+import { usePurchaseRequestTable } from '@/modules/Warehouse/logic/inventory/purchase-request/hooks/usePurchaseRequestTable';
 import ImportResultDialog from '@/components/business/import-result-dialog/index.vue';
 import { formatImageUrl } from '@/common/utils/image';
 

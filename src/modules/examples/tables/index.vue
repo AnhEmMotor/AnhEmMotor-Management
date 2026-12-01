@@ -13,7 +13,6 @@ import {
 import { ElMessageBox } from 'element-plus';
 import { useTable, CacheInvalidationStrategy } from '@/common/composables/useTable';
 import { fetchGetUserList } from '@/api/auth';
-import { ACCOUNT_TABLE_DATA } from '@/mock/temp/formData';
 import { getColumnKey } from '@/common/composables/useTableColumns';
 
 defineOptions({ name: 'AdvancedTableDemo' });
@@ -289,9 +288,9 @@ const {
     dataTransformer: (records) => {
       if (!Array.isArray(records)) return [];
 
-      return records.map((item, index: number) => ({
+      return records.map((item) => ({
         ...item,
-        avatar: ACCOUNT_TABLE_DATA[index % ACCOUNT_TABLE_DATA.length].avatar,
+        avatar: item.avatar ?? '',
         department: ['kỹthuậtbộ', 'sinhsản phẩmbộ', 'vậndoanhbộ', 'thịtrườngbộ', 'thiếtkếbộ'][
           Math.floor(Math.random() * 5)
         ],

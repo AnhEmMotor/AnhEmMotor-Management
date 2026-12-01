@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { echarts } from '@/plugins/echarts';
 import { useSettingStore } from '@/application/store/setting';
-import chinaMapJson from '@/mock/json/chinaMap.json';
 import type { MapChartProps } from '@/types/component/chart';
+
+const chinaMapJson: { features: Array<{ properties: Record<string, unknown> }> } = {
+  features: [],
+};
 
 defineOptions({ name: 'ArtMapChart' });
 
@@ -25,7 +28,7 @@ const emit = defineEmits<{
 }>();
 
 const isEmpty = computed(() => {
-  return props.isEmpty || (!props.mapData?.length && !chinaMapJson);
+  return props.isEmpty || (!props.mapData?.length && !chinaMapJson.features.length);
 });
 
 const prepareMapData = (geoJson: { features: Array<{ properties: Record<string, unknown> }> }) => {

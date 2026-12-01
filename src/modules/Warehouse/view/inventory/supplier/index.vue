@@ -17,7 +17,7 @@ import {
   WarningFilled,
   Help,
 } from '@element-plus/icons-vue';
-import { useSupplierTable } from '@/views/inventory/supplier/hooks/useSupplierTable';
+import { useSupplierTable } from '@/modules/Warehouse/logic/inventory/supplier/hooks/useSupplierTable';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 

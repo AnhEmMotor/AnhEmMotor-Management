@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { commentList } from '@/mock/temp/commentList';
-
 defineOptions({ name: 'ArticleComment' });
 
 interface CommentItem {
@@ -12,6 +10,8 @@ interface CommentItem {
   userName: string;
   color?: string;
 }
+
+const commentList = reactive<CommentItem[]>([]);
 
 const COLOR_LIST = ['#D8F8FF', '#FDDFD9', '#FCE6F0', '#D3F8F0', '#FFEABC', '#F5E1FF', '#E1E6FE'];
 
