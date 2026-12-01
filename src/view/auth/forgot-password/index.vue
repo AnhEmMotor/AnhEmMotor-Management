@@ -1,3 +1,51 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { Message, Key, Back } from '@element-plus/icons-vue';
+import { fetchForgotPassword } from '@/api/auth';
+
+const router = useRouter();
+
+const email = ref('');
+const isLoading = ref(false);
+const errorMessage = ref('');
+const successMessage = ref('');
+
+const handleForgotPassword = async () => {
+  if (isLoading.value) return;
+  if (!email.value) {
+    errorMessage.value = 'Vui lòng nhập địa chỉ email';
+    return;
+  }
+
+  isLoading.value = true;
+  errorMessage.value = '';
+  successMessage.value = '';
+
+  try {
+    const res = await fetchForgotPassword({ email: email.value });
+
+    let message: unknown;
+    if (typeof res === 'object' && res !== null && 'data' in res) {
+      const payload = res.data;
+      if (typeof payload === 'object' && payload !== null && 'message' in payload) {
+        message = payload.message;
+      }
+    }
+    successMessage.value =
+      typeof message === 'string' && message
+        ? message
+        : 'Vui lòng kiểm tra email của bạn để nhận link đặt lại mật khẩu.';
+
+    email.value = '';
+  } catch (error: unknown) {
+    errorMessage.value = error instanceof Error ? error.message : 'Gửi yêu cầu thất bại';
+  } finally {
+    isLoading.value = false;
+  }
+};
+</script>
+
 <template>
   <div class="forgot-password-page">
     <div class="login-bg-overlay"></div>
@@ -70,46 +118,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
-import { Message, Key, Back } from '@element-plus/icons-vue';
-import { fetchForgotPassword } from '@/api/auth';
-
-const router = useRouter();
-
-const email = ref('');
-const isLoading = ref(false);
-const errorMessage = ref('');
-const successMessage = ref('');
-
-const handleForgotPassword = async () => {
-  if (!email.value) {
-    errorMessage.value = 'Vui lòng nhập địa chỉ email';
-    return;
-  }
-
-  isLoading.value = true;
-  errorMessage.value = '';
-  successMessage.value = '';
-
-  try {
-    const res = await fetchForgotPassword({ email: email.value });
-
-    if (res.data) {
-      successMessage.value =
-        res.data.message || 'Vui lòng kiểm tra email của bạn để nhận link đặt lại mật khẩu.';
-    }
-
-    email.value = '';
-  } catch (error: any) {
-    errorMessage.value = error.message || 'Gửi yêu cầu thất bại';
-  } finally {
-    isLoading.value = false;
-  }
-};
-</script>
 
 <style lang="scss" scoped>
 .forgot-password-page {

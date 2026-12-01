@@ -1,326 +1,3 @@
-<template>
-  <div class="resp-page flex flex-col gap-4 pb-5">
-    <div class="resp-stats-3 grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="md:col-span-1 flex flex-col justify-between">
-        <ArtStatsCard
-          title="Tổng nợ NCC"
-          :count="formatCurrency(totalSuppliersDebt)"
-          description="Số tiền nợ của các nhà cung cấp hiển thị trên trang này"
-          icon="ri:money-cny-box-line"
-          iconStyle="bg-danger"
-          class="h-full"
-        />
-      </div>
-
-      <ElCard
-        class="md:col-span-2 art-table-card flex flex-col"
-        body-style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 12px;"
-      >
-        <template #header>
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-gray-800 text-sm">Cơ cấu công nợ theo nhà cung cấp</span>
-          </div>
-        </template>
-        <div class="w-full flex items-center justify-center min-h-[200px]">
-          <div ref="debtChartRef" class="w-full h-[200px]"></div>
-        </div>
-      </ElCard>
-    </div>
-
-    <ElCard class="flex-1 art-table-card">
-      <template #header>
-        <div class="flex items-center gap-4 justify-between">
-          <div class="flex items-center gap-4">
-            <h4 class="m-0 font-bold text-gray-800 text-lg">Quản lý Công nợ nhà cung cấp</h4>
-          </div>
-          <div class="flex gap-2">
-            <ElDatePicker
-              v-model="dateRange"
-              type="daterange"
-              range-separator="-"
-              start-placeholder="Từ ngày"
-              end-placeholder="Đến ngày"
-              size="small"
-              value-format="YYYY-MM-DD"
-              @change="onDateFilterChange"
-              style="width: 220px"
-            />
-            <ElButton type="warning" size="small" @click="openMissingProofs">
-              Nợ thiếu ảnh minh chứng
-            </ElButton>
-            <ElButton
-              type="success"
-              size="small"
-              :loading="exporting"
-              @click="exportSupplierDebtExcel"
-            >
-              <ArtSvgIcon icon="ri:file-excel-2-line" />
-              Xuất Excel
-            </ElButton>
-            <ElButton type="primary" size="small" @click="fetchSupplierDebts">
-              <ElIcon class="mr-1"><Refresh /></ElIcon> Làm mới
-            </ElButton>
-          </div>
-        </div>
-      </template>
-
-      <ArtTable :data="supplierDebts" :columns="supplierColumns" v-loading="loading">
-        <template #totalDebt="{ row }">
-          <span class="font-bold text-red-500">
-            {{ formatCurrency(row.totalDebt) }}
-          </span>
-        </template>
-        <template #operation="{ row }">
-          <div class="flex gap-2 justify-center items-center">
-            <ElButton
-              type="success"
-              size="small"
-              v-auth="'Permissions.Warehouse.DebtPaymentManagement.Create'"
-              :disabled="row.totalDebt <= 0"
-              @click="openPaymentForm(row)"
-            >
-              Thanh toán
-            </ElButton>
-            <ElButton type="primary" size="small" link @click="openPaymentLogs(row)">
-              Lịch sử thanh toán
-            </ElButton>
-          </div>
-        </template>
-      </ArtTable>
-
-      <div class="mt-4 flex justify-end">
-        <ElPagination
-          v-model:current-page="currentPage"
-          v-model:page-size="pageSize"
-          :page-sizes="[10, 20, 50, 100]"
-          :total="total"
-          layout="total, sizes, prev, pager, next, jumper"
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
-        />
-      </div>
-    </ElCard>
-
-    <ElDialog
-      v-model="paymentFormVisible"
-      :title="`Thanh toán nợ cho nhà cung cấp: ${selectedSupplierToPay?.name}`"
-      width="450px"
-      append-to-body
-    >
-      <div v-if="selectedSupplierToPay" class="space-y-4">
-        <div class="bg-gray-50 p-4 rounded-lg text-sm space-y-2">
-          <div class="flex justify-between">
-            <span class="text-gray-500">Tổng dư nợ hiện tại:</span>
-            <span class="font-bold text-red-500">{{
-              formatCurrency(selectedSupplierToPay.totalDebt)
-            }}</span>
-          </div>
-          <div class="text-xs text-gray-500 mt-2">
-            Hệ thống sẽ tự động cấn trừ số tiền thanh toán vào các đơn nợ từ cũ nhất đến mới nhất.
-          </div>
-        </div>
-        <ElForm label-position="top">
-          <ElFormItem label="Số tiền thanh toán (VNĐ)">
-            <ElInputNumber
-              v-model="paymentAmount"
-              :min="1"
-              :max="selectedSupplierToPay.totalDebt"
-              class="w-full"
-              :controls="false"
-              :formatter="formatCurrencyInput"
-              :parser="parseCurrencyInput"
-            />
-          </ElFormItem>
-          <ElFormItem label="Hình ảnh minh chứng (không bắt buộc)">
-            <ElUpload
-              action="#"
-              list-type="picture-card"
-              :auto-upload="false"
-              multiple
-              v-model:file-list="paymentProofFiles"
-              accept="image/*"
-            >
-              <ElIcon><Plus /></ElIcon>
-            </ElUpload>
-          </ElFormItem>
-        </ElForm>
-      </div>
-      <template #footer>
-        <div class="flex justify-end gap-2">
-          <ElButton @click="paymentFormVisible = false">Hủy</ElButton>
-          <ElButton type="primary" :loading="paying" @click="submitPayment">Xác nhận</ElButton>
-        </div>
-      </template>
-    </ElDialog>
-
-    <ElDialog
-      v-model="paymentLogsVisible"
-      :title="`Lịch sử thanh toán - ${selectedSupplierLogs?.name}`"
-      width="800px"
-      append-to-body
-      destroy-on-close
-    >
-      <div v-loading="logsLoading">
-        <ElTable :data="paymentLogs" border stripe style="width: 100%">
-          <ElTableColumn label="Thời gian" width="160" align="center">
-            <template #default="{ row }">
-              {{ new Date(row.paymentDate).toLocaleString('vi-VN') }}
-            </template>
-          </ElTableColumn>
-          <ElTableColumn label="Người trả" min-width="150">
-            <template #default="{ row }">
-              {{ row.createdBy?.fullName || row.createdBy?.userName || 'Hệ thống' }}
-            </template>
-          </ElTableColumn>
-          <ElTableColumn label="Số tiền trả" width="150" align="right">
-            <template #default="{ row }">
-              <span class="text-success font-bold">{{ formatCurrency(row.amountPaid) }}</span>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn label="Dư nợ còn lại" width="150" align="right">
-            <template #default="{ row }">
-              <span class="text-danger">{{ formatCurrency(row.remainingDebt) }}</span>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn label="Hình ảnh" width="120" align="center">
-            <template #default="{ row }">
-              <ElButton
-                v-if="row.hasProofImage"
-                type="primary"
-                size="small"
-                v-auth="'Permissions.Warehouse.DebtPaymentManagement.Edit'"
-                link
-                @click="viewProofImages(row)"
-              >
-                Xem / Sửa
-              </ElButton>
-              <ElButton
-                v-else
-                type="success"
-                size="small"
-                v-auth="'Permissions.Warehouse.DebtPaymentManagement.Edit'"
-                link
-                @click="viewProofImages(row)"
-              >
-                Thêm ảnh
-              </ElButton>
-            </template>
-          </ElTableColumn>
-        </ElTable>
-      </div>
-    </ElDialog>
-
-    <ElDialog
-      v-model="missingProofsVisible"
-      title="Danh sách thanh toán thiếu ảnh minh chứng"
-      width="800px"
-      append-to-body
-      destroy-on-close
-    >
-      <div v-loading="missingProofsLoading">
-        <ElTable :data="missingProofsData" border stripe style="width: 100%">
-          <ElTableColumn label="Thời gian" width="160" align="center">
-            <template #default="{ row }">
-              {{ new Date(row.paymentDate).toLocaleString('vi-VN') }}
-            </template>
-          </ElTableColumn>
-          <ElTableColumn label="Nhà cung cấp" min-width="150">
-            <template #default="{ row }">
-              {{ row.supplier?.name }}
-            </template>
-          </ElTableColumn>
-          <ElTableColumn label="Người trả" min-width="150">
-            <template #default="{ row }">
-              {{ row.createdBy?.fullName || row.createdBy?.userName || 'Hệ thống' }}
-            </template>
-          </ElTableColumn>
-          <ElTableColumn label="Số tiền trả" width="150" align="right">
-            <template #default="{ row }">
-              <span class="text-success font-bold">{{ formatCurrency(row.amountPaid) }}</span>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn label="Thao tác" width="120" align="center">
-            <template #default="{ row }">
-              <ElButton type="success" size="small" link @click="viewProofImages(row)">
-                Thêm ảnh
-              </ElButton>
-            </template>
-          </ElTableColumn>
-        </ElTable>
-        <div class="mt-4 flex justify-end">
-          <ElPagination
-            v-model:current-page="mpCurrentPage"
-            v-model:page-size="mpPageSize"
-            :page-sizes="[10, 20, 50]"
-            :total="mpTotal"
-            layout="total, sizes, prev, pager, next"
-            @size-change="mpFetch"
-            @current-change="mpFetch"
-          />
-        </div>
-      </div>
-    </ElDialog>
-
-    <ElDialog
-      v-model="imageViewerVisible"
-      title="Ảnh minh chứng"
-      width="600px"
-      append-to-body
-      destroy-on-close
-    >
-      <div v-loading="savingImages">
-        <div class="flex flex-col gap-4 mb-4">
-          <div
-            v-for="(url, index) in currentImageUrls"
-            :key="url"
-            class="relative border rounded p-2 text-center group"
-          >
-            <ElImage
-              :src="url"
-              :preview-src-list="currentImageUrls"
-              fit="contain"
-              style="width: 100%; max-height: 400px"
-            />
-            <ElButton
-              type="danger"
-              circle
-              size="small"
-              class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
-              @click="removeExistingImage(index)"
-            >
-              x
-            </ElButton>
-          </div>
-        </div>
-
-        <ElForm label-position="top">
-          <ElFormItem label="Thêm ảnh mới">
-            <ElUpload
-              action="#"
-              list-type="picture-card"
-              :auto-upload="false"
-              multiple
-              v-model:file-list="additionalProofFiles"
-              accept="image/*"
-            >
-              <ElIcon><Plus /></ElIcon>
-            </ElUpload>
-          </ElFormItem>
-        </ElForm>
-      </div>
-
-      <template #footer>
-        <div class="flex justify-end gap-2">
-          <ElButton @click="imageViewerVisible = false">Hủy</ElButton>
-          <ElButton type="primary" :loading="savingImages" @click="saveProofImages"
-            >Lưu thay đổi</ElButton
-          >
-        </div>
-      </template>
-    </ElDialog>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import { Refresh, Plus } from '@element-plus/icons-vue';
@@ -329,7 +6,6 @@ import { DebtApi } from '@/api/supplier';
 import * as echarts from 'echarts';
 
 defineOptions({ name: 'InventoryDebt' });
-
 
 const supplierDebts = ref<any[]>([]);
 const exporting = ref(false);
@@ -709,6 +385,329 @@ onUnmounted(() => {
   debtChart?.dispose();
 });
 </script>
+
+<template>
+  <div class="resp-page flex flex-col gap-4 pb-5">
+    <div class="resp-stats-3 grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="md:col-span-1 flex flex-col justify-between">
+        <ArtStatsCard
+          title="Tổng nợ NCC"
+          :count="formatCurrency(totalSuppliersDebt)"
+          description="Số tiền nợ của các nhà cung cấp hiển thị trên trang này"
+          icon="ri:money-cny-box-line"
+          iconStyle="bg-danger"
+          class="h-full"
+        />
+      </div>
+
+      <ElCard
+        class="md:col-span-2 art-table-card flex flex-col"
+        body-style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 12px;"
+      >
+        <template #header>
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-gray-800 text-sm">Cơ cấu công nợ theo nhà cung cấp</span>
+          </div>
+        </template>
+        <div class="w-full flex items-center justify-center min-h-[200px]">
+          <div ref="debtChartRef" class="w-full h-[200px]"></div>
+        </div>
+      </ElCard>
+    </div>
+
+    <ElCard class="flex-1 art-table-card">
+      <template #header>
+        <div class="flex items-center gap-4 justify-between">
+          <div class="flex items-center gap-4">
+            <h4 class="m-0 font-bold text-gray-800 text-lg">Quản lý Công nợ nhà cung cấp</h4>
+          </div>
+          <div class="flex gap-2">
+            <ElDatePicker
+              v-model="dateRange"
+              type="daterange"
+              range-separator="-"
+              start-placeholder="Từ ngày"
+              end-placeholder="Đến ngày"
+              size="small"
+              value-format="YYYY-MM-DD"
+              @change="onDateFilterChange"
+              style="width: 220px"
+            />
+            <ElButton type="warning" size="small" @click="openMissingProofs">
+              Nợ thiếu ảnh minh chứng
+            </ElButton>
+            <ElButton
+              type="success"
+              size="small"
+              :loading="exporting"
+              @click="exportSupplierDebtExcel"
+            >
+              <ArtSvgIcon icon="ri:file-excel-2-line" />
+              Xuất Excel
+            </ElButton>
+            <ElButton type="primary" size="small" @click="fetchSupplierDebts">
+              <ElIcon class="mr-1"><Refresh /></ElIcon> Làm mới
+            </ElButton>
+          </div>
+        </div>
+      </template>
+
+      <ArtTable :data="supplierDebts" :columns="supplierColumns" v-loading="loading">
+        <template #totalDebt="{ row }">
+          <span class="font-bold text-red-500">
+            {{ formatCurrency(row.totalDebt) }}
+          </span>
+        </template>
+        <template #operation="{ row }">
+          <div class="flex gap-2 justify-center items-center">
+            <ElButton
+              type="success"
+              size="small"
+              v-auth="'Permissions.Warehouse.DebtPaymentManagement.Create'"
+              :disabled="row.totalDebt <= 0"
+              @click="openPaymentForm(row)"
+            >
+              Thanh toán
+            </ElButton>
+            <ElButton type="primary" size="small" link @click="openPaymentLogs(row)">
+              Lịch sử thanh toán
+            </ElButton>
+          </div>
+        </template>
+      </ArtTable>
+
+      <div class="mt-4 flex justify-end">
+        <ElPagination
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
+          :page-sizes="[10, 20, 50, 100]"
+          :total="total"
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+        />
+      </div>
+    </ElCard>
+
+    <ElDialog
+      v-model="paymentFormVisible"
+      :title="`Thanh toán nợ cho nhà cung cấp: ${selectedSupplierToPay?.name}`"
+      width="450px"
+      append-to-body
+    >
+      <div v-if="selectedSupplierToPay" class="space-y-4">
+        <div class="bg-gray-50 p-4 rounded-lg text-sm space-y-2">
+          <div class="flex justify-between">
+            <span class="text-gray-500">Tổng dư nợ hiện tại:</span>
+            <span class="font-bold text-red-500">{{
+              formatCurrency(selectedSupplierToPay.totalDebt)
+            }}</span>
+          </div>
+          <div class="text-xs text-gray-500 mt-2">
+            Hệ thống sẽ tự động cấn trừ số tiền thanh toán vào các đơn nợ từ cũ nhất đến mới nhất.
+          </div>
+        </div>
+        <ElForm label-position="top">
+          <ElFormItem label="Số tiền thanh toán (VNĐ)">
+            <ElInputNumber
+              v-model="paymentAmount"
+              :min="1"
+              :max="selectedSupplierToPay.totalDebt"
+              class="w-full"
+              :controls="false"
+              :formatter="formatCurrencyInput"
+              :parser="parseCurrencyInput"
+            />
+          </ElFormItem>
+          <ElFormItem label="Hình ảnh minh chứng (không bắt buộc)">
+            <ElUpload
+              action="#"
+              list-type="picture-card"
+              :auto-upload="false"
+              multiple
+              v-model:file-list="paymentProofFiles"
+              accept="image/*"
+            >
+              <ElIcon><Plus /></ElIcon>
+            </ElUpload>
+          </ElFormItem>
+        </ElForm>
+      </div>
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <ElButton @click="paymentFormVisible = false">Hủy</ElButton>
+          <ElButton type="primary" :loading="paying" @click="submitPayment">Xác nhận</ElButton>
+        </div>
+      </template>
+    </ElDialog>
+
+    <ElDialog
+      v-model="paymentLogsVisible"
+      :title="`Lịch sử thanh toán - ${selectedSupplierLogs?.name}`"
+      width="800px"
+      append-to-body
+      destroy-on-close
+    >
+      <div v-loading="logsLoading">
+        <ElTable :data="paymentLogs" border stripe style="width: 100%">
+          <ElTableColumn label="Thời gian" width="160" align="center">
+            <template #default="{ row }">
+              {{ new Date(row.paymentDate).toLocaleString('vi-VN') }}
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="Người trả" min-width="150">
+            <template #default="{ row }">
+              {{ row.createdBy?.fullName || row.createdBy?.userName || 'Hệ thống' }}
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="Số tiền trả" width="150" align="right">
+            <template #default="{ row }">
+              <span class="text-success font-bold">{{ formatCurrency(row.amountPaid) }}</span>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="Dư nợ còn lại" width="150" align="right">
+            <template #default="{ row }">
+              <span class="text-danger">{{ formatCurrency(row.remainingDebt) }}</span>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="Hình ảnh" width="120" align="center">
+            <template #default="{ row }">
+              <ElButton
+                v-if="row.hasProofImage"
+                type="primary"
+                size="small"
+                v-auth="'Permissions.Warehouse.DebtPaymentManagement.Edit'"
+                link
+                @click="viewProofImages(row)"
+              >
+                Xem / Sửa
+              </ElButton>
+              <ElButton
+                v-else
+                type="success"
+                size="small"
+                v-auth="'Permissions.Warehouse.DebtPaymentManagement.Edit'"
+                link
+                @click="viewProofImages(row)"
+              >
+                Thêm ảnh
+              </ElButton>
+            </template>
+          </ElTableColumn>
+        </ElTable>
+      </div>
+    </ElDialog>
+
+    <ElDialog
+      v-model="missingProofsVisible"
+      title="Danh sách thanh toán thiếu ảnh minh chứng"
+      width="800px"
+      append-to-body
+      destroy-on-close
+    >
+      <div v-loading="missingProofsLoading">
+        <ElTable :data="missingProofsData" border stripe style="width: 100%">
+          <ElTableColumn label="Thời gian" width="160" align="center">
+            <template #default="{ row }">
+              {{ new Date(row.paymentDate).toLocaleString('vi-VN') }}
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="Nhà cung cấp" min-width="150">
+            <template #default="{ row }">
+              {{ row.supplier?.name }}
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="Người trả" min-width="150">
+            <template #default="{ row }">
+              {{ row.createdBy?.fullName || row.createdBy?.userName || 'Hệ thống' }}
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="Số tiền trả" width="150" align="right">
+            <template #default="{ row }">
+              <span class="text-success font-bold">{{ formatCurrency(row.amountPaid) }}</span>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="Thao tác" width="120" align="center">
+            <template #default="{ row }">
+              <ElButton type="success" size="small" link @click="viewProofImages(row)">
+                Thêm ảnh
+              </ElButton>
+            </template>
+          </ElTableColumn>
+        </ElTable>
+        <div class="mt-4 flex justify-end">
+          <ElPagination
+            v-model:current-page="mpCurrentPage"
+            v-model:page-size="mpPageSize"
+            :page-sizes="[10, 20, 50]"
+            :total="mpTotal"
+            layout="total, sizes, prev, pager, next"
+            @size-change="mpFetch"
+            @current-change="mpFetch"
+          />
+        </div>
+      </div>
+    </ElDialog>
+
+    <ElDialog
+      v-model="imageViewerVisible"
+      title="Ảnh minh chứng"
+      width="600px"
+      append-to-body
+      destroy-on-close
+    >
+      <div v-loading="savingImages">
+        <div class="flex flex-col gap-4 mb-4">
+          <div
+            v-for="(url, index) in currentImageUrls"
+            :key="url"
+            class="relative border rounded p-2 text-center group"
+          >
+            <ElImage
+              :src="url"
+              :preview-src-list="currentImageUrls"
+              fit="contain"
+              style="width: 100%; max-height: 400px"
+            />
+            <ElButton
+              type="danger"
+              circle
+              size="small"
+              class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+              @click="removeExistingImage(index)"
+            >
+              x
+            </ElButton>
+          </div>
+        </div>
+
+        <ElForm label-position="top">
+          <ElFormItem label="Thêm ảnh mới">
+            <ElUpload
+              action="#"
+              list-type="picture-card"
+              :auto-upload="false"
+              multiple
+              v-model:file-list="additionalProofFiles"
+              accept="image/*"
+            >
+              <ElIcon><Plus /></ElIcon>
+            </ElUpload>
+          </ElFormItem>
+        </ElForm>
+      </div>
+
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <ElButton @click="imageViewerVisible = false">Hủy</ElButton>
+          <ElButton type="primary" :loading="savingImages" @click="saveProofImages"
+            >Lưu thay đổi</ElButton
+          >
+        </div>
+      </template>
+    </ElDialog>
+  </div>
+</template>
 
 <style scoped>
 .art-table-card {

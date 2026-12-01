@@ -1,3 +1,314 @@
+<script setup lang="ts">
+import { formatDateOnly } from '@/common/utils/date';
+
+import { ref, computed, onMounted, onUnmounted } from 'vue';
+import * as echarts from 'echarts';
+import { ElMessage } from 'element-plus';
+import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue';
+import { fetchCustomerAnalytics } from '@/api/operations';
+import ReportPageHeader from './ReportPageHeader.vue';
+import ReportPeriodSwitcher from './ReportPeriodSwitcher.vue';
+import { exportReportWorkbook } from '@/utils/report-excel';
+
+const funnelChartRef = ref<HTMLElement | null>(null);
+const sourceChartRef = ref<HTMLElement | null>(null);
+const histogramChartRef = ref<HTMLElement | null>(null);
+const searchQuery = ref('');
+const loading = ref(false);
+const leadCurrentPage = ref(1);
+const leadPageSize = ref(10);
+const currentPeriod = ref<'today' | 'month' | 'year' | 'custom'>('month');
+const periodStart = ref('');
+const periodEnd = ref('');
+
+const kpi = ref({ totalLeads: 0, newCustomers: 0, hotLeads: 0 });
+const leads = ref<
+  Array<{
+    id: number;
+    customerName: string;
+    phone?: string;
+    source: string;
+    leadScore: number;
+    status: string;
+    lastContact: string;
+  }>
+>([]);
+
+const detailVisible = ref(false);
+const selectedLead = ref<any>(null);
+
+const conversionRate = computed(() => {
+  if (kpi.value.totalLeads === 0) return 0;
+  const converted = leads.value.filter((l) => l.status === 'Đã chuyển đổi').length;
+  return ((converted / leads.value.length) * 100).toFixed(1);
+});
+
+const filteredLeads = computed(() => {
+  if (!searchQuery.value) return leads.value;
+  const q = searchQuery.value.toLowerCase();
+  return leads.value.filter((l) => l.customerName.toLowerCase().includes(q));
+});
+
+const paginatedLeads = computed(() => {
+  const start = (leadCurrentPage.value - 1) * leadPageSize.value;
+  return filteredLeads.value.slice(start, start + leadPageSize.value);
+});
+
+function formatDate(value: string | null | undefined): string {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return '—';
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const year = d.getFullYear();
+  return `${day}/${month}/${year}`;
+}
+
+function getSourceType(source: string) {
+  const map: Record<string, string> = {
+    Website: 'danger',
+    Showroom: 'success',
+    Facebook: 'primary',
+  };
+  return map[source] || 'warning';
+}
+
+function getScoreColor(score: number) {
+  if (score > 80) return '#ef4444';
+  if (score > 60) return '#f97316';
+  if (score > 30) return '#3b82f6';
+  return '#9ca3af';
+}
+
+function getScoreTextColor(score: number) {
+  if (score > 80) return 'text-red-500';
+  if (score > 60) return 'text-orange-500';
+  if (score > 30) return 'text-blue-500';
+  return 'text-gray-500';
+}
+
+const chartTextColor = '#aeb0bd';
+const chartAxisLineColor = 'rgba(255, 255, 255, 0.16)';
+const chartGridLineColor = 'rgba(255, 255, 255, 0.1)';
+
+let funnelChart: echarts.ECharts | null = null;
+let sourceChart: echarts.ECharts | null = null;
+let histogramChart: echarts.ECharts | null = null;
+
+function onPeriodChange() {
+  loadData();
+}
+
+function exportCustomerExcel() {
+  exportReportWorkbook({
+    fileName: `Bao_cao_khach_hang_${formatDateOnly(new Date())}`,
+    sheets: [
+      {
+        name: 'Tổng quan',
+        rows: [
+          {
+            'Tổng lead': kpi.value.totalLeads,
+            'Khách hàng mới': kpi.value.newCustomers,
+            'Lead nóng': kpi.value.hotLeads,
+            'Tỷ lệ chuyển đổi': `${conversionRate.value}%`,
+          },
+        ],
+      },
+      {
+        name: 'Danh sách khách hàng',
+        rows: filteredLeads.value.map((item) => ({
+          'Mã lead': item.id,
+          'Khách hàng': item.customerName,
+          'Số điện thoại': item.phone,
+          Nguồn: item.source,
+          'Điểm lead': item.leadScore,
+          'Trạng thái': item.status,
+          'Liên hệ gần nhất': formatDate(item.lastContact),
+        })),
+      },
+    ],
+  });
+}
+
+function renderCharts() {
+  if (funnelChartRef.value) {
+    if (!funnelChart) funnelChart = echarts.init(funnelChartRef.value);
+    const scoreBuckets = [
+      { label: '0-30', min: 0, max: 30 },
+      { label: '31-60', min: 31, max: 60 },
+      { label: '61-80', min: 61, max: 80 },
+      { label: '81-100', min: 81, max: 100 },
+    ];
+    const bucketCounts = scoreBuckets.map(
+      (b) => leads.value.filter((l) => l.leadScore >= b.min && l.leadScore <= b.max).length
+    );
+    const bucketColors = ['#9ca3af', '#3b82f6', '#f97316', '#ef4444'];
+    funnelChart.setOption({
+      backgroundColor: 'transparent',
+      textStyle: { color: chartTextColor },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      grid: {
+        left: '3%',
+        right: '4%',
+        bottom: '5%',
+        top: '10%',
+        containLabel: true,
+      },
+      xAxis: {
+        type: 'category',
+        data: scoreBuckets.map((b) => b.label),
+        axisLabel: { color: chartTextColor },
+        axisLine: { lineStyle: { color: chartAxisLineColor } },
+      },
+      yAxis: {
+        type: 'value',
+        name: 'Số lượng Lead',
+        nameTextStyle: { color: chartTextColor },
+        axisLabel: { color: chartTextColor },
+        splitLine: { lineStyle: { color: chartGridLineColor } },
+      },
+      series: [
+        {
+          type: 'bar',
+          data: bucketCounts.map((v, i) => ({
+            value: v,
+            itemStyle: { color: bucketColors[i], borderRadius: [4, 4, 0, 0] },
+          })),
+          barWidth: '45%',
+        },
+      ],
+    });
+  }
+
+  if (sourceChartRef.value) {
+    if (!sourceChart) sourceChart = echarts.init(sourceChartRef.value);
+    const sourceMap = new Map<string, number>();
+    leads.value.forEach((l) => {
+      const s = l.source || 'Khác';
+      sourceMap.set(s, (sourceMap.get(s) || 0) + 1);
+    });
+    const pieData = Array.from(sourceMap.entries()).map(([name, value]) => ({
+      name,
+      value,
+    }));
+    const pieColors = ['#ef4444', '#22c55e', '#3b82f6', '#eab308', '#a855f7'];
+    sourceChart.setOption({
+      backgroundColor: 'transparent',
+      textStyle: { color: chartTextColor },
+      tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+      legend: { top: 0, textStyle: { color: chartTextColor } },
+      series: [
+        {
+          type: 'pie',
+          radius: ['40%', '65%'],
+          center: ['50%', '55%'],
+          data: pieData,
+          label: { formatter: '{b}: {c}', color: chartTextColor },
+        },
+      ],
+      color: pieColors,
+    });
+  }
+
+  if (histogramChartRef.value) {
+    if (!histogramChart) histogramChart = echarts.init(histogramChartRef.value);
+    const sources = Array.from(new Set(leads.value.map((l) => l.source || 'Khác')));
+    const statuses = Array.from(new Set(leads.value.map((l) => l.status)));
+    const seriesData = sources.map((src) => {
+      return {
+        name: src,
+        type: 'bar',
+        stack: 'status',
+        data: statuses.map(
+          (st) => leads.value.filter((l) => (l.source || 'Khác') === src && l.status === st).length
+        ),
+      };
+    });
+    histogramChart.setOption({
+      backgroundColor: 'transparent',
+      textStyle: { color: chartTextColor },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      legend: {
+        data: statuses,
+        textStyle: { color: chartTextColor },
+        top: 0,
+      },
+      grid: {
+        left: '3%',
+        right: '4%',
+        bottom: '5%',
+        top: '15%',
+        containLabel: true,
+      },
+      xAxis: {
+        type: 'category',
+        data: statuses,
+        axisLabel: { color: chartTextColor },
+        axisLine: { lineStyle: { color: chartAxisLineColor } },
+      },
+      yAxis: {
+        type: 'value',
+        name: 'Số lượng Lead',
+        nameTextStyle: { color: chartTextColor },
+        axisLabel: { color: chartTextColor },
+        splitLine: { lineStyle: { color: chartGridLineColor } },
+      },
+      series: seriesData,
+      color: ['#3b82f6', '#a855f7', '#f97316', '#ef4444', '#22c55e', '#eab308'],
+    });
+  }
+}
+
+function handleResize() {
+  funnelChart?.resize();
+  sourceChart?.resize();
+  histogramChart?.resize();
+}
+
+async function loadData() {
+  loading.value = true;
+  try {
+    const res = await fetchCustomerAnalytics();
+    kpi.value = {
+      totalLeads: res.kpi?.totalLeads ?? 0,
+      newCustomers: res.kpi?.newCustomers ?? 0,
+      hotLeads: res.kpi?.hotLeads ?? 0,
+    };
+    leads.value = (res.leads ?? []).map((l) => ({
+      id: l.id,
+      customerName: l.customerName,
+      phone: l.phone || l.phoneNumber,
+      source: l.source,
+      leadScore: l.leadScore,
+      status: l.status,
+      lastContact: l.lastContact,
+    }));
+  } catch (e: any) {
+    ElMessage.error(e?.message || 'Không thể tải dữ liệu khách hàng');
+  } finally {
+    loading.value = false;
+  }
+}
+
+function handleViewDetail(row: any) {
+  selectedLead.value = row;
+  detailVisible.value = true;
+}
+
+onMounted(async () => {
+  await loadData();
+  setTimeout(renderCharts, 100);
+  window.addEventListener('resize', handleResize);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize);
+  funnelChart?.dispose();
+  sourceChart?.dispose();
+  histogramChart?.dispose();
+});
+</script>
+
 <template>
   <div class="resp-page reporting-page">
     <ReportPageHeader
@@ -225,314 +536,4 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
-import * as echarts from 'echarts';
-import { ElMessage } from 'element-plus';
-import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue';
-import { fetchCustomerAnalytics } from '@/api/operations';
-import ReportPageHeader from './ReportPageHeader.vue';
-import ReportPeriodSwitcher from './ReportPeriodSwitcher.vue';
-import { exportReportWorkbook } from '@/utils/report-excel';
-
-const funnelChartRef = ref<HTMLElement | null>(null);
-const sourceChartRef = ref<HTMLElement | null>(null);
-const histogramChartRef = ref<HTMLElement | null>(null);
-const searchQuery = ref('');
-const loading = ref(false);
-const leadCurrentPage = ref(1);
-const leadPageSize = ref(10);
-const currentPeriod = ref<'today' | 'month' | 'year' | 'custom'>('month');
-const periodStart = ref('');
-const periodEnd = ref('');
-
-const kpi = ref({ totalLeads: 0, newCustomers: 0, hotLeads: 0 });
-const leads = ref<
-  Array<{
-    id: number;
-    customerName: string;
-    phone?: string;
-    source: string;
-    leadScore: number;
-    status: string;
-    lastContact: string;
-  }>
->([]);
-
-const detailVisible = ref(false);
-const selectedLead = ref<any>(null);
-
-const conversionRate = computed(() => {
-  if (kpi.value.totalLeads === 0) return 0;
-  const converted = leads.value.filter((l) => l.status === 'Đã chuyển đổi').length;
-  return ((converted / leads.value.length) * 100).toFixed(1);
-});
-
-const filteredLeads = computed(() => {
-  if (!searchQuery.value) return leads.value;
-  const q = searchQuery.value.toLowerCase();
-  return leads.value.filter((l) => l.customerName.toLowerCase().includes(q));
-});
-
-const paginatedLeads = computed(() => {
-  const start = (leadCurrentPage.value - 1) * leadPageSize.value;
-  return filteredLeads.value.slice(start, start + leadPageSize.value);
-});
-
-function formatDate(value: string | null | undefined): string {
-  if (!value) return '—';
-  const d = new Date(value);
-  if (isNaN(d.getTime())) return '—';
-  const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const year = d.getFullYear();
-  return `${day}/${month}/${year}`;
-}
-
-function getSourceType(source: string) {
-  const map: Record<string, string> = {
-    Website: 'danger',
-    Showroom: 'success',
-    Facebook: 'primary',
-  };
-  return map[source] || 'warning';
-}
-
-function getScoreColor(score: number) {
-  if (score > 80) return '#ef4444';
-  if (score > 60) return '#f97316';
-  if (score > 30) return '#3b82f6';
-  return '#9ca3af';
-}
-
-function getScoreTextColor(score: number) {
-  if (score > 80) return 'text-red-500';
-  if (score > 60) return 'text-orange-500';
-  if (score > 30) return 'text-blue-500';
-  return 'text-gray-500';
-}
-
-const chartTextColor = '#aeb0bd';
-const chartAxisLineColor = 'rgba(255, 255, 255, 0.16)';
-const chartGridLineColor = 'rgba(255, 255, 255, 0.1)';
-
-let funnelChart: echarts.ECharts | null = null;
-let sourceChart: echarts.ECharts | null = null;
-let histogramChart: echarts.ECharts | null = null;
-
-function onPeriodChange() {
-  loadData();
-}
-
-function exportCustomerExcel() {
-  exportReportWorkbook({
-    fileName: `Bao_cao_khach_hang_${new Date().toISOString().slice(0, 10)}`,
-    sheets: [
-      {
-        name: 'Tổng quan',
-        rows: [
-          {
-            'Tổng lead': kpi.value.totalLeads,
-            'Khách hàng mới': kpi.value.newCustomers,
-            'Lead nóng': kpi.value.hotLeads,
-            'Tỷ lệ chuyển đổi': `${conversionRate.value}%`,
-          },
-        ],
-      },
-      {
-        name: 'Danh sách khách hàng',
-        rows: filteredLeads.value.map((item) => ({
-          'Mã lead': item.id,
-          'Khách hàng': item.customerName,
-          'Số điện thoại': item.phone,
-          Nguồn: item.source,
-          'Điểm lead': item.leadScore,
-          'Trạng thái': item.status,
-          'Liên hệ gần nhất': formatDate(item.lastContact),
-        })),
-      },
-    ],
-  });
-}
-
-function renderCharts() {
-  if (funnelChartRef.value) {
-    if (!funnelChart) funnelChart = echarts.init(funnelChartRef.value);
-    const scoreBuckets = [
-      { label: '0-30', min: 0, max: 30 },
-      { label: '31-60', min: 31, max: 60 },
-      { label: '61-80', min: 61, max: 80 },
-      { label: '81-100', min: 81, max: 100 },
-    ];
-    const bucketCounts = scoreBuckets.map(
-      (b) => leads.value.filter((l) => l.leadScore >= b.min && l.leadScore <= b.max).length
-    );
-    const bucketColors = ['#9ca3af', '#3b82f6', '#f97316', '#ef4444'];
-    funnelChart.setOption({
-      backgroundColor: 'transparent',
-      textStyle: { color: chartTextColor },
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-      grid: {
-        left: '3%',
-        right: '4%',
-        bottom: '5%',
-        top: '10%',
-        containLabel: true,
-      },
-      xAxis: {
-        type: 'category',
-        data: scoreBuckets.map((b) => b.label),
-        axisLabel: { color: chartTextColor },
-        axisLine: { lineStyle: { color: chartAxisLineColor } },
-      },
-      yAxis: {
-        type: 'value',
-        name: 'Số lượng Lead',
-        nameTextStyle: { color: chartTextColor },
-        axisLabel: { color: chartTextColor },
-        splitLine: { lineStyle: { color: chartGridLineColor } },
-      },
-      series: [
-        {
-          type: 'bar',
-          data: bucketCounts.map((v, i) => ({
-            value: v,
-            itemStyle: { color: bucketColors[i], borderRadius: [4, 4, 0, 0] },
-          })),
-          barWidth: '45%',
-        },
-      ],
-    });
-  }
-
-  if (sourceChartRef.value) {
-    if (!sourceChart) sourceChart = echarts.init(sourceChartRef.value);
-    const sourceMap = new Map<string, number>();
-    leads.value.forEach((l) => {
-      const s = l.source || 'Khác';
-      sourceMap.set(s, (sourceMap.get(s) || 0) + 1);
-    });
-    const pieData = Array.from(sourceMap.entries()).map(([name, value]) => ({
-      name,
-      value,
-    }));
-    const pieColors = ['#ef4444', '#22c55e', '#3b82f6', '#eab308', '#a855f7'];
-    sourceChart.setOption({
-      backgroundColor: 'transparent',
-      textStyle: { color: chartTextColor },
-      tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
-      legend: { top: 0, textStyle: { color: chartTextColor } },
-      series: [
-        {
-          type: 'pie',
-          radius: ['40%', '65%'],
-          center: ['50%', '55%'],
-          data: pieData,
-          label: { formatter: '{b}: {c}', color: chartTextColor },
-        },
-      ],
-      color: pieColors,
-    });
-  }
-
-  if (histogramChartRef.value) {
-    if (!histogramChart) histogramChart = echarts.init(histogramChartRef.value);
-    const sources = Array.from(new Set(leads.value.map((l) => l.source || 'Khác')));
-    const statuses = Array.from(new Set(leads.value.map((l) => l.status)));
-    const seriesData = sources.map((src) => {
-      return {
-        name: src,
-        type: 'bar',
-        stack: 'status',
-        data: statuses.map(
-          (st) => leads.value.filter((l) => (l.source || 'Khác') === src && l.status === st).length
-        ),
-      };
-    });
-    histogramChart.setOption({
-      backgroundColor: 'transparent',
-      textStyle: { color: chartTextColor },
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-      legend: {
-        data: statuses,
-        textStyle: { color: chartTextColor },
-        top: 0,
-      },
-      grid: {
-        left: '3%',
-        right: '4%',
-        bottom: '5%',
-        top: '15%',
-        containLabel: true,
-      },
-      xAxis: {
-        type: 'category',
-        data: statuses,
-        axisLabel: { color: chartTextColor },
-        axisLine: { lineStyle: { color: chartAxisLineColor } },
-      },
-      yAxis: {
-        type: 'value',
-        name: 'Số lượng Lead',
-        nameTextStyle: { color: chartTextColor },
-        axisLabel: { color: chartTextColor },
-        splitLine: { lineStyle: { color: chartGridLineColor } },
-      },
-      series: seriesData,
-      color: ['#3b82f6', '#a855f7', '#f97316', '#ef4444', '#22c55e', '#eab308'],
-    });
-  }
-}
-
-function handleResize() {
-  funnelChart?.resize();
-  sourceChart?.resize();
-  histogramChart?.resize();
-}
-
-async function loadData() {
-  loading.value = true;
-  try {
-    const res = await fetchCustomerAnalytics();
-    kpi.value = {
-      totalLeads: res.kpi?.totalLeads ?? 0,
-      newCustomers: res.kpi?.newCustomers ?? 0,
-      hotLeads: res.kpi?.hotLeads ?? 0,
-    };
-    leads.value = (res.leads ?? []).map((l) => ({
-      id: l.id,
-      customerName: l.customerName,
-      phone: l.phone || l.phoneNumber,
-      source: l.source,
-      leadScore: l.leadScore,
-      status: l.status,
-      lastContact: l.lastContact,
-    }));
-  } catch (e: any) {
-    ElMessage.error(e?.message || 'Không thể tải dữ liệu khách hàng');
-  } finally {
-    loading.value = false;
-  }
-}
-
-function handleViewDetail(row: any) {
-  selectedLead.value = row;
-  detailVisible.value = true;
-}
-
-onMounted(async () => {
-  await loadData();
-  setTimeout(renderCharts, 100);
-  window.addEventListener('resize', handleResize);
-});
-
-onUnmounted(() => {
-  window.removeEventListener('resize', handleResize);
-  funnelChart?.dispose();
-  sourceChart?.dispose();
-  histogramChart?.dispose();
-});
-</script>
-
-<style scoped>
-</style>
+<style scoped></style>

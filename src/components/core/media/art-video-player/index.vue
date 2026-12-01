@@ -1,7 +1,3 @@
-<template>
-  <div :id="playerId" />
-</template>
-
 <script setup lang="ts">
 import Player from 'xgplayer';
 import 'xgplayer/dist/index.min.css';
@@ -78,13 +74,9 @@ onMounted(() => {
     },
   });
 
-  playerInstance.value.on('play', () => {
-    console.log('Video is playing');
-  });
+  playerInstance.value.on('play', () => {});
 
-  playerInstance.value.on('pause', () => {
-    console.log('Video is paused');
-  });
+  playerInstance.value.on('pause', () => {});
 
   playerInstance.value.on('error', (error) => {
     console.error('Error occurred:', error);
@@ -97,3 +89,7 @@ onBeforeUnmount(() => {
   }
 });
 </script>
+
+<template>
+  <div :id="playerId" />
+</template>

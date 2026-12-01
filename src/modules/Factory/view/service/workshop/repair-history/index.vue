@@ -1,3 +1,203 @@
+<script setup lang="ts">
+import { ref, onMounted, reactive } from 'vue';
+import { useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus';
+import type { RepairOrder } from '@/api/sales';
+import { RepairOrderApi } from '@/api/sales';
+
+defineOptions({ name: 'CustomerWorkshopIndex' });
+
+const router = useRouter();
+const loading = ref(false);
+const repairOrders = ref<RepairOrder[]>([]);
+const totalCount = ref(0);
+const currentPage = ref(1);
+const pageSize = ref(10);
+const allValidItems = ref<any[]>([]);
+const searchQuery = ref('');
+const statusFilter = ref('');
+const serviceTypeFilter = ref('');
+
+const stats = reactive({
+  inProgress: 0,
+  qcPending: 0,
+  pending: 0,
+  completedToday: 0,
+});
+
+const loadData = async () => {
+  loading.value = true;
+  try {
+    const res = await RepairOrderApi.getList({
+      current: 1,
+      size: 200,
+      Sorts: 'createdAt desc',
+    });
+    const rawItems = res.items || [];
+
+    allValidItems.value = rawItems.map((item: any) => {
+      let calcStatus = 'InProgress';
+      if (item.status) calcStatus = item.status;
+      else if (!item.technicianId && !item.technicianName) calcStatus = 'Pending';
+      else if (item.totalCost > 0) calcStatus = 'Completed';
+
+      return {
+        ...item,
+        status: calcStatus,
+        customerName: item.customerName || 'Khách vãng lai',
+        customerPhone: item.customerPhone || 'Không có SĐT',
+      };
+    });
+
+    applyLocalFilterAndPagination();
+    calculateStats();
+  } catch (err: any) {
+    allValidItems.value = [];
+    repairOrders.value = [];
+    totalCount.value = 0;
+    ElMessage.error(err.message || 'Lỗi khi tải danh sách phiếu sửa chữa');
+  } finally {
+    loading.value = false;
+  }
+};
+
+const calculateStats = () => {
+  const safe = allValidItems.value || [];
+  stats.pending = 0;
+  stats.inProgress = 0;
+  stats.qcPending = 0;
+  stats.completedToday = 0;
+
+  safe.forEach((x: any) => {
+    if (x.status === 'Pending') stats.pending++;
+    else if (x.status === 'InProgress') stats.inProgress++;
+    else if (x.status === 'QcPending') stats.qcPending++;
+    else if (x.status === 'Completed') stats.completedToday++;
+  });
+};
+
+const applyLocalFilterAndPagination = () => {
+  let filtered = allValidItems.value || [];
+
+  if (statusFilter.value) {
+    filtered = filtered.filter((x: any) => x.status === statusFilter.value);
+  }
+
+  if (serviceTypeFilter.value) {
+    filtered = filtered.filter((x: any) => x.serviceType === serviceTypeFilter.value);
+  }
+
+  if (searchQuery.value) {
+    const q = searchQuery.value.trim().toLowerCase();
+    filtered = filtered.filter((x: any) => {
+      const name = (x.customerName || '').toLowerCase();
+      const phone = (x.customerPhone || '').toLowerCase();
+      const plate = (x.licensePlate || '').toLowerCase();
+      return name.includes(q) || phone.includes(q) || plate.includes(q);
+    });
+  }
+
+  totalCount.value = filtered.length;
+
+  const start = (currentPage.value - 1) * pageSize.value;
+  const end = start + pageSize.value;
+  repairOrders.value = filtered.slice(start, end);
+};
+
+onMounted(() => {
+  loadData();
+});
+
+let searchTimeout: any = null;
+const handleSearch = () => {
+  if (searchTimeout) clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(() => {
+    currentPage.value = 1;
+    applyLocalFilterAndPagination();
+  }, 400);
+};
+
+const handleFilterChange = () => {
+  currentPage.value = 1;
+  applyLocalFilterAndPagination();
+};
+
+const handleSizeChange = (val: number) => {
+  pageSize.value = val;
+  currentPage.value = 1;
+  applyLocalFilterAndPagination();
+};
+
+const handleCurrentChange = (val: number) => {
+  currentPage.value = val;
+  applyLocalFilterAndPagination();
+};
+
+const goToCreate = () => {
+  router.push('/factory/workshop/repair-history/create');
+};
+
+const goToDetail = (id: number) => {
+  router.push(`/factory/workshop/repair-history/repair/${id}`);
+};
+
+const formatCurrency = (val: number) => {
+  if (!val) return '0đ';
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(val);
+};
+
+const formatDate = (dateStr: string) => {
+  if (!dateStr) return '-';
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+const getStatusBadgeClass = (status: string) => {
+  const base =
+    'px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider inline-block text-center w-28 ';
+  switch (status) {
+    case 'Pending':
+      return base + 'bg-purple-50 text-purple-600 border border-purple-200';
+    case 'InProgress':
+      return base + 'bg-blue-50 text-blue-600 border border-blue-200';
+    case 'QcPending':
+      return base + 'bg-amber-50 text-amber-600 border border-amber-200';
+    case 'Completed':
+      return base + 'bg-emerald-50 text-emerald-600 border border-emerald-200';
+    case 'Cancelled':
+      return base + 'bg-red-50 text-red-600 border border-red-200';
+    default:
+      return base + 'bg-slate-50 text-slate-600 border border-slate-200';
+  }
+};
+
+const getStatusText = (status: string) => {
+  switch (status) {
+    case 'Pending':
+      return 'Chờ tiếp nhận';
+    case 'InProgress':
+      return 'Đang sửa chữa';
+    case 'QcPending':
+      return 'Đang QC';
+    case 'Completed':
+      return 'Đã hoàn thành';
+    case 'Cancelled':
+      return 'Đã hủy';
+    default:
+      return status;
+  }
+};
+</script>
+
 <template>
   <div
     class="resp-page workshop-dashboard-page flex flex-col min-h-screen bg-[#F8FAFC] dark:bg-[#020617] font-inter text-[#0F172A] dark:text-[#E2E8F0]"
@@ -26,8 +226,6 @@
             </p>
           </div>
         </div>
-
-
       </div>
     </div>
 
@@ -222,7 +420,11 @@
                       <span
                         v-if="row.serviceType"
                         class="px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider uppercase border"
-                        :class="row.serviceType === 'Bảo hành' ? 'bg-indigo-50 text-indigo-600 border-indigo-200 dark:bg-indigo-900/30 dark:border-indigo-800/50' : 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:border-slate-700'"
+                        :class="
+                          row.serviceType === 'Bảo hành'
+                            ? 'bg-indigo-50 text-indigo-600 border-indigo-200 dark:bg-indigo-900/30 dark:border-indigo-800/50'
+                            : 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:border-slate-700'
+                        "
                       >
                         {{ row.serviceType }}
                       </span>
@@ -369,205 +571,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue';
-import { useRouter } from 'vue-router';
-import { ElMessage } from 'element-plus';
-import { RepairOrderApi, RepairOrder } from '@/api/sales';
-
-defineOptions({ name: 'CustomerWorkshopIndex' });
-
-const router = useRouter();
-const loading = ref(false);
-const repairOrders = ref<RepairOrder[]>([]);
-const totalCount = ref(0);
-const currentPage = ref(1);
-const pageSize = ref(10);
-const allValidItems = ref<any[]>([]);
-const searchQuery = ref('');
-const statusFilter = ref('');
-const serviceTypeFilter = ref('');
-
-const stats = reactive({
-  inProgress: 0,
-  qcPending: 0,
-  pending: 0,
-  completedToday: 0,
-});
-
-const loadData = async () => {
-  loading.value = true;
-  try {
-    const res = await RepairOrderApi.getList({
-      current: 1,
-      size: 200,
-      Sorts: 'createdAt desc',
-    });
-    const rawItems = res.items || [];
-
-    allValidItems.value = rawItems.map((item: any) => {
-      let calcStatus = 'InProgress';
-      if (item.status) calcStatus = item.status;
-      else if (!item.technicianId && !item.technicianName) calcStatus = 'Pending';
-      else if (item.totalCost > 0) calcStatus = 'Completed';
-
-      return {
-        ...item,
-        status: calcStatus,
-        customerName: item.customerName || 'Khách vãng lai',
-        customerPhone: item.customerPhone || 'Không có SĐT'
-      };
-    });
-
-    applyLocalFilterAndPagination();
-    calculateStats();
-  } catch (err: any) {
-    allValidItems.value = [];
-    repairOrders.value = [];
-    totalCount.value = 0;
-    ElMessage.error(err.message || 'Lỗi khi tải danh sách phiếu sửa chữa');
-  } finally {
-    loading.value = false;
-  }
-};
-
-const calculateStats = () => {
-  const safe = allValidItems.value || [];
-  stats.pending = 0;
-  stats.inProgress = 0;
-  stats.qcPending = 0;
-  stats.completedToday = 0;
-
-  safe.forEach((x: any) => {
-    if (x.status === 'Pending') stats.pending++;
-    else if (x.status === 'InProgress') stats.inProgress++;
-    else if (x.status === 'QcPending') stats.qcPending++;
-    else if (x.status === 'Completed') stats.completedToday++;
-  });
-};
-
-const applyLocalFilterAndPagination = () => {
-  let filtered = allValidItems.value || [];
-
-  if (statusFilter.value) {
-    filtered = filtered.filter((x: any) => x.status === statusFilter.value);
-  }
-
-  if (serviceTypeFilter.value) {
-    filtered = filtered.filter((x: any) => x.serviceType === serviceTypeFilter.value);
-  }
-
-  if (searchQuery.value) {
-    const q = searchQuery.value.trim().toLowerCase();
-    filtered = filtered.filter((x: any) => {
-      const name = (x.customerName || '').toLowerCase();
-      const phone = (x.customerPhone || '').toLowerCase();
-      const plate = (x.licensePlate || '').toLowerCase();
-      return name.includes(q) || phone.includes(q) || plate.includes(q);
-    });
-  }
-
-  totalCount.value = filtered.length;
-
-  const start = (currentPage.value - 1) * pageSize.value;
-  const end = start + pageSize.value;
-  repairOrders.value = filtered.slice(start, end);
-};
-
-onMounted(() => {
-  loadData();
-});
-
-let searchTimeout: any = null;
-const handleSearch = () => {
-  if (searchTimeout) clearTimeout(searchTimeout);
-  searchTimeout = setTimeout(() => {
-    currentPage.value = 1;
-    applyLocalFilterAndPagination();
-  }, 400);
-};
-
-const handleFilterChange = () => {
-  currentPage.value = 1;
-  applyLocalFilterAndPagination();
-};
-
-const handleSizeChange = (val: number) => {
-  pageSize.value = val;
-  currentPage.value = 1;
-  applyLocalFilterAndPagination();
-};
-
-const handleCurrentChange = (val: number) => {
-  currentPage.value = val;
-  applyLocalFilterAndPagination();
-};
-
-const goToCreate = () => {
-  router.push('/factory/workshop/repair-history/create');
-};
-
-const goToDetail = (id: number) => {
-  router.push(`/factory/workshop/repair-history/repair/${id}`);
-};
-
-const formatCurrency = (val: number) => {
-  if (!val) return '0đ';
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(val);
-};
-
-const formatDate = (dateStr: string) => {
-  if (!dateStr) return '-';
-  const d = new Date(dateStr);
-  return d.toLocaleDateString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
-
-const getStatusBadgeClass = (status: string) => {
-  const base =
-    'px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider inline-block text-center w-28 ';
-  switch (status) {
-    case 'Pending':
-      return base + 'bg-purple-50 text-purple-600 border border-purple-200';
-    case 'InProgress':
-      return base + 'bg-blue-50 text-blue-600 border border-blue-200';
-    case 'QcPending':
-      return base + 'bg-amber-50 text-amber-600 border border-amber-200';
-    case 'Completed':
-      return base + 'bg-emerald-50 text-emerald-600 border border-emerald-200';
-    case 'Cancelled':
-      return base + 'bg-red-50 text-red-600 border border-red-200';
-    default:
-      return base + 'bg-slate-50 text-slate-600 border border-slate-200';
-  }
-};
-
-const getStatusText = (status: string) => {
-  switch (status) {
-    case 'Pending':
-      return 'Chờ tiếp nhận';
-    case 'InProgress':
-      return 'Đang sửa chữa';
-    case 'QcPending':
-      return 'Đang QC';
-    case 'Completed':
-      return 'Đã hoàn thành';
-    case 'Cancelled':
-      return 'Đã hủy';
-    default:
-      return status;
-  }
-};
-</script>
 
 <style lang="scss" scoped>
 .workshop-dashboard-page {

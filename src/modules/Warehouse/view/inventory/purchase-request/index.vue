@@ -1,3 +1,166 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import {
+  Plus,
+  Edit,
+  Delete,
+  View,
+  ArrowDown,
+  InfoFilled,
+  Promotion,
+  Check,
+  Close,
+  Clock,
+  DocumentCopy,
+  RefreshLeft,
+  Upload,
+  Download,
+} from '@element-plus/icons-vue';
+import { driver } from 'driver.js';
+import 'driver.js/dist/driver.css';
+import AuditTrailModal from '@/components/business/audit-trail-modal/index.vue';
+import { usePurchaseRequestTable } from '@/views/inventory/purchase-request/hooks/usePurchaseRequestTable';
+import ImportResultDialog from '@/components/business/import-result-dialog/index.vue';
+import { formatImageUrl } from '@/common/utils/image';
+
+defineOptions({ name: 'PurchaseRequest' });
+
+const auditTrailVisible = ref(false);
+
+const {
+  data,
+  loading,
+  pagination,
+  columns,
+  columnChecks,
+  handleSizeChange,
+  handleCurrentChange,
+  handleSearch,
+  handleReset,
+  refreshData,
+  searchForm,
+  searchItems,
+  dialogVisible,
+  dialogTitle,
+  formData,
+  submitting,
+  handleAdd,
+  handleEdit,
+  handleDelete,
+  submitForm,
+  detailDialogVisible,
+  detailData,
+  handleViewDetail,
+  handleApproveRejectStatus,
+  handleSendRequest,
+  productSelectorVisible,
+  productSelectorLoading,
+  productSelectorQuery,
+  productSelectorPage,
+  productSelectorPageSize,
+  productSelectorTotal,
+  productSelectorItems,
+  selectedVariantColors,
+  fetchSelectorProducts,
+  openProductSelector,
+  selectProductVariant,
+  handleProductSelectorSearch,
+  handleAddProductRow,
+  handleRemoveProductRow,
+  getProductNameById,
+  getProductColorName,
+  getSelectedVariantColor,
+  quoteDialogVisible,
+  quoteLoading,
+  quotePage,
+  quotePageSize,
+  quoteTotal,
+  paginatedQuotes,
+  openQuoteDialog,
+  applyQuoteFromDialog,
+  formatCurrency,
+  formatDateTime,
+  getStatusLabel,
+  getStatusTagType,
+  selectedRows,
+  handleSelectionChange,
+  handleDeleteMany,
+  handleCloneMany,
+  restoreDialogVisible,
+  deletedRequestsData,
+  deletedRequestsLoading,
+  selectedDeletedRequests,
+  handleDeletedSelectionChange,
+  openRestoreDialog,
+  handleRestoreMany,
+  importing,
+  importResultData,
+  importResultDialogVisible,
+  handleImport,
+  handleDownloadTemplate,
+  exporting,
+  handleExport,
+} = usePurchaseRequestTable();
+
+const startTour = () => {
+  const driverObj = driver({
+    showProgress: true,
+    animate: true,
+    nextBtnText: 'Tiếp theo',
+    prevBtnText: 'Quay lại',
+    doneBtnText: 'Hoàn thành',
+    steps: [
+      {
+        element: '.art-table-card',
+        popover: {
+          title: 'Bảng dữ liệu',
+          description: 'Hiển thị danh sách yêu cầu mua hàng.',
+          side: 'top',
+          align: 'start',
+        },
+      },
+      {
+        element: '.btn-add',
+        popover: {
+          title: 'Thêm yêu cầu',
+          description: 'Click vào đây để tạo mới một yêu cầu mua hàng.',
+          side: 'bottom',
+          align: 'start',
+        },
+      },
+      {
+        element: '.btn-import',
+        popover: {
+          title: 'Nhập/Xuất Excel',
+          description: 'Bạn có thể nhập hoặc xuất danh sách bằng Excel.',
+          side: 'bottom',
+          align: 'start',
+        },
+      },
+      {
+        element: '.btn-bulk',
+        popover: {
+          title: 'Thao tác hàng loạt',
+          description: 'Chọn các hàng trong bảng để xóa hoặc nhân bản hàng loạt.',
+          side: 'bottom',
+          align: 'start',
+        },
+      },
+      {
+        element: '.btn-restore',
+        popover: {
+          title: 'Khôi phục dữ liệu',
+          description: 'Xem và khôi phục các yêu cầu mua hàng đã bị xóa.',
+          side: 'bottom',
+          align: 'start',
+        },
+      },
+    ],
+  });
+  driverObj.drive();
+};
+</script>
+
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
     <ArtSearchBar
@@ -718,169 +881,6 @@
     />
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref } from 'vue';
-import {
-  Plus,
-  Edit,
-  Delete,
-  View,
-  ArrowDown,
-  InfoFilled,
-  Promotion,
-  Check,
-  Close,
-  Clock,
-  DocumentCopy,
-  RefreshLeft,
-  Upload,
-  Download,
-} from '@element-plus/icons-vue';
-import { driver } from 'driver.js';
-import 'driver.js/dist/driver.css';
-import AuditTrailModal from '@/components/business/audit-trail-modal/index.vue';
-import { usePurchaseRequestTable } from '@/views/inventory/purchase-request/hooks/usePurchaseRequestTable';
-import ImportResultDialog from '@/components/business/import-result-dialog/index.vue';
-import { formatImageUrl } from '@/common/utils/image';
-
-defineOptions({ name: 'PurchaseRequest' });
-
-const auditTrailVisible = ref(false);
-
-const {
-  data,
-  loading,
-  pagination,
-  columns,
-  columnChecks,
-  handleSizeChange,
-  handleCurrentChange,
-  handleSearch,
-  handleReset,
-  refreshData,
-  searchForm,
-  searchItems,
-  dialogVisible,
-  dialogTitle,
-  formData,
-  submitting,
-  handleAdd,
-  handleEdit,
-  handleDelete,
-  submitForm,
-  detailDialogVisible,
-  detailData,
-  handleViewDetail,
-  handleApproveRejectStatus,
-  handleSendRequest,
-  productSelectorVisible,
-  productSelectorLoading,
-  productSelectorQuery,
-  productSelectorPage,
-  productSelectorPageSize,
-  productSelectorTotal,
-  productSelectorItems,
-  selectedVariantColors,
-  fetchSelectorProducts,
-  openProductSelector,
-  selectProductVariant,
-  handleProductSelectorSearch,
-  handleAddProductRow,
-  handleRemoveProductRow,
-  getProductNameById,
-  getProductColorName,
-  getSelectedVariantColor,
-  quoteDialogVisible,
-  quoteLoading,
-  quotePage,
-  quotePageSize,
-  quoteTotal,
-  paginatedQuotes,
-  openQuoteDialog,
-  applyQuoteFromDialog,
-  formatCurrency,
-  formatDateTime,
-  getStatusLabel,
-  getStatusTagType,
-  selectedRows,
-  handleSelectionChange,
-  handleDeleteMany,
-  handleCloneMany,
-  restoreDialogVisible,
-  deletedRequestsData,
-  deletedRequestsLoading,
-  selectedDeletedRequests,
-  handleDeletedSelectionChange,
-  openRestoreDialog,
-  handleRestoreMany,
-  importing,
-  importResultData,
-  importResultDialogVisible,
-  handleImport,
-  handleDownloadTemplate,
-  exporting,
-  handleExport,
-} = usePurchaseRequestTable();
-
-const startTour = () => {
-  const driverObj = driver({
-    showProgress: true,
-    animate: true,
-    nextBtnText: 'Tiếp theo',
-    prevBtnText: 'Quay lại',
-    doneBtnText: 'Hoàn thành',
-    steps: [
-      {
-        element: '.art-table-card',
-        popover: {
-          title: 'Bảng dữ liệu',
-          description: 'Hiển thị danh sách yêu cầu mua hàng.',
-          side: 'top',
-          align: 'start',
-        },
-      },
-      {
-        element: '.btn-add',
-        popover: {
-          title: 'Thêm yêu cầu',
-          description: 'Click vào đây để tạo mới một yêu cầu mua hàng.',
-          side: 'bottom',
-          align: 'start',
-        },
-      },
-      {
-        element: '.btn-import',
-        popover: {
-          title: 'Nhập/Xuất Excel',
-          description: 'Bạn có thể nhập hoặc xuất danh sách bằng Excel.',
-          side: 'bottom',
-          align: 'start',
-        },
-      },
-      {
-        element: '.btn-bulk',
-        popover: {
-          title: 'Thao tác hàng loạt',
-          description: 'Chọn các hàng trong bảng để xóa hoặc nhân bản hàng loạt.',
-          side: 'bottom',
-          align: 'start',
-        },
-      },
-      {
-        element: '.btn-restore',
-        popover: {
-          title: 'Khôi phục dữ liệu',
-          description: 'Xem và khôi phục các yêu cầu mua hàng đã bị xóa.',
-          side: 'bottom',
-          align: 'start',
-        },
-      },
-    ],
-  });
-  driverObj.drive();
-};
-</script>
 
 <style scoped>
 :deep(.el-table) {

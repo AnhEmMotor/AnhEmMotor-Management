@@ -2,7 +2,7 @@ import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useSettingStore } from '@/application/store/setting';
 import { headerBarConfig } from '@/config/modules/headerBar';
-import { HeaderBarFeatureConfig } from '@/types';
+import type { HeaderBarFeatureConfig } from '@/types';
 
 export function useHeaderBar() {
   const settingStore = useSettingStore();

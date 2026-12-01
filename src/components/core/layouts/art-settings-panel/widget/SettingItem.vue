@@ -1,36 +1,3 @@
-<template>
-  <div class="flex-cb mb-4 last:mb-2" :class="{ 'mobile-hide': config.mobileHide }">
-    <span class="text-sm">{{ config.label }}</span>
-
-    <ElSwitch v-if="config.type === 'switch'" :model-value="modelValue" @change="handleChange" />
-
-    <ElInputNumber
-      v-else-if="config.type === 'input-number'"
-      :model-value="modelValue"
-      :min="config.min"
-      :max="config.max"
-      :step="config.step"
-      :style="config.style"
-      :controls-position="config.controlsPosition"
-      @change="handleChange"
-    />
-
-    <ElSelect
-      v-else-if="config.type === 'select'"
-      :model-value="modelValue"
-      :style="config.style"
-      @change="handleChange"
-    >
-      <ElOption
-        v-for="option in normalizedOptions"
-        :key="option.value"
-        :label="option.label"
-        :value="option.value"
-      />
-    </ElSelect>
-  </div>
-</template>
-
 <script setup lang="ts">
 import type { ComputedRef } from 'vue';
 
@@ -84,6 +51,39 @@ const handleChange = (value: any) => {
   }
 };
 </script>
+
+<template>
+  <div class="flex-cb mb-4 last:mb-2" :class="{ 'mobile-hide': config.mobileHide }">
+    <span class="text-sm">{{ config.label }}</span>
+
+    <ElSwitch v-if="config.type === 'switch'" :model-value="modelValue" @change="handleChange" />
+
+    <ElInputNumber
+      v-else-if="config.type === 'input-number'"
+      :model-value="modelValue"
+      :min="config.min"
+      :max="config.max"
+      :step="config.step"
+      :style="config.style"
+      :controls-position="config.controlsPosition"
+      @change="handleChange"
+    />
+
+    <ElSelect
+      v-else-if="config.type === 'select'"
+      :model-value="modelValue"
+      :style="config.style"
+      @change="handleChange"
+    >
+      <ElOption
+        v-for="option in normalizedOptions"
+        :key="option.value"
+        :label="option.label"
+        :value="option.value"
+      />
+    </ElSelect>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 @media screen and (width <= 768px) {

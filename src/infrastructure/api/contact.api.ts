@@ -1,5 +1,5 @@
 import request from '@/common/utils/http';
-import { Contact } from '@/types';
+import type { Contact } from '@/types';
 
 export const SupportStatuses = ['New', 'Assigned', 'InProgress', 'Closed'] as const;
 export const FeedbackStatuses = ['Pending', 'Read', 'Resolved'] as const;

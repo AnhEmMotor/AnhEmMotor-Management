@@ -1,80 +1,3 @@
-<template>
-  <div class="resp-page page-content mb-5">
-    <ElCalendar v-model="currentDate">
-      <template #date-cell="{ data }">
-        <div
-          class="relative flex flex-col h-full min-h-30 max-h-30 p-1 overflow-hidden c-p"
-          :class="{ 'is-selected': data.isSelected }"
-          @click="handleCellClick(data.day)"
-        >
-          <p class="absolute top-1 right-1 text-sm">
-            {{ formatDate(data.day) }}
-          </p>
-
-          <div class="flex flex-col gap-1 w-full max-h-21 pr-1 mt-6 overflow-y-auto">
-            <div
-              v-for="event in getEvents(data.day)"
-              :key="`${event.date}-${event.content}`"
-              @click.stop="handleEventClick(event)"
-            >
-              <div
-                class="min-w-25 px-3 py-1.5 overflow-hidden text-xs/6 font-medium text-ellipsis whitespace-nowrap rounded hover:opacity-80"
-                :class="[event.bgClass, event.textClass]"
-              >
-                {{ event.content }}
-              </div>
-            </div>
-          </div>
-        </div>
-      </template>
-    </ElCalendar>
-
-    <ElDialog v-model="dialogVisible" :title="dialogTitle" width="600px" @closed="resetForm">
-      <ElForm :model="eventForm" label-width="80px">
-        <ElFormItem label="sốngđộngTieuDe" required>
-          <ElInput v-model="eventForm.content" placeholder="Vui lòng nhậpsốngđộngTieuDe" />
-        </ElFormItem>
-        <ElFormItem label="SuKienMàu sắc">
-          <ElRadioGroup v-model="eventForm.type">
-            <ElRadio v-for="type in eventTypes" :key="type.value" :value="type.value">
-              {{ type.label }}
-            </ElRadio>
-          </ElRadioGroup>
-        </ElFormItem>
-        <ElFormItem label="Bắt đầuNgày" required>
-          <ElDatePicker
-            style="width: 100%"
-            v-model="eventForm.date"
-            type="date"
-            placeholder="ChọnNgày"
-            format="YYYY-MM-DD"
-            value-format="YYYY-MM-DD"
-          />
-        </ElFormItem>
-        <ElFormItem label="KếtthúcNgày">
-          <ElDatePicker
-            style="width: 100%"
-            v-model="eventForm.endDate"
-            type="date"
-            placeholder="ChọnKếtthúcNgày"
-            format="YYYY-MM-DD"
-            value-format="YYYY-MM-DD"
-            :min-date="eventForm.date"
-          />
-        </ElFormItem>
-      </ElForm>
-      <template #footer>
-        <span class="dialog-footer">
-          <ElButton v-if="isEditing" type="danger" @click="handleDeleteEvent"> Xóa </ElButton>
-          <ElButton type="primary" @click="handleSaveEvent">
-            {{ isEditing ? 'Cập nhật' : 'Thêm mới' }}
-          </ElButton>
-        </span>
-      </template>
-    </ElDialog>
-  </div>
-</template>
-
 <script setup lang="ts">
 defineOptions({ name: 'TemplateCalendar' });
 
@@ -207,6 +130,83 @@ const handleDeleteEvent = () => {
   }
 };
 </script>
+
+<template>
+  <div class="resp-page page-content mb-5">
+    <ElCalendar v-model="currentDate">
+      <template #date-cell="{ data }">
+        <div
+          class="relative flex flex-col h-full min-h-30 max-h-30 p-1 overflow-hidden c-p"
+          :class="{ 'is-selected': data.isSelected }"
+          @click="handleCellClick(data.day)"
+        >
+          <p class="absolute top-1 right-1 text-sm">
+            {{ formatDate(data.day) }}
+          </p>
+
+          <div class="flex flex-col gap-1 w-full max-h-21 pr-1 mt-6 overflow-y-auto">
+            <div
+              v-for="event in getEvents(data.day)"
+              :key="`${event.date}-${event.content}`"
+              @click.stop="handleEventClick(event)"
+            >
+              <div
+                class="min-w-25 px-3 py-1.5 overflow-hidden text-xs/6 font-medium text-ellipsis whitespace-nowrap rounded hover:opacity-80"
+                :class="[event.bgClass, event.textClass]"
+              >
+                {{ event.content }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+    </ElCalendar>
+
+    <ElDialog v-model="dialogVisible" :title="dialogTitle" width="600px" @closed="resetForm">
+      <ElForm :model="eventForm" label-width="80px">
+        <ElFormItem label="sốngđộngTieuDe" required>
+          <ElInput v-model="eventForm.content" placeholder="Vui lòng nhậpsốngđộngTieuDe" />
+        </ElFormItem>
+        <ElFormItem label="SuKienMàu sắc">
+          <ElRadioGroup v-model="eventForm.type">
+            <ElRadio v-for="type in eventTypes" :key="type.value" :value="type.value">
+              {{ type.label }}
+            </ElRadio>
+          </ElRadioGroup>
+        </ElFormItem>
+        <ElFormItem label="Bắt đầuNgày" required>
+          <ElDatePicker
+            style="width: 100%"
+            v-model="eventForm.date"
+            type="date"
+            placeholder="ChọnNgày"
+            format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
+          />
+        </ElFormItem>
+        <ElFormItem label="KếtthúcNgày">
+          <ElDatePicker
+            style="width: 100%"
+            v-model="eventForm.endDate"
+            type="date"
+            placeholder="ChọnKếtthúcNgày"
+            format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
+            :min-date="eventForm.date"
+          />
+        </ElFormItem>
+      </ElForm>
+      <template #footer>
+        <span class="dialog-footer">
+          <ElButton v-if="isEditing" type="danger" @click="handleDeleteEvent"> Xóa </ElButton>
+          <ElButton type="primary" @click="handleSaveEvent">
+            {{ isEditing ? 'Cập nhật' : 'Thêm mới' }}
+          </ElButton>
+        </span>
+      </template>
+    </ElDialog>
+  </div>
+</template>
 
 <style scoped>
 :deep(.el-calendar) {

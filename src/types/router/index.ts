@@ -1,4 +1,4 @@
-import { RouteRecordRaw } from 'vue-router';
+import type { RouteRecordRaw } from 'vue-router';
 
 export interface RouteMeta extends Record<string | number | symbol, unknown> {
   title: string;

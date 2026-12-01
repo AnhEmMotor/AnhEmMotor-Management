@@ -1,3 +1,741 @@
+<script setup lang="ts">
+import { formatDateOnly } from '@/common/utils/date';
+
+import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from 'vue';
+import { useRouter } from 'vue-router';
+import {
+  ElCard,
+  ElButton,
+  ElAlert,
+  ElInput,
+  ElSelect,
+  ElOption,
+  ElProgress,
+  ElTable,
+  ElTableColumn,
+  ElPagination,
+  ElDialog,
+  ElRadioGroup,
+  ElRadioButton,
+  ElDatePicker,
+  ElTag,
+  ElTooltip,
+} from 'element-plus';
+import * as echarts from 'echarts';
+import { useSettingStore } from '@/application/store/setting';
+import type {
+  OrderStatisticsResponse,
+  ExceptionOrder,
+  HourlyOrderData,
+  DailyOrderData,
+  OrderStatusStatData,
+  DeliveryMethodStatData,
+  PaymentMethodStatData,
+} from '@/api/operations/order-statistics.api';
+import { orderStatisticsApi } from '@/api/operations/order-statistics.api';
+
+defineOptions({ name: 'OrderStatisticsDashboard' });
+
+const router = useRouter();
+const settingStore = useSettingStore();
+const isDark = computed(() => settingStore.systemThemeType === 'dark');
+
+const searchQuery = ref('');
+const timePreset = ref<'today' | 'last7days' | 'last30days' | 'thisMonth' | 'custom'>('today');
+const customDateRange = ref<[string, string] | null>(null);
+const filters = ref({
+  channel: '',
+  paymentMethod: '',
+  statusId: '',
+});
+const activeFilter = ref<string>('');
+
+const refreshIntervalSetting = ref<number>(30);
+const countdownTimer = ref(30);
+let timerInterval: ReturnType<typeof setInterval> | null = null;
+const loadingStats = ref(false);
+
+const trendChartRef = ref<HTMLDivElement | null>(null);
+const methodChartRef = ref<HTMLDivElement | null>(null);
+const statusChartRef = ref<HTMLDivElement | null>(null);
+const paymentChartRef = ref<HTMLDivElement | null>(null);
+
+let trendChartInstance: echarts.ECharts | null = null;
+let methodChartInstance: echarts.ECharts | null = null;
+let statusChartInstance: echarts.ECharts | null = null;
+let paymentChartInstance: echarts.ECharts | null = null;
+
+const workload = ref({
+  pendingOrders: 0,
+  slaDelayed: 0,
+  paymentErrors: 0,
+  returnRequests: 0,
+});
+
+const summaryStats = ref({
+  totalOrders: 0,
+  totalRevenue: 0,
+  averageOrderValue: 0,
+  cancellationRate: 0,
+});
+
+const productivity = ref({ target: 60, completed: 0 });
+const hourlyData = ref<HourlyOrderData[]>([]);
+const dailyData = ref<DailyOrderData[]>([]);
+const statusData = ref<OrderStatusStatData[]>([]);
+const deliveryMethodData = ref<DeliveryMethodStatData[]>([]);
+const paymentMethodData = ref<PaymentMethodStatData[]>([]);
+const exceptionOrders = ref<ExceptionOrder[]>([]);
+
+const pagination = ref({
+  current: 1,
+  size: 10,
+});
+
+const detailDialog = ref<{
+  visible: boolean;
+  order: ExceptionOrder | null;
+}>({
+  visible: false,
+  order: null,
+});
+
+const formatCurrency = (amount: number | null | undefined): string => {
+  if (amount == null || isNaN(amount)) return '0 đ';
+  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+};
+
+const formatNumber = (val: number | null | undefined): string => {
+  if (val == null || isNaN(val)) return '0';
+  return new Intl.NumberFormat('vi-VN').format(val);
+};
+
+const formatDateTime = (dateStr?: string | null): string => {
+  if (!dateStr) return '---';
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return dateStr;
+  return d.toLocaleString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+const productivityProgress = computed(() => {
+  const { target, completed } = productivity.value;
+  if (!target || target <= 0) return 0;
+  return Math.round((completed / target) * 100);
+});
+
+const getDateRangeParams = () => {
+  const now = new Date();
+  const formatDate = (d: Date) => formatDateOnly(d);
+
+  switch (timePreset.value) {
+    case 'today':
+      return {
+        startDate: formatDate(now),
+        endDate: formatDate(now),
+      };
+    case 'last7days': {
+      const past = new Date();
+      past.setDate(now.getDate() - 7);
+      return {
+        startDate: formatDate(past),
+        endDate: formatDate(now),
+      };
+    }
+    case 'last30days': {
+      const past = new Date();
+      past.setDate(now.getDate() - 30);
+      return {
+        startDate: formatDate(past),
+        endDate: formatDate(now),
+      };
+    }
+    case 'thisMonth': {
+      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+      return {
+        startDate: formatDate(firstDay),
+        endDate: formatDate(now),
+      };
+    }
+    case 'custom':
+      if (customDateRange.value && customDateRange.value.length === 2) {
+        return {
+          startDate: customDateRange.value[0],
+          endDate: customDateRange.value[1],
+        };
+      }
+      return {};
+    default:
+      return {};
+  }
+};
+
+const handleTimePresetChange = () => {
+  if (timePreset.value !== 'custom') {
+    loadStats();
+  }
+};
+
+const handleCustomDateChange = () => {
+  if (customDateRange.value) {
+    loadStats();
+  }
+};
+
+const loadStats = async () => {
+  loadingStats.value = true;
+  try {
+    const dateParams = getDateRangeParams();
+    const res = await orderStatisticsApi.getStatistics({
+      ...dateParams,
+      channel: filters.value.channel || undefined,
+      paymentMethod: filters.value.paymentMethod || undefined,
+      statusId: filters.value.statusId || undefined,
+    });
+
+    const d: OrderStatisticsResponse = res;
+    workload.value = {
+      pendingOrders: d.pendingOrders || 0,
+      slaDelayed: d.slaDelayed || 0,
+      paymentErrors: d.paymentErrors || 0,
+      returnRequests: d.returnRequests || 0,
+    };
+
+    summaryStats.value = {
+      totalOrders: d.totalOrders || 0,
+      totalRevenue: d.totalRevenue || 0,
+      averageOrderValue: d.averageOrderValue || 0,
+      cancellationRate: d.cancellationRate || 0,
+    };
+
+    productivity.value = {
+      target: d.targetToday || 60,
+      completed: d.completedToday || 0,
+    };
+
+    hourlyData.value = d.hourlyData || [];
+    dailyData.value = d.dailyData || [];
+    statusData.value = d.statusData || [];
+    deliveryMethodData.value = d.deliveryMethodData || [];
+    paymentMethodData.value = d.paymentMethodData || [];
+    exceptionOrders.value = d.exceptionOrders || [];
+
+    nextTick(() => {
+      renderAllCharts();
+    });
+  } catch (error) {
+    console.error('Failed to load order statistics:', error);
+  } finally {
+    loadingStats.value = false;
+  }
+};
+
+const filteredExceptions = computed(() => {
+  let list = exceptionOrders.value;
+
+  if (activeFilter.value) {
+    list = list.filter((item) => item.type === activeFilter.value);
+  }
+
+  if (searchQuery.value) {
+    const q = searchQuery.value.toLowerCase().trim();
+    list = list.filter(
+      (item) =>
+        String(item.id).toLowerCase().includes(q) ||
+        (item.orderCode && item.orderCode.toLowerCase().includes(q)) ||
+        (item.customerName && item.customerName.toLowerCase().includes(q)) ||
+        (item.customerPhone && item.customerPhone.toLowerCase().includes(q))
+    );
+  }
+
+  return list;
+});
+
+const paginatedExceptions = computed(() => {
+  const start = (pagination.value.current - 1) * pagination.value.size;
+  return filteredExceptions.value.slice(start, start + pagination.value.size);
+});
+
+const handleFilter = (type: string) => {
+  if (activeFilter.value === type) {
+    activeFilter.value = '';
+  } else {
+    activeFilter.value = type;
+  }
+  pagination.value.current = 1;
+};
+
+const handleSizeChange = (val: number) => {
+  pagination.value.size = val;
+  pagination.value.current = 1;
+};
+
+const handleCurrentChange = (val: number) => {
+  pagination.value.current = val;
+};
+
+const getStatusTagType = (statusId?: string) => {
+  switch (statusId?.toLowerCase()) {
+    case 'completed':
+      return 'success';
+    case 'pending':
+    case 'waiting_deposit':
+    case 'waiting_installment':
+      return 'warning';
+    case 'delivering':
+    case 'confirmed_cod':
+    case 'paid_processing':
+      return 'primary';
+    case 'cancelled':
+    case 'refunding':
+    case 'refunded':
+      return 'danger';
+    default:
+      return 'info';
+  }
+};
+
+const getIssueTagType = (type: string) => {
+  switch (type) {
+    case 'sla':
+      return 'danger';
+    case 'payment':
+      return 'warning';
+    case 'return':
+      return 'info';
+    case 'pending':
+      return 'primary';
+    default:
+      return 'info';
+  }
+};
+
+const getIssueIcon = (type: string) => {
+  switch (type) {
+    case 'sla':
+      return 'ri:alarm-warning-line';
+    case 'payment':
+      return 'ri:money-cny-circle-line';
+    case 'return':
+      return 'ri:arrow-go-back-line';
+    case 'pending':
+      return 'ri:time-line';
+    default:
+      return 'ri:alert-line';
+  }
+};
+
+const handleProcessOrder = (order: ExceptionOrder) => {
+  if (order.type === 'return') {
+    router.push({
+      path: '/Order/management/returns',
+      query: { search: order.orderCode || String(order.id) },
+    });
+  } else {
+    router.push({
+      path: '/Order/management/order',
+      query: { search: order.orderCode || String(order.id) },
+    });
+  }
+};
+
+const handleViewDetail = (order: ExceptionOrder) => {
+  detailDialog.value = {
+    visible: true,
+    order,
+  };
+};
+
+const handleNavigateToOrder = (orderId?: number) => {
+  const currentOrder = detailDialog.value.order;
+  detailDialog.value.visible = false;
+  if (currentOrder?.type === 'return') {
+    router.push({
+      path: '/Order/management/returns',
+      query: { search: currentOrder.orderCode || String(orderId) },
+    });
+  } else if (orderId) {
+    router.push({
+      path: '/Order/management/order',
+      query: { search: String(orderId) },
+    });
+  }
+};
+
+const startTimer = () => {
+  if (timerInterval) clearInterval(timerInterval);
+  if (refreshIntervalSetting.value <= 0) return;
+
+  countdownTimer.value = refreshIntervalSetting.value;
+  timerInterval = setInterval(() => {
+    countdownTimer.value--;
+    if (countdownTimer.value <= 0) {
+      countdownTimer.value = refreshIntervalSetting.value;
+      loadStats();
+    }
+  }, 1000);
+};
+
+const handleRefreshIntervalChange = () => {
+  startTimer();
+};
+
+const handleManualRefresh = () => {
+  loadStats();
+  if (refreshIntervalSetting.value > 0) {
+    countdownTimer.value = refreshIntervalSetting.value;
+  }
+};
+
+const getThemeColors = () => {
+  if (isDark.value) {
+    return {
+      text: '#e5e6eb',
+      subText: '#86909c',
+      line: '#333333',
+      tooltipBg: '#1f1f1f',
+      tooltipBorder: '#444444',
+      barColor: '#409eff',
+      lineColor: '#67c23a',
+      pieColors: ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#9c27b0', '#00d2d3'],
+    };
+  }
+  return {
+    text: '#606266',
+    subText: '#909399',
+    line: '#e4e7ed',
+    tooltipBg: '#ffffff',
+    tooltipBorder: '#e4e7ed',
+    barColor: '#409eff',
+    lineColor: '#67c23a',
+    pieColors: ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#9c27b0', '#00d2d3'],
+  };
+};
+
+const renderTrendChart = () => {
+  if (!trendChartRef.value) return;
+  if (!trendChartInstance) trendChartInstance = echarts.init(trendChartRef.value);
+
+  const colors = getThemeColors();
+  const isHourly = timePreset.value === 'today';
+
+  const xData = isHourly ? hourlyData.value.map((h) => h.hour) : dailyData.value.map((d) => d.date);
+
+  const countData = isHourly
+    ? hourlyData.value.map((h) => h.count)
+    : dailyData.value.map((d) => d.count);
+
+  const revenueData = isHourly
+    ? hourlyData.value.map((h) => h.revenue)
+    : dailyData.value.map((d) => d.revenue);
+
+  const option = {
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: colors.tooltipBg,
+      borderColor: colors.tooltipBorder,
+      textStyle: { color: colors.text },
+      axisPointer: { type: 'cross' },
+      formatter: (params: any) => {
+        let title = params[0]?.name || '';
+        let html = `<div style="font-weight:bold;margin-bottom:4px;">${isHourly ? 'Khung giờ' : 'Ngày'}: ${title}</div>`;
+        params.forEach((item: any) => {
+          if (item.seriesName === 'Số đơn hàng') {
+            html += `<div style="display:flex;align-items:center;gap:6px;margin:2px 0;">
+              <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${item.color};"></span>
+              <span>${item.seriesName}: <b>${item.value} đơn</b></span>
+            </div>`;
+          } else {
+            html += `<div style="display:flex;align-items:center;gap:6px;margin:2px 0;">
+              <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${item.color};"></span>
+              <span>${item.seriesName}: <b>${formatCurrency(item.value)}</b></span>
+            </div>`;
+          }
+        });
+        return html;
+      },
+    },
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '5%',
+      top: '12%',
+      containLabel: true,
+    },
+    xAxis: {
+      type: 'category',
+      data: xData,
+      axisLabel: { color: colors.subText, fontSize: 11 },
+      axisLine: { lineStyle: { color: colors.line } },
+    },
+    yAxis: [
+      {
+        type: 'value',
+        name: 'Số đơn',
+        nameTextStyle: { color: colors.subText, fontSize: 11 },
+        axisLabel: { color: colors.subText },
+        axisLine: { lineStyle: { color: colors.line } },
+        splitLine: { lineStyle: { color: colors.line, type: 'dashed' } },
+      },
+      {
+        type: 'value',
+        name: 'Doanh thu',
+        nameTextStyle: { color: colors.subText, fontSize: 11 },
+        axisLabel: {
+          color: colors.subText,
+          formatter: (v: number) => (v >= 1000000 ? `${(v / 1000000).toFixed(0)}M` : `${v}`),
+        },
+        axisLine: { lineStyle: { color: colors.line } },
+        splitLine: { show: false },
+      },
+    ],
+    series: [
+      {
+        name: 'Số đơn hàng',
+        type: 'bar',
+        data: countData,
+        yAxisIndex: 0,
+        itemStyle: {
+          color: colors.barColor,
+          borderRadius: [4, 4, 0, 0],
+        },
+        label: {
+          show: countData.length <= 24 && Math.max(...countData) > 0,
+          position: 'top',
+          color: colors.text,
+          fontSize: 10,
+        },
+      },
+      {
+        name: 'Doanh thu (VNĐ)',
+        type: 'line',
+        data: revenueData,
+        yAxisIndex: 1,
+        smooth: true,
+        itemStyle: { color: colors.lineColor },
+        lineStyle: { width: 3, color: colors.lineColor },
+        areaStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: 'rgba(103, 194, 58, 0.35)' },
+            { offset: 1, color: 'rgba(103, 194, 58, 0.02)' },
+          ]),
+        },
+      },
+    ],
+  };
+
+  trendChartInstance.setOption(option, true);
+};
+
+const renderMethodChart = () => {
+  if (!methodChartRef.value) return;
+  if (!methodChartInstance) methodChartInstance = echarts.init(methodChartRef.value);
+
+  const colors = getThemeColors();
+  const pieData = deliveryMethodData.value.map((item) => ({
+    value: item.count,
+    name: item.method,
+  }));
+
+  const option = {
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: colors.tooltipBg,
+      borderColor: colors.tooltipBorder,
+      textStyle: { color: colors.text },
+      formatter: '{b}: <b>{c} đơn</b> ({d}%)',
+    },
+    legend: {
+      orient: 'vertical',
+      right: '5%',
+      top: 'center',
+      textStyle: { color: colors.text, fontSize: 11 },
+    },
+    color: ['#409eff', '#67c23a'],
+    series: [
+      {
+        name: 'Phương thức nhận',
+        type: 'pie',
+        radius: ['50%', '75%'],
+        center: ['35%', '50%'],
+        avoidLabelOverlap: false,
+        itemStyle: {
+          borderRadius: 6,
+          borderColor: isDark.value ? '#161618' : '#fff',
+          borderWidth: 2,
+        },
+        label: { show: false },
+        emphasis: {
+          label: {
+            show: true,
+            fontSize: 12,
+            fontWeight: 'bold',
+            formatter: '{d}%',
+          },
+        },
+        data:
+          pieData.length > 0
+            ? pieData
+            : [
+                { value: 0, name: 'Giao tận nhà' },
+                { value: 0, name: 'Nhận tại showroom' },
+              ],
+      },
+    ],
+  };
+  methodChartInstance.setOption(option, true);
+};
+
+const renderStatusChart = () => {
+  if (!statusChartRef.value) return;
+  if (!statusChartInstance) statusChartInstance = echarts.init(statusChartRef.value);
+
+  const colors = getThemeColors();
+  const pieData = statusData.value.map((s) => ({
+    value: s.count,
+    name: s.statusName,
+  }));
+
+  const option = {
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: colors.tooltipBg,
+      borderColor: colors.tooltipBorder,
+      textStyle: { color: colors.text },
+      formatter: '{b}: <b>{c} đơn</b> ({d}%)',
+    },
+    legend: {
+      type: 'scroll',
+      orient: 'vertical',
+      right: '2%',
+      top: 'middle',
+      textStyle: { color: colors.text, fontSize: 11 },
+    },
+    color: colors.pieColors,
+    series: [
+      {
+        name: 'Trạng thái đơn',
+        type: 'pie',
+        radius: ['45%', '70%'],
+        center: ['35%', '50%'],
+        avoidLabelOverlap: true,
+        itemStyle: {
+          borderRadius: 6,
+          borderColor: isDark.value ? '#161618' : '#fff',
+          borderWidth: 2,
+        },
+        label: { show: false },
+        data: pieData,
+      },
+    ],
+  };
+  statusChartInstance.setOption(option, true);
+};
+
+const renderPaymentChart = () => {
+  if (!paymentChartRef.value) return;
+  if (!paymentChartInstance) paymentChartInstance = echarts.init(paymentChartRef.value);
+
+  const colors = getThemeColors();
+  const data = paymentMethodData.value;
+
+  const option = {
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      backgroundColor: colors.tooltipBg,
+      borderColor: colors.tooltipBorder,
+      textStyle: { color: colors.text },
+      formatter: (params: any) => {
+        const item = params[0];
+        const raw = data[item.dataIndex];
+        return `<div style="font-weight:bold">${item.name}</div>
+          <div>Số đơn: <b>${item.value}</b></div>
+          ${raw?.totalAmount ? `<div>Doanh thu: <b>${formatCurrency(raw.totalAmount)}</b></div>` : ''}`;
+      },
+    },
+    grid: {
+      left: '3%',
+      right: '8%',
+      bottom: '3%',
+      top: '5%',
+      containLabel: true,
+    },
+    xAxis: {
+      type: 'value',
+      axisLabel: { color: colors.subText },
+      splitLine: { lineStyle: { color: colors.line, type: 'dashed' } },
+    },
+    yAxis: {
+      type: 'category',
+      data: data.map((p) => p.method),
+      axisLabel: { color: colors.text, fontSize: 11 },
+      axisLine: { lineStyle: { color: colors.line } },
+    },
+    series: [
+      {
+        type: 'bar',
+        data: data.map((p) => p.count),
+        itemStyle: {
+          color: new echarts.graphic.LinearGradient(1, 0, 0, 0, [
+            { offset: 0, color: '#10b981' },
+            { offset: 1, color: '#059669' },
+          ]),
+          borderRadius: [0, 4, 4, 0],
+        },
+        label: {
+          show: true,
+          position: 'right',
+          color: colors.text,
+          fontSize: 10,
+        },
+      },
+    ],
+  };
+  paymentChartInstance.setOption(option, true);
+};
+
+const renderAllCharts = () => {
+  renderTrendChart();
+  renderMethodChart();
+  renderStatusChart();
+  renderPaymentChart();
+};
+
+const resizeCharts = () => {
+  trendChartInstance?.resize();
+  methodChartInstance?.resize();
+  statusChartInstance?.resize();
+  paymentChartInstance?.resize();
+};
+
+watch(isDark, () => {
+  nextTick(() => {
+    renderAllCharts();
+  });
+});
+
+onMounted(() => {
+  startTimer();
+  loadStats();
+  window.addEventListener('resize', resizeCharts);
+});
+
+onBeforeUnmount(() => {
+  if (timerInterval) clearInterval(timerInterval);
+  window.removeEventListener('resize', resizeCharts);
+  trendChartInstance?.dispose();
+  methodChartInstance?.dispose();
+  statusChartInstance?.dispose();
+  paymentChartInstance?.dispose();
+});
+</script>
+
 <template>
   <div class="resp-page order-statistics-page flex flex-col gap-4 pb-6">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -612,742 +1350,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from 'vue';
-import { useRouter } from 'vue-router';
-import {
-  ElCard,
-  ElButton,
-  ElAlert,
-  ElInput,
-  ElSelect,
-  ElOption,
-  ElProgress,
-  ElTable,
-  ElTableColumn,
-  ElPagination,
-  ElDialog,
-  ElRadioGroup,
-  ElRadioButton,
-  ElDatePicker,
-  ElTag,
-  ElTooltip,
-} from 'element-plus';
-import * as echarts from 'echarts';
-import { useSettingStore } from '@/application/store/setting';
-import {
-  orderStatisticsApi,
-  OrderStatisticsResponse,
-  ExceptionOrder,
-  HourlyOrderData,
-  DailyOrderData,
-  OrderStatusStatData,
-  DeliveryMethodStatData,
-  PaymentMethodStatData,
-} from '@/api/operations/order-statistics.api';
-
-defineOptions({ name: 'OrderStatisticsDashboard' });
-
-const router = useRouter();
-const settingStore = useSettingStore();
-const isDark = computed(() => settingStore.systemThemeType === 'dark');
-
-const searchQuery = ref('');
-const timePreset = ref<'today' | 'last7days' | 'last30days' | 'thisMonth' | 'custom'>('today');
-const customDateRange = ref<[string, string] | null>(null);
-const filters = ref({
-  channel: '',
-  paymentMethod: '',
-  statusId: '',
-});
-const activeFilter = ref<string>('');
-
-const refreshIntervalSetting = ref<number>(30);
-const countdownTimer = ref(30);
-let timerInterval: ReturnType<typeof setInterval> | null = null;
-const loadingStats = ref(false);
-
-const trendChartRef = ref<HTMLDivElement | null>(null);
-const methodChartRef = ref<HTMLDivElement | null>(null);
-const statusChartRef = ref<HTMLDivElement | null>(null);
-const paymentChartRef = ref<HTMLDivElement | null>(null);
-
-let trendChartInstance: echarts.ECharts | null = null;
-let methodChartInstance: echarts.ECharts | null = null;
-let statusChartInstance: echarts.ECharts | null = null;
-let paymentChartInstance: echarts.ECharts | null = null;
-
-const workload = ref({
-  pendingOrders: 0,
-  slaDelayed: 0,
-  paymentErrors: 0,
-  returnRequests: 0,
-});
-
-const summaryStats = ref({
-  totalOrders: 0,
-  totalRevenue: 0,
-  averageOrderValue: 0,
-  cancellationRate: 0,
-});
-
-const productivity = ref({ target: 60, completed: 0 });
-const hourlyData = ref<HourlyOrderData[]>([]);
-const dailyData = ref<DailyOrderData[]>([]);
-const statusData = ref<OrderStatusStatData[]>([]);
-const deliveryMethodData = ref<DeliveryMethodStatData[]>([]);
-const paymentMethodData = ref<PaymentMethodStatData[]>([]);
-const exceptionOrders = ref<ExceptionOrder[]>([]);
-
-const pagination = ref({
-  current: 1,
-  size: 10,
-});
-
-const detailDialog = ref<{
-  visible: boolean;
-  order: ExceptionOrder | null;
-}>({
-  visible: false,
-  order: null,
-});
-
-const formatCurrency = (amount: number | null | undefined): string => {
-  if (amount == null || isNaN(amount)) return '0 đ';
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
-};
-
-const formatNumber = (val: number | null | undefined): string => {
-  if (val == null || isNaN(val)) return '0';
-  return new Intl.NumberFormat('vi-VN').format(val);
-};
-
-const formatDateTime = (dateStr?: string | null): string => {
-  if (!dateStr) return '---';
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return dateStr;
-  return d.toLocaleString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
-
-const productivityProgress = computed(() => {
-  const { target, completed } = productivity.value;
-  if (!target || target <= 0) return 0;
-  return Math.round((completed / target) * 100);
-});
-
-const getDateRangeParams = () => {
-  const now = new Date();
-  const formatDate = (d: Date) => d.toISOString().split('T')[0];
-
-  switch (timePreset.value) {
-    case 'today':
-      return {
-        startDate: formatDate(now),
-        endDate: formatDate(now),
-      };
-    case 'last7days': {
-      const past = new Date();
-      past.setDate(now.getDate() - 7);
-      return {
-        startDate: formatDate(past),
-        endDate: formatDate(now),
-      };
-    }
-    case 'last30days': {
-      const past = new Date();
-      past.setDate(now.getDate() - 30);
-      return {
-        startDate: formatDate(past),
-        endDate: formatDate(now),
-      };
-    }
-    case 'thisMonth': {
-      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-      return {
-        startDate: formatDate(firstDay),
-        endDate: formatDate(now),
-      };
-    }
-    case 'custom':
-      if (customDateRange.value && customDateRange.value.length === 2) {
-        return {
-          startDate: customDateRange.value[0],
-          endDate: customDateRange.value[1],
-        };
-      }
-      return {};
-    default:
-      return {};
-  }
-};
-
-const handleTimePresetChange = () => {
-  if (timePreset.value !== 'custom') {
-    loadStats();
-  }
-};
-
-const handleCustomDateChange = () => {
-  if (customDateRange.value) {
-    loadStats();
-  }
-};
-
-const loadStats = async () => {
-  loadingStats.value = true;
-  try {
-    const dateParams = getDateRangeParams();
-    const res = await orderStatisticsApi.getStatistics({
-      ...dateParams,
-      channel: filters.value.channel || undefined,
-      paymentMethod: filters.value.paymentMethod || undefined,
-      statusId: filters.value.statusId || undefined,
-    });
-
-    const d: OrderStatisticsResponse = res;
-    workload.value = {
-      pendingOrders: d.pendingOrders || 0,
-      slaDelayed: d.slaDelayed || 0,
-      paymentErrors: d.paymentErrors || 0,
-      returnRequests: d.returnRequests || 0,
-    };
-
-    summaryStats.value = {
-      totalOrders: d.totalOrders || 0,
-      totalRevenue: d.totalRevenue || 0,
-      averageOrderValue: d.averageOrderValue || 0,
-      cancellationRate: d.cancellationRate || 0,
-    };
-
-    productivity.value = {
-      target: d.targetToday || 60,
-      completed: d.completedToday || 0,
-    };
-
-    hourlyData.value = d.hourlyData || [];
-    dailyData.value = d.dailyData || [];
-    statusData.value = d.statusData || [];
-    deliveryMethodData.value = d.deliveryMethodData || [];
-    paymentMethodData.value = d.paymentMethodData || [];
-    exceptionOrders.value = d.exceptionOrders || [];
-
-    nextTick(() => {
-      renderAllCharts();
-    });
-  } catch (error) {
-    console.error('Failed to load order statistics:', error);
-  } finally {
-    loadingStats.value = false;
-  }
-};
-
-const filteredExceptions = computed(() => {
-  let list = exceptionOrders.value;
-
-  if (activeFilter.value) {
-    list = list.filter((item) => item.type === activeFilter.value);
-  }
-
-  if (searchQuery.value) {
-    const q = searchQuery.value.toLowerCase().trim();
-    list = list.filter(
-      (item) =>
-        String(item.id).toLowerCase().includes(q) ||
-        (item.orderCode && item.orderCode.toLowerCase().includes(q)) ||
-        (item.customerName && item.customerName.toLowerCase().includes(q)) ||
-        (item.customerPhone && item.customerPhone.toLowerCase().includes(q))
-    );
-  }
-
-  return list;
-});
-
-const paginatedExceptions = computed(() => {
-  const start = (pagination.value.current - 1) * pagination.value.size;
-  return filteredExceptions.value.slice(start, start + pagination.value.size);
-});
-
-const handleFilter = (type: string) => {
-  if (activeFilter.value === type) {
-    activeFilter.value = '';
-  } else {
-    activeFilter.value = type;
-  }
-  pagination.value.current = 1;
-};
-
-const handleSizeChange = (val: number) => {
-  pagination.value.size = val;
-  pagination.value.current = 1;
-};
-
-const handleCurrentChange = (val: number) => {
-  pagination.value.current = val;
-};
-
-const getStatusTagType = (statusId?: string) => {
-  switch (statusId?.toLowerCase()) {
-    case 'completed':
-      return 'success';
-    case 'pending':
-    case 'waiting_deposit':
-    case 'waiting_installment':
-      return 'warning';
-    case 'delivering':
-    case 'confirmed_cod':
-    case 'paid_processing':
-      return 'primary';
-    case 'cancelled':
-    case 'refunding':
-    case 'refunded':
-      return 'danger';
-    default:
-      return 'info';
-  }
-};
-
-const getIssueTagType = (type: string) => {
-  switch (type) {
-    case 'sla':
-      return 'danger';
-    case 'payment':
-      return 'warning';
-    case 'return':
-      return 'info';
-    case 'pending':
-      return 'primary';
-    default:
-      return 'info';
-  }
-};
-
-const getIssueIcon = (type: string) => {
-  switch (type) {
-    case 'sla':
-      return 'ri:alarm-warning-line';
-    case 'payment':
-      return 'ri:money-cny-circle-line';
-    case 'return':
-      return 'ri:arrow-go-back-line';
-    case 'pending':
-      return 'ri:time-line';
-    default:
-      return 'ri:alert-line';
-  }
-};
-
-const handleProcessOrder = (order: ExceptionOrder) => {
-  if (order.type === 'return') {
-    router.push({
-      path: '/Order/management/returns',
-      query: { search: order.orderCode || String(order.id) },
-    });
-  } else {
-    router.push({
-      path: '/Order/management/order',
-      query: { search: order.orderCode || String(order.id) },
-    });
-  }
-};
-
-const handleViewDetail = (order: ExceptionOrder) => {
-  detailDialog.value = {
-    visible: true,
-    order,
-  };
-};
-
-const handleNavigateToOrder = (orderId?: number) => {
-  const currentOrder = detailDialog.value.order;
-  detailDialog.value.visible = false;
-  if (currentOrder?.type === 'return') {
-    router.push({
-      path: '/Order/management/returns',
-      query: { search: currentOrder.orderCode || String(orderId) },
-    });
-  } else if (orderId) {
-    router.push({
-      path: '/Order/management/order',
-      query: { search: String(orderId) },
-    });
-  }
-};
-
-const startTimer = () => {
-  if (timerInterval) clearInterval(timerInterval);
-  if (refreshIntervalSetting.value <= 0) return;
-
-  countdownTimer.value = refreshIntervalSetting.value;
-  timerInterval = setInterval(() => {
-    countdownTimer.value--;
-    if (countdownTimer.value <= 0) {
-      countdownTimer.value = refreshIntervalSetting.value;
-      loadStats();
-    }
-  }, 1000);
-};
-
-const handleRefreshIntervalChange = () => {
-  startTimer();
-};
-
-const handleManualRefresh = () => {
-  loadStats();
-  if (refreshIntervalSetting.value > 0) {
-    countdownTimer.value = refreshIntervalSetting.value;
-  }
-};
-
-const getThemeColors = () => {
-  if (isDark.value) {
-    return {
-      text: '#e5e6eb',
-      subText: '#86909c',
-      line: '#333333',
-      tooltipBg: '#1f1f1f',
-      tooltipBorder: '#444444',
-      barColor: '#409eff',
-      lineColor: '#67c23a',
-      pieColors: ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#9c27b0', '#00d2d3'],
-    };
-  }
-  return {
-    text: '#606266',
-    subText: '#909399',
-    line: '#e4e7ed',
-    tooltipBg: '#ffffff',
-    tooltipBorder: '#e4e7ed',
-    barColor: '#409eff',
-    lineColor: '#67c23a',
-    pieColors: ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#9c27b0', '#00d2d3'],
-  };
-};
-
-const renderTrendChart = () => {
-  if (!trendChartRef.value) return;
-  if (!trendChartInstance) trendChartInstance = echarts.init(trendChartRef.value);
-
-  const colors = getThemeColors();
-  const isHourly = timePreset.value === 'today';
-
-  const xData = isHourly ? hourlyData.value.map((h) => h.hour) : dailyData.value.map((d) => d.date);
-
-  const countData = isHourly
-    ? hourlyData.value.map((h) => h.count)
-    : dailyData.value.map((d) => d.count);
-
-  const revenueData = isHourly
-    ? hourlyData.value.map((h) => h.revenue)
-    : dailyData.value.map((d) => d.revenue);
-
-  const option = {
-    tooltip: {
-      trigger: 'axis',
-      backgroundColor: colors.tooltipBg,
-      borderColor: colors.tooltipBorder,
-      textStyle: { color: colors.text },
-      axisPointer: { type: 'cross' },
-      formatter: (params: any) => {
-        let title = params[0]?.name || '';
-        let html = `<div style="font-weight:bold;margin-bottom:4px;">${isHourly ? 'Khung giờ' : 'Ngày'}: ${title}</div>`;
-        params.forEach((item: any) => {
-          if (item.seriesName === 'Số đơn hàng') {
-            html += `<div style="display:flex;align-items:center;gap:6px;margin:2px 0;">
-              <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${item.color};"></span>
-              <span>${item.seriesName}: <b>${item.value} đơn</b></span>
-            </div>`;
-          } else {
-            html += `<div style="display:flex;align-items:center;gap:6px;margin:2px 0;">
-              <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${item.color};"></span>
-              <span>${item.seriesName}: <b>${formatCurrency(item.value)}</b></span>
-            </div>`;
-          }
-        });
-        return html;
-      },
-    },
-    grid: {
-      left: '3%',
-      right: '4%',
-      bottom: '5%',
-      top: '12%',
-      containLabel: true,
-    },
-    xAxis: {
-      type: 'category',
-      data: xData,
-      axisLabel: { color: colors.subText, fontSize: 11 },
-      axisLine: { lineStyle: { color: colors.line } },
-    },
-    yAxis: [
-      {
-        type: 'value',
-        name: 'Số đơn',
-        nameTextStyle: { color: colors.subText, fontSize: 11 },
-        axisLabel: { color: colors.subText },
-        axisLine: { lineStyle: { color: colors.line } },
-        splitLine: { lineStyle: { color: colors.line, type: 'dashed' } },
-      },
-      {
-        type: 'value',
-        name: 'Doanh thu',
-        nameTextStyle: { color: colors.subText, fontSize: 11 },
-        axisLabel: {
-          color: colors.subText,
-          formatter: (v: number) => (v >= 1000000 ? `${(v / 1000000).toFixed(0)}M` : `${v}`),
-        },
-        axisLine: { lineStyle: { color: colors.line } },
-        splitLine: { show: false },
-      },
-    ],
-    series: [
-      {
-        name: 'Số đơn hàng',
-        type: 'bar',
-        data: countData,
-        yAxisIndex: 0,
-        itemStyle: {
-          color: colors.barColor,
-          borderRadius: [4, 4, 0, 0],
-        },
-        label: {
-          show: countData.length <= 24 && Math.max(...countData) > 0,
-          position: 'top',
-          color: colors.text,
-          fontSize: 10,
-        },
-      },
-      {
-        name: 'Doanh thu (VNĐ)',
-        type: 'line',
-        data: revenueData,
-        yAxisIndex: 1,
-        smooth: true,
-        itemStyle: { color: colors.lineColor },
-        lineStyle: { width: 3, color: colors.lineColor },
-        areaStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(103, 194, 58, 0.35)' },
-            { offset: 1, color: 'rgba(103, 194, 58, 0.02)' },
-          ]),
-        },
-      },
-    ],
-  };
-
-  trendChartInstance.setOption(option, true);
-};
-
-const renderMethodChart = () => {
-  if (!methodChartRef.value) return;
-  if (!methodChartInstance) methodChartInstance = echarts.init(methodChartRef.value);
-
-  const colors = getThemeColors();
-  const pieData = deliveryMethodData.value.map((item) => ({
-    value: item.count,
-    name: item.method,
-  }));
-
-  const option = {
-    tooltip: {
-      trigger: 'item',
-      backgroundColor: colors.tooltipBg,
-      borderColor: colors.tooltipBorder,
-      textStyle: { color: colors.text },
-      formatter: '{b}: <b>{c} đơn</b> ({d}%)',
-    },
-    legend: {
-      orient: 'vertical',
-      right: '5%',
-      top: 'center',
-      textStyle: { color: colors.text, fontSize: 11 },
-    },
-    color: ['#409eff', '#67c23a'],
-    series: [
-      {
-        name: 'Phương thức nhận',
-        type: 'pie',
-        radius: ['50%', '75%'],
-        center: ['35%', '50%'],
-        avoidLabelOverlap: false,
-        itemStyle: {
-          borderRadius: 6,
-          borderColor: isDark.value ? '#161618' : '#fff',
-          borderWidth: 2,
-        },
-        label: { show: false },
-        emphasis: {
-          label: {
-            show: true,
-            fontSize: 12,
-            fontWeight: 'bold',
-            formatter: '{d}%',
-          },
-        },
-        data:
-          pieData.length > 0
-            ? pieData
-            : [
-                { value: 0, name: 'Giao tận nhà' },
-                { value: 0, name: 'Nhận tại showroom' },
-              ],
-      },
-    ],
-  };
-  methodChartInstance.setOption(option, true);
-};
-
-const renderStatusChart = () => {
-  if (!statusChartRef.value) return;
-  if (!statusChartInstance) statusChartInstance = echarts.init(statusChartRef.value);
-
-  const colors = getThemeColors();
-  const pieData = statusData.value.map((s) => ({
-    value: s.count,
-    name: s.statusName,
-  }));
-
-  const option = {
-    tooltip: {
-      trigger: 'item',
-      backgroundColor: colors.tooltipBg,
-      borderColor: colors.tooltipBorder,
-      textStyle: { color: colors.text },
-      formatter: '{b}: <b>{c} đơn</b> ({d}%)',
-    },
-    legend: {
-      type: 'scroll',
-      orient: 'vertical',
-      right: '2%',
-      top: 'middle',
-      textStyle: { color: colors.text, fontSize: 11 },
-    },
-    color: colors.pieColors,
-    series: [
-      {
-        name: 'Trạng thái đơn',
-        type: 'pie',
-        radius: ['45%', '70%'],
-        center: ['35%', '50%'],
-        avoidLabelOverlap: true,
-        itemStyle: {
-          borderRadius: 6,
-          borderColor: isDark.value ? '#161618' : '#fff',
-          borderWidth: 2,
-        },
-        label: { show: false },
-        data: pieData,
-      },
-    ],
-  };
-  statusChartInstance.setOption(option, true);
-};
-
-const renderPaymentChart = () => {
-  if (!paymentChartRef.value) return;
-  if (!paymentChartInstance) paymentChartInstance = echarts.init(paymentChartRef.value);
-
-  const colors = getThemeColors();
-  const data = paymentMethodData.value;
-
-  const option = {
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: { type: 'shadow' },
-      backgroundColor: colors.tooltipBg,
-      borderColor: colors.tooltipBorder,
-      textStyle: { color: colors.text },
-      formatter: (params: any) => {
-        const item = params[0];
-        const raw = data[item.dataIndex];
-        return `<div style="font-weight:bold">${item.name}</div>
-          <div>Số đơn: <b>${item.value}</b></div>
-          ${raw?.totalAmount ? `<div>Doanh thu: <b>${formatCurrency(raw.totalAmount)}</b></div>` : ''}`;
-      },
-    },
-    grid: {
-      left: '3%',
-      right: '8%',
-      bottom: '3%',
-      top: '5%',
-      containLabel: true,
-    },
-    xAxis: {
-      type: 'value',
-      axisLabel: { color: colors.subText },
-      splitLine: { lineStyle: { color: colors.line, type: 'dashed' } },
-    },
-    yAxis: {
-      type: 'category',
-      data: data.map((p) => p.method),
-      axisLabel: { color: colors.text, fontSize: 11 },
-      axisLine: { lineStyle: { color: colors.line } },
-    },
-    series: [
-      {
-        type: 'bar',
-        data: data.map((p) => p.count),
-        itemStyle: {
-          color: new echarts.graphic.LinearGradient(1, 0, 0, 0, [
-            { offset: 0, color: '#10b981' },
-            { offset: 1, color: '#059669' },
-          ]),
-          borderRadius: [0, 4, 4, 0],
-        },
-        label: {
-          show: true,
-          position: 'right',
-          color: colors.text,
-          fontSize: 10,
-        },
-      },
-    ],
-  };
-  paymentChartInstance.setOption(option, true);
-};
-
-const renderAllCharts = () => {
-  renderTrendChart();
-  renderMethodChart();
-  renderStatusChart();
-  renderPaymentChart();
-};
-
-const resizeCharts = () => {
-  trendChartInstance?.resize();
-  methodChartInstance?.resize();
-  statusChartInstance?.resize();
-  paymentChartInstance?.resize();
-};
-
-watch(isDark, () => {
-  nextTick(() => {
-    renderAllCharts();
-  });
-});
-
-onMounted(() => {
-  startTimer();
-  loadStats();
-  window.addEventListener('resize', resizeCharts);
-});
-
-onBeforeUnmount(() => {
-  if (timerInterval) clearInterval(timerInterval);
-  window.removeEventListener('resize', resizeCharts);
-  trendChartInstance?.dispose();
-  methodChartInstance?.dispose();
-  statusChartInstance?.dispose();
-  paymentChartInstance?.dispose();
-});
-</script>
 
 <style scoped lang="scss">
 .order-statistics-page {

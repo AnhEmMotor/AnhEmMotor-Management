@@ -1,301 +1,3 @@
-<template>
-  <div
-    class="resp-page article-publish-page min-h-screen bg-[#F8FAFC] font-inter text-[#0F172A] pb-10"
-  >
-    <div
-      class="bg-white border-b border-slate-200 px-8 py-4 sticky top-0 z-[100] shadow-sm flex justify-between items-center"
-    >
-      <div class="flex items-center gap-4">
-        <div class="size-10 rounded-xl bg-[#001529] flex-cc text-white shadow-lg">
-          <ArtSvgIcon icon="ri:edit-box-line" class="text-xl" />
-        </div>
-        <div>
-          <h1
-            class="m-0 text-lg font-black tracking-tight text-slate-900 leading-none flex items-center gap-3"
-          >
-            Chỉnh sửa bài viết
-            <span
-              class="px-2 py-0.5 rounded text-[9px] font-black uppercase text-white shadow-sm"
-              :class="isPublished ? 'bg-blue-500' : 'bg-slate-400'"
-              >{{ isPublished ? 'Đã xuất bản' : 'Bản nháp' }}</span
-            >
-          </h1>
-        </div>
-      </div>
-      <div class="flex items-center gap-3">
-        <button
-          @click="handleSaveDraft"
-          class="h-10 px-6 border-2 border-slate-200 text-slate-600 rounded-xl font-black text-[10px] uppercase tracking-widest hover:border-slate-800 transition-all"
-        >
-          Lưu nháp
-        </button>
-        <button
-          @click="submit"
-          class="h-10 px-8 bg-blue-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-xl hover:bg-blue-700 transition-all active:scale-95"
-        >
-          {{ pageMode === PageModeEnum.Edit ? 'Cập nhật bài viết' : 'Xuất bản ngay' }}
-        </button>
-      </div>
-    </div>
-
-    <div class="max-w-[1600px] mx-auto p-8 flex gap-8 items-start">
-      <div class="flex-1 flex flex-col gap-6">
-        <div class="bg-white border border-slate-200 rounded-[32px] p-8 shadow-sm">
-          <div class="grid grid-cols-12 gap-6">
-            <div class="col-span-12">
-              <label
-                class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block px-1"
-                >Tiêu đề bài viết</label
-              >
-              <input
-                v-model="articleName"
-                type="text"
-                placeholder="Ví dụ: So sánh SH 160i và SH Mode: Lựa chọn nào cho phái đẹp?"
-                class="w-full h-10 bg-slate-50 border-2 border-slate-100 rounded-2xl px-6 text-lg font-black text-slate-800 focus:border-blue-500 focus:bg-white transition-all outline-none"
-              />
-            </div>
-            <div class="col-span-9">
-              <label
-                class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block px-1"
-                >Đường dẫn tĩnh (Slug)</label
-              >
-              <input
-                v-model="articleSlug"
-                type="text"
-                placeholder="Ví dụ: so-sanh-sh-160i-va-sh-mode"
-                class="w-full h-10 bg-slate-50 border-2 border-slate-100 rounded-2xl px-6 text-base font-medium text-slate-600 focus:border-blue-500 focus:bg-white transition-all outline-none"
-              />
-            </div>
-            <div class="col-span-3">
-              <label
-                class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block px-1"
-                >Danh mục</label
-              >
-              <ElSelect
-                v-model="articleType"
-                placeholder="Chọn loại bài..."
-                class="w-full premium-select-large"
-                size="large"
-              >
-                <ElOption
-                  v-for="item in articleTypes"
-                  :key="item.id"
-                  :label="item.name"
-                  :value="item.id"
-                />
-              </ElSelect>
-            </div>
-          </div>
-        </div>
-
-        <div
-          class="bg-white border border-slate-200 rounded-[32px] shadow-sm overflow-hidden min-h-[600px] flex flex-col"
-        >
-          <div
-            class="p-6 border-b border-slate-100 bg-slate-50/30 flex justify-between items-center"
-          >
-            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest"
-              >Nội dung bài viết</span
-            >
-          </div>
-          <ArtWangEditor v-if="showEditor" v-model="editorHtml" class="flex-1" />
-        </div>
-      </div>
-
-      <div class="w-96 flex flex-col gap-6 sticky top-28 shrink-0">
-        <div class="bg-white border border-slate-200 rounded-[32px] p-6 shadow-sm">
-          <h3
-            class="m-0 text-xs font-black uppercase tracking-widest text-slate-800 mb-4 flex items-center gap-2"
-          >
-            <ArtSvgIcon icon="ri:share-forward-line" class="text-blue-500" />
-            Upload ảnh bìa
-          </h3>
-          <div class="space-y-4">
-            <div
-              class="aspect-video bg-slate-100 rounded-2xl border border-slate-200 overflow-hidden relative group cursor-pointer"
-              @click="triggerImageUpload"
-            >
-              <img
-                v-if="ogImage"
-                :src="formatImageUrl(ogImage)"
-                class="w-full h-full object-cover transition-transform group-hover:scale-105"
-              />
-              <div v-else class="w-full h-full flex-cc flex-col gap-2 text-slate-400">
-                <ArtSvgIcon icon="ri:image-add-line" class="text-3xl" />
-                <span class="text-[9px] font-black uppercase">Tải ảnh bìa Social</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-white border border-slate-200 rounded-[32px] p-6 shadow-sm">
-          <div class="flex justify-between items-center mb-4">
-            <h3 class="m-0 text-xs font-black uppercase tracking-widest text-slate-800">
-              Sản phẩm liên kết
-            </h3>
-            <button
-              @click="openProductSelector"
-              class="size-7 rounded-lg bg-blue-50 text-blue-600 flex-cc hover:bg-blue-600 hover:text-white transition-all"
-            >
-              <ArtSvgIcon icon="ri:add-line" />
-            </button>
-          </div>
-          <div class="space-y-3 mb-4">
-            <div
-              v-for="p in selectedProducts"
-              :key="p.id"
-              class="flex items-center gap-3 p-2 bg-slate-50 rounded-xl border border-slate-100 group"
-            >
-              <img :src="p.img" class="size-10 rounded-lg object-cover shadow-sm" />
-              <div class="flex-1 overflow-hidden">
-                <h4 class="m-0 text-[11px] font-black text-slate-800 truncate">
-                  {{ p.name }}
-                </h4>
-                <span class="text-[9px] font-bold text-slate-400">{{ p.price }}</span>
-              </div>
-              <button
-                @click="removeProduct(p.id)"
-                class="opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-600"
-              >
-                <ArtSvgIcon icon="ri:close-circle-line" />
-              </button>
-            </div>
-            <div
-              v-if="selectedProducts.length === 0"
-              class="py-8 border-2 border-dashed border-slate-100 rounded-2xl flex-cc flex-col gap-2 opacity-30"
-            >
-              <ArtSvgIcon icon="ri:car-line" class="text-3xl" />
-              <span class="text-[9px] font-black uppercase tracking-tighter text-center"
-                >Chưa chọn xe tư vấn</span
-              >
-            </div>
-          </div>
-          <p class="m-0 text-[9px] font-bold text-slate-400 italic">
-            Khách hàng sẽ thấy nút "Xem giá xe này" và "Lái thử" ngay dưới bài viết cho các xe trên.
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <ElDialog
-      v-model="productDialogVisible"
-      title="Chọn sản phẩm & màu sắc"
-      width="900px"
-      append-to-body
-      destroy-on-close
-      class="rounded-xl overflow-hidden"
-    >
-      <div class="space-y-4">
-        <ElInput
-          v-model="productQuery"
-          placeholder="Tìm sản phẩm theo tên..."
-          clearable
-          prefix-icon="Search"
-          @input="handleProductSearch"
-        />
-
-        <div
-          v-loading="productLoading"
-          class="space-y-3 min-h-[350px] max-h-[500px] overflow-y-auto pr-1"
-        >
-          <div
-            v-for="variant in availableProducts"
-            :key="variant.id"
-            class="border border-gray-200 rounded-lg p-4 bg-white hover:shadow-sm transition-all duration-200"
-          >
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex items-center gap-3 min-w-0">
-                <ElImage
-                  :src="formatImageUrl(variant.coverImageUrl) || ''"
-                  class="w-12 h-12 rounded object-cover border border-gray-100 flex-shrink-0"
-                  fit="cover"
-                >
-                  <template #error>
-                    <div
-                      class="w-full h-full bg-gray-100 flex items-center justify-center text-gray-400"
-                    >
-                      <ElIcon><InfoFilled /></ElIcon>
-                    </div>
-                  </template>
-                </ElImage>
-
-                <div class="flex flex-col min-w-0">
-                  <span class="text-sm font-semibold text-gray-800 truncate">
-                    {{ variant.displayName }}
-                  </span>
-                  <span class="text-[11px] text-gray-400 mt-0.5 font-mono">
-                    Variant ID: #{{ variant.id }}
-                  </span>
-                </div>
-              </div>
-
-              <div class="flex flex-col gap-2 items-end">
-                <ElSelect
-                  v-if="variant.colors?.length"
-                  v-model="selectedVariantColors[String(variant.id)]"
-                  placeholder="Chọn màu"
-                  size="small"
-                  style="width: 150px"
-                  @click.stop
-                >
-                  <template #prefix>
-                    <span
-                      v-if="getSelectedVariantColor(variant)"
-                      class="inline-block w-4 h-4 rounded border border-gray-200 flex-shrink-0"
-                      :style="{
-                        backgroundColor: getSelectedVariantColor(variant)?.colorCode || '#ffffff',
-                      }"
-                    ></span>
-                  </template>
-                  <ElOption
-                    v-for="color in variant.colors"
-                    :key="color.id"
-                    :label="color.colorName || `Màu #${color.id}`"
-                    :value="color.id"
-                  >
-                    <div class="flex items-center gap-2">
-                      <span
-                        class="inline-block w-4 h-4 rounded border border-gray-200 flex-shrink-0"
-                        :style="{
-                          backgroundColor: color.colorCode || '#ffffff',
-                        }"
-                      ></span>
-                      <span>{{ color.colorName || `Màu #${color.id}` }}</span>
-                    </div>
-                  </ElOption>
-                </ElSelect>
-                <ElButton type="primary" size="small" plain @click="selectProductVariant(variant)">
-                  Chọn
-                </ElButton>
-              </div>
-            </div>
-          </div>
-
-          <div
-            v-if="!productLoading && availableProducts.length === 0"
-            class="flex flex-col items-center justify-center py-10 text-gray-400"
-          >
-            <ElIcon size="32"><InfoFilled /></ElIcon>
-            <span class="mt-2 text-sm">Không tìm thấy sản phẩm nào</span>
-          </div>
-        </div>
-
-        <div class="flex justify-end pt-2 border-t">
-          <ElPagination
-            v-model:current-page="productCurrentPage"
-            v-model:page-size="productPageSize"
-            :total="productTotal"
-            layout="prev, pager, next, total"
-            background
-            size="small"
-            @current-change="loadProducts"
-          />
-        </div>
-      </div>
-    </ElDialog>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, reactive, onMounted, onActivated, onDeactivated } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
@@ -598,6 +300,304 @@ watch(
   { immediate: true }
 );
 </script>
+
+<template>
+  <div
+    class="resp-page article-publish-page min-h-screen bg-[#F8FAFC] font-inter text-[#0F172A] pb-10"
+  >
+    <div
+      class="bg-white border-b border-slate-200 px-8 py-4 sticky top-0 z-[100] shadow-sm flex justify-between items-center"
+    >
+      <div class="flex items-center gap-4">
+        <div class="size-10 rounded-xl bg-[#001529] flex-cc text-white shadow-lg">
+          <ArtSvgIcon icon="ri:edit-box-line" class="text-xl" />
+        </div>
+        <div>
+          <h1
+            class="m-0 text-lg font-black tracking-tight text-slate-900 leading-none flex items-center gap-3"
+          >
+            Chỉnh sửa bài viết
+            <span
+              class="px-2 py-0.5 rounded text-[9px] font-black uppercase text-white shadow-sm"
+              :class="isPublished ? 'bg-blue-500' : 'bg-slate-400'"
+              >{{ isPublished ? 'Đã xuất bản' : 'Bản nháp' }}</span
+            >
+          </h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <button
+          @click="handleSaveDraft"
+          class="h-10 px-6 border-2 border-slate-200 text-slate-600 rounded-xl font-black text-[10px] uppercase tracking-widest hover:border-slate-800 transition-all"
+        >
+          Lưu nháp
+        </button>
+        <button
+          @click="submit"
+          class="h-10 px-8 bg-blue-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-xl hover:bg-blue-700 transition-all active:scale-95"
+        >
+          {{ pageMode === PageModeEnum.Edit ? 'Cập nhật bài viết' : 'Xuất bản ngay' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="max-w-[1600px] mx-auto p-8 flex gap-8 items-start">
+      <div class="flex-1 flex flex-col gap-6">
+        <div class="bg-white border border-slate-200 rounded-[32px] p-8 shadow-sm">
+          <div class="grid grid-cols-12 gap-6">
+            <div class="col-span-12">
+              <label
+                class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block px-1"
+                >Tiêu đề bài viết</label
+              >
+              <input
+                v-model="articleName"
+                type="text"
+                placeholder="Ví dụ: So sánh SH 160i và SH Mode: Lựa chọn nào cho phái đẹp?"
+                class="w-full h-10 bg-slate-50 border-2 border-slate-100 rounded-2xl px-6 text-lg font-black text-slate-800 focus:border-blue-500 focus:bg-white transition-all outline-none"
+              />
+            </div>
+            <div class="col-span-9">
+              <label
+                class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block px-1"
+                >Đường dẫn tĩnh (Slug)</label
+              >
+              <input
+                v-model="articleSlug"
+                type="text"
+                placeholder="Ví dụ: so-sanh-sh-160i-va-sh-mode"
+                class="w-full h-10 bg-slate-50 border-2 border-slate-100 rounded-2xl px-6 text-base font-medium text-slate-600 focus:border-blue-500 focus:bg-white transition-all outline-none"
+              />
+            </div>
+            <div class="col-span-3">
+              <label
+                class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block px-1"
+                >Danh mục</label
+              >
+              <ElSelect
+                v-model="articleType"
+                placeholder="Chọn loại bài..."
+                class="w-full premium-select-large"
+                size="large"
+              >
+                <ElOption
+                  v-for="item in articleTypes"
+                  :key="item.id"
+                  :label="item.name"
+                  :value="item.id"
+                />
+              </ElSelect>
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="bg-white border border-slate-200 rounded-[32px] shadow-sm overflow-hidden min-h-[600px] flex flex-col"
+        >
+          <div
+            class="p-6 border-b border-slate-100 bg-slate-50/30 flex justify-between items-center"
+          >
+            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest"
+              >Nội dung bài viết</span
+            >
+          </div>
+          <ArtWangEditor v-if="showEditor" v-model="editorHtml" class="flex-1" />
+        </div>
+      </div>
+
+      <div class="w-96 flex flex-col gap-6 sticky top-28 shrink-0">
+        <div class="bg-white border border-slate-200 rounded-[32px] p-6 shadow-sm">
+          <h3
+            class="m-0 text-xs font-black uppercase tracking-widest text-slate-800 mb-4 flex items-center gap-2"
+          >
+            <ArtSvgIcon icon="ri:share-forward-line" class="text-blue-500" />
+            Upload ảnh bìa
+          </h3>
+          <div class="space-y-4">
+            <div
+              class="aspect-video bg-slate-100 rounded-2xl border border-slate-200 overflow-hidden relative group cursor-pointer"
+              @click="triggerImageUpload"
+            >
+              <img
+                v-if="ogImage"
+                :src="formatImageUrl(ogImage)"
+                class="w-full h-full object-cover transition-transform group-hover:scale-105"
+              />
+              <div v-else class="w-full h-full flex-cc flex-col gap-2 text-slate-400">
+                <ArtSvgIcon icon="ri:image-add-line" class="text-3xl" />
+                <span class="text-[9px] font-black uppercase">Tải ảnh bìa Social</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-[32px] p-6 shadow-sm">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="m-0 text-xs font-black uppercase tracking-widest text-slate-800">
+              Sản phẩm liên kết
+            </h3>
+            <button
+              @click="openProductSelector"
+              class="size-7 rounded-lg bg-blue-50 text-blue-600 flex-cc hover:bg-blue-600 hover:text-white transition-all"
+            >
+              <ArtSvgIcon icon="ri:add-line" />
+            </button>
+          </div>
+          <div class="space-y-3 mb-4">
+            <div
+              v-for="p in selectedProducts"
+              :key="p.id"
+              class="flex items-center gap-3 p-2 bg-slate-50 rounded-xl border border-slate-100 group"
+            >
+              <img :src="p.img" class="size-10 rounded-lg object-cover shadow-sm" />
+              <div class="flex-1 overflow-hidden">
+                <h4 class="m-0 text-[11px] font-black text-slate-800 truncate">
+                  {{ p.name }}
+                </h4>
+                <span class="text-[9px] font-bold text-slate-400">{{ p.price }}</span>
+              </div>
+              <button
+                @click="removeProduct(p.id)"
+                class="opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-600"
+              >
+                <ArtSvgIcon icon="ri:close-circle-line" />
+              </button>
+            </div>
+            <div
+              v-if="selectedProducts.length === 0"
+              class="py-8 border-2 border-dashed border-slate-100 rounded-2xl flex-cc flex-col gap-2 opacity-30"
+            >
+              <ArtSvgIcon icon="ri:car-line" class="text-3xl" />
+              <span class="text-[9px] font-black uppercase tracking-tighter text-center"
+                >Chưa chọn xe tư vấn</span
+              >
+            </div>
+          </div>
+          <p class="m-0 text-[9px] font-bold text-slate-400 italic">
+            Khách hàng sẽ thấy nút "Xem giá xe này" và "Lái thử" ngay dưới bài viết cho các xe trên.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <ElDialog
+      v-model="productDialogVisible"
+      title="Chọn sản phẩm & màu sắc"
+      width="900px"
+      append-to-body
+      destroy-on-close
+      class="rounded-xl overflow-hidden"
+    >
+      <div class="space-y-4">
+        <ElInput
+          v-model="productQuery"
+          placeholder="Tìm sản phẩm theo tên..."
+          clearable
+          prefix-icon="Search"
+          @input="handleProductSearch"
+        />
+
+        <div
+          v-loading="productLoading"
+          class="space-y-3 min-h-[350px] max-h-[500px] overflow-y-auto pr-1"
+        >
+          <div
+            v-for="variant in availableProducts"
+            :key="variant.id"
+            class="border border-gray-200 rounded-lg p-4 bg-white hover:shadow-sm transition-all duration-200"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <ElImage
+                  :src="formatImageUrl(variant.coverImageUrl) || ''"
+                  class="w-12 h-12 rounded object-cover border border-gray-100 flex-shrink-0"
+                  fit="cover"
+                >
+                  <template #error>
+                    <div
+                      class="w-full h-full bg-gray-100 flex items-center justify-center text-gray-400"
+                    >
+                      <ElIcon><InfoFilled /></ElIcon>
+                    </div>
+                  </template>
+                </ElImage>
+
+                <div class="flex flex-col min-w-0">
+                  <span class="text-sm font-semibold text-gray-800 truncate">
+                    {{ variant.displayName }}
+                  </span>
+                  <span class="text-[11px] text-gray-400 mt-0.5 font-mono">
+                    Variant ID: #{{ variant.id }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-2 items-end">
+                <ElSelect
+                  v-if="variant.colors?.length"
+                  v-model="selectedVariantColors[String(variant.id)]"
+                  placeholder="Chọn màu"
+                  size="small"
+                  style="width: 150px"
+                  @click.stop
+                >
+                  <template #prefix>
+                    <span
+                      v-if="getSelectedVariantColor(variant)"
+                      class="inline-block w-4 h-4 rounded border border-gray-200 flex-shrink-0"
+                      :style="{
+                        backgroundColor: getSelectedVariantColor(variant)?.colorCode || '#ffffff',
+                      }"
+                    ></span>
+                  </template>
+                  <ElOption
+                    v-for="color in variant.colors"
+                    :key="color.id"
+                    :label="color.colorName || `Màu #${color.id}`"
+                    :value="color.id"
+                  >
+                    <div class="flex items-center gap-2">
+                      <span
+                        class="inline-block w-4 h-4 rounded border border-gray-200 flex-shrink-0"
+                        :style="{
+                          backgroundColor: color.colorCode || '#ffffff',
+                        }"
+                      ></span>
+                      <span>{{ color.colorName || `Màu #${color.id}` }}</span>
+                    </div>
+                  </ElOption>
+                </ElSelect>
+                <ElButton type="primary" size="small" plain @click="selectProductVariant(variant)">
+                  Chọn
+                </ElButton>
+              </div>
+            </div>
+          </div>
+
+          <div
+            v-if="!productLoading && availableProducts.length === 0"
+            class="flex flex-col items-center justify-center py-10 text-gray-400"
+          >
+            <ElIcon size="32"><InfoFilled /></ElIcon>
+            <span class="mt-2 text-sm">Không tìm thấy sản phẩm nào</span>
+          </div>
+        </div>
+
+        <div class="flex justify-end pt-2 border-t">
+          <ElPagination
+            v-model:current-page="productCurrentPage"
+            v-model:page-size="productPageSize"
+            :total="productTotal"
+            layout="prev, pager, next, total"
+            background
+            size="small"
+            @current-change="loadProducts"
+          />
+        </div>
+      </div>
+    </ElDialog>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .article-publish-page {

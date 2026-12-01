@@ -1,66 +1,6 @@
-<template>
-  <div class="resp-page pb-5">
-    <h2 class="mb-1 text-lg font-medium">{{ $t('admin.t78') }}</h2>
-
-    <ElCard class="art-card-xs">
-      <ArtForm
-        ref="formRef"
-        v-model="formData"
-        :items="formItems"
-        :rules="formRules"
-        :defaultExpanded="true"
-        :labelWidth="labelWidth"
-        :labelPosition="labelPosition"
-        :span="span"
-        :gutter="gutter"
-        @reset="handleReset"
-        @submit="handleSubmit"
-      >
-        <template #slots>
-          <ElInput v-model="formData.slots" :placeholder="$t('admin.t79')" />
-        </template>
-      </ArtForm>
-    </ElCard>
-
-    <div class="art-card p-5 !rounded-lg mt-5">
-      <pre><code>{{ formData }}</code></pre>
-    </div>
-
-    <div class="mt-3.5">
-      <h3 class="mb-2 text-base font-medium">Hoạt độngFormHanhDong</h3>
-      <ElSpace wrap class="mb-3">
-        <ElButton @click="getLevelOptions"> LấyNguoiDungbằngcấpDữ liệu </ElButton>
-        <ElButton @click="addFormItem"> Thêm mớiFormmục </ElButton>
-        <ElButton @click="updateFormItem"> sửasửaFormmục </ElButton>
-        <ElButton @click="deleteFormItem"> XóaFormmục </ElButton>
-        <ElButton @click="batchAddFormItems"> lôlượngThêm mới </ElButton>
-        <ElButton @click="resetDynamicItems"> Đặt lạiHoạt độngmục </ElButton>
-      </ElSpace>
-
-      <h3 class="mb-2 text-base font-medium">nóanh ấyHanhDong</h3>
-      <ElSpace wrap>
-        <ElButton @click="validateForm"> soátnghiệmForm </ElButton>
-        <ElButton @click="resetForm"> Đặt lại </ElButton>
-        <ElButton v-if="showUserName" @click="updateUserName"> sửasửaTên người dùng </ElButton>
-        <ElButton v-if="showUserName" @click="deleteUserName"> XóaTên người dùng </ElButton>
-        <ElButton @click="labelWidth = 120"> sửasửa label Chiều rộng </ElButton>
-        <ElButton @click="span = 8"> CaiDatmộtdòngHiển thịcủaComponentsố </ElButton>
-        <ElButton @click="gutter = 50"> sửasửa gutter </ElButton>
-        <ElButton @click="labelPosition = 'left'"> label tráiđốicăn </ElButton>
-        <ElButton @click="labelPosition = 'right'"> label phảiđốicăn </ElButton>
-        <ElButton @click="labelPosition = 'top'"> label Phía trênđốicăn </ElButton>
-      </ElSpace>
-    </div>
-
-    <ElDialog v-model="dialogVisible">
-      <img w-full :src="dialogImageUrl" alt="Preview Image" class="w-full h-auto" />
-    </ElDialog>
-  </div>
-</template>
-
 <script setup lang="ts">
 import ArtWangEditor from '@/components/core/forms/art-wang-editor/index.vue';
-import { SearchFormItem } from '@/components/core/forms/art-search-bar/index.vue';
+import type { SearchFormItem } from '@/components/core/forms/art-search-bar/index.vue';
 import { ElMessage, ElUpload, ElButton, ElIcon, ElInput } from 'element-plus';
 import type { UploadFile, UploadFiles, UploadUserFile } from 'element-plus';
 import { Plus } from '@element-plus/icons-vue';
@@ -491,12 +431,8 @@ const formItems = computed(() => [
       clearable: true,
       prefixIcon: 'Search',
 
-      onInput(val: string) {
-        console.log('NhậpSuKien', val);
-      },
-      onClear() {
-        console.log('xóakhôngSuKien');
-      },
+      onInput(val: string) {},
+      onClear() {},
     },
   },
 
@@ -570,15 +506,12 @@ const formItems = computed(() => [
           showFileList: true,
 
           beforeUpload: (file: File) => {
-            console.log('thuậnđặtTải lênvănphần tử:', file.name);
             return true;
           },
           onChange: (file: UploadFile, fileList: UploadFiles) => {
-            console.log('đavănphần tửbiếnhóa:', file, fileList);
             formData.value.multipleFiles = fileList as UploadUserFile[];
           },
           onRemove: (file: UploadFile, fileList: UploadFiles) => {
-            console.log('Xóavănphần tử:', file, fileList);
             formData.value.multipleFiles = fileList as UploadUserFile[];
           },
           onExceed: (files: File[], fileList: UploadUserFile[]) => {
@@ -621,11 +554,9 @@ const formItems = computed(() => [
             return true;
           },
           onChange: (file: UploadFile, fileList: UploadFiles) => {
-            console.log('Hình ảnhbiếnhóa:', file, fileList);
             formData.value.imageUpload = fileList as UploadUserFile[];
           },
           onRemove: (file: UploadFile, fileList: UploadFiles) => {
-            console.log('XóaHình ảnh:', file, fileList);
             formData.value.imageUpload = fileList as UploadUserFile[];
           },
           onPreview: (file: UploadFile) => {
@@ -650,7 +581,6 @@ const formItems = computed(() => [
         placeholder: 'Vui lòng nhậpphúvănquyểnNoiDung...',
         'onUpdate:modelValue': (value: string | undefined) => {
           formData.value.richTextContent = value || '';
-          console.log('phúvănquyểnNoiDungbiếnhóa:', value);
         },
         toolbarKeys: [
           'headerSelect',
@@ -672,14 +602,12 @@ const formItems = computed(() => [
 ]);
 
 const handleReset = (): void => {
-  console.log('Đặt lạiForm');
   emit('reset');
 };
 
 const handleSubmit = async (params: Record<string, any>): Promise<void> => {
   await formRef.value.validate();
   emit('search', params);
-  console.log('FormDữ liệu', params);
 };
 
 const validateForm = () => formRef.value.validate();
@@ -811,3 +739,63 @@ const resetDynamicItems = (): void => {
   ElMessage.success('ĐãĐặt lạinêncóHoạt độngFormmục');
 };
 </script>
+
+<template>
+  <div class="resp-page pb-5">
+    <h2 class="mb-1 text-lg font-medium">{{ $t('admin.t78') }}</h2>
+
+    <ElCard class="art-card-xs">
+      <ArtForm
+        ref="formRef"
+        v-model="formData"
+        :items="formItems"
+        :rules="formRules"
+        :defaultExpanded="true"
+        :labelWidth="labelWidth"
+        :labelPosition="labelPosition"
+        :span="span"
+        :gutter="gutter"
+        @reset="handleReset"
+        @submit="handleSubmit"
+      >
+        <template #slots>
+          <ElInput v-model="formData.slots" :placeholder="$t('admin.t79')" />
+        </template>
+      </ArtForm>
+    </ElCard>
+
+    <div class="art-card p-5 !rounded-lg mt-5">
+      <pre><code>{{ formData }}</code></pre>
+    </div>
+
+    <div class="mt-3.5">
+      <h3 class="mb-2 text-base font-medium">Hoạt độngFormHanhDong</h3>
+      <ElSpace wrap class="mb-3">
+        <ElButton @click="getLevelOptions"> LấyNguoiDungbằngcấpDữ liệu </ElButton>
+        <ElButton @click="addFormItem"> Thêm mớiFormmục </ElButton>
+        <ElButton @click="updateFormItem"> sửasửaFormmục </ElButton>
+        <ElButton @click="deleteFormItem"> XóaFormmục </ElButton>
+        <ElButton @click="batchAddFormItems"> lôlượngThêm mới </ElButton>
+        <ElButton @click="resetDynamicItems"> Đặt lạiHoạt độngmục </ElButton>
+      </ElSpace>
+
+      <h3 class="mb-2 text-base font-medium">nóanh ấyHanhDong</h3>
+      <ElSpace wrap>
+        <ElButton @click="validateForm"> soátnghiệmForm </ElButton>
+        <ElButton @click="resetForm"> Đặt lại </ElButton>
+        <ElButton v-if="showUserName" @click="updateUserName"> sửasửaTên người dùng </ElButton>
+        <ElButton v-if="showUserName" @click="deleteUserName"> XóaTên người dùng </ElButton>
+        <ElButton @click="labelWidth = 120"> sửasửa label Chiều rộng </ElButton>
+        <ElButton @click="span = 8"> CaiDatmộtdòngHiển thịcủaComponentsố </ElButton>
+        <ElButton @click="gutter = 50"> sửasửa gutter </ElButton>
+        <ElButton @click="labelPosition = 'left'"> label tráiđốicăn </ElButton>
+        <ElButton @click="labelPosition = 'right'"> label phảiđốicăn </ElButton>
+        <ElButton @click="labelPosition = 'top'"> label Phía trênđốicăn </ElButton>
+      </ElSpace>
+    </div>
+
+    <ElDialog v-model="dialogVisible">
+      <img w-full :src="dialogImageUrl" alt="Preview Image" class="w-full h-auto" />
+    </ElDialog>
+  </div>
+</template>

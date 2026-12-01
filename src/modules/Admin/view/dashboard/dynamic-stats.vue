@@ -1,55 +1,3 @@
-<template>
-  <div class="dashboard-panel mb-5">
-    <div class="panel-header">
-      <div class="panel-header__left">
-        <div class="panel-icon panel-icon--slate">
-          <ArtSvgIcon icon="ri:history-line" class="text-2xl" />
-        </div>
-        <div>
-          <h4 class="panel-title">Hoạt động Hệ thống</h4>
-          <p class="panel-desc">Audit log toàn bộ hệ thống theo thời gian thực</p>
-        </div>
-      </div>
-      <el-badge :value="list.length" type="info" class="mt-1" />
-    </div>
-
-    <div v-if="isLoading" class="mt-4">
-      <ElSkeleton :rows="5" animated />
-    </div>
-    <div v-else-if="list.length === 0" class="empty-state">
-      <ArtSvgIcon icon="ri:inbox-line" class="text-4xl" />
-      <span>Không có hoạt động nào gần đây</span>
-    </div>
-    <ElScrollbar v-else class="log-scroll">
-      <div v-for="(item, index) in list" :key="index" class="log-row">
-        <div class="log-row__indicator" :class="`log-row__indicator--${item.category}`"></div>
-        <div class="log-row__content">
-          <div class="log-row__top">
-            <el-tag
-              :type="CATEGORY_TAG[item.category] ?? 'info'"
-              size="small"
-              effect="light"
-              class="log-row__cat"
-            >
-              {{ CATEGORY_LABELS[item.category] ?? item.category }}
-            </el-tag>
-            <span class="log-row__action">{{ ACTION_LABELS[item.action] ?? item.action }}</span>
-            <span class="log-row__target">{{
-              TARGET_LABELS[item.targetType] ?? item.targetType
-            }}</span>
-          </div>
-          <div class="log-row__bottom">
-            <span v-if="item.actorName" class="log-row__actor">
-              <i class="ri-user-3-line"></i> {{ item.actorName }}
-            </span>
-            <span class="log-row__time">{{ fmtTime(item.timestamp) }}</span>
-          </div>
-        </div>
-      </div>
-    </ElScrollbar>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { fetchRecentAuditLogs } from '@/api/dashboard.api';
@@ -123,6 +71,58 @@ async function fetchData() {
 
 onMounted(fetchData);
 </script>
+
+<template>
+  <div class="dashboard-panel mb-5">
+    <div class="panel-header">
+      <div class="panel-header__left">
+        <div class="panel-icon panel-icon--slate">
+          <ArtSvgIcon icon="ri:history-line" class="text-2xl" />
+        </div>
+        <div>
+          <h4 class="panel-title">Hoạt động Hệ thống</h4>
+          <p class="panel-desc">Audit log toàn bộ hệ thống theo thời gian thực</p>
+        </div>
+      </div>
+      <el-badge :value="list.length" type="info" class="mt-1" />
+    </div>
+
+    <div v-if="isLoading" class="mt-4">
+      <ElSkeleton :rows="5" animated />
+    </div>
+    <div v-else-if="list.length === 0" class="empty-state">
+      <ArtSvgIcon icon="ri:inbox-line" class="text-4xl" />
+      <span>Không có hoạt động nào gần đây</span>
+    </div>
+    <ElScrollbar v-else class="log-scroll">
+      <div v-for="(item, index) in list" :key="index" class="log-row">
+        <div class="log-row__indicator" :class="`log-row__indicator--${item.category}`"></div>
+        <div class="log-row__content">
+          <div class="log-row__top">
+            <el-tag
+              :type="CATEGORY_TAG[item.category] ?? 'info'"
+              size="small"
+              effect="light"
+              class="log-row__cat"
+            >
+              {{ CATEGORY_LABELS[item.category] ?? item.category }}
+            </el-tag>
+            <span class="log-row__action">{{ ACTION_LABELS[item.action] ?? item.action }}</span>
+            <span class="log-row__target">{{
+              TARGET_LABELS[item.targetType] ?? item.targetType
+            }}</span>
+          </div>
+          <div class="log-row__bottom">
+            <span v-if="item.actorName" class="log-row__actor">
+              <i class="ri-user-3-line"></i> {{ item.actorName }}
+            </span>
+            <span class="log-row__time">{{ fmtTime(item.timestamp) }}</span>
+          </div>
+        </div>
+      </div>
+    </ElScrollbar>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .dashboard-panel {

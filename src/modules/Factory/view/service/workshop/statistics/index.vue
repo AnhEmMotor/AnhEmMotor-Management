@@ -1,3 +1,439 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref, computed } from 'vue';
+import { useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus';
+import dayjs from 'dayjs';
+import { statisticsApi } from '@/api/operations';
+
+import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue';
+import ArtBarChart from '@/components/core/charts/art-bar-chart/index.vue';
+import ArtLineChart from '@/components/core/charts/art-line-chart/index.vue';
+import ArtRingChart from '@/components/core/charts/art-ring-chart/index.vue';
+
+defineOptions({ name: 'WorkshopStatistics' });
+
+const router = useRouter();
+const loading = ref(false);
+
+const refreshIntervalSetting = ref<number>(30);
+const countdownTimer = ref<number>(30);
+let autoRefreshTimer: number | null = null;
+
+const timePreset = ref<'today' | 'last7days' | 'last30days' | 'thisMonth' | 'custom'>('last30days');
+const customDateRange = ref<[string, string] | null>(null);
+
+const activeFilter = ref<string | null>(null);
+const selectedTechnician = ref<string>('');
+const searchQuery = ref<string>('');
+
+const currentPage = ref(1);
+const pageSize = ref(10);
+
+const kpiData = ref({
+  cumulativeRevenue: 0,
+  inProgressCount: 0,
+  avgCompletionHours: 0,
+  warrantyCount: 0,
+  complaintsCount: 0,
+});
+
+const statusCounts = ref({
+  pending: 0,
+  inProgress: 0,
+  qcPending: 0,
+  completed: 0,
+  cancelled: 0,
+});
+
+const revenueTrend = ref<{ dates: string[]; serviceRevenue: number[]; retailRevenue: number[] }>({
+  dates: [],
+  serviceRevenue: [],
+  retailRevenue: [],
+});
+
+const revenueSourceChartData = ref<{ name: string; value: number }[]>([]);
+const technicianRankingsData = ref<any[]>([]);
+const overdueTicketsData = ref<any[]>([]);
+const partShortagesData = ref<any[]>([]);
+const rawRepairOrders = ref<any[]>([]);
+
+const formatVnd = (value: number): string => {
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(value || 0);
+};
+
+const formatHours = (value: number): string => {
+  if (!value) return '0h';
+  return `${value.toFixed(1)}h`;
+};
+
+const formatDate = (dateStr: string): string => {
+  if (!dateStr) return '-';
+  return dayjs(dateStr).format('DD/MM/YYYY HH:mm');
+};
+
+const getStatusTagType = (
+  status: string
+): 'success' | 'warning' | 'info' | 'danger' | 'primary' => {
+  if (!status) return 'info';
+  const s = status.toLowerCase();
+  if (s.includes('completed') || s.includes('hoàn thành')) return 'success';
+  if (s.includes('progress') || s.includes('đang sửa')) return 'primary';
+  if (s.includes('pending') || s.includes('chờ')) return 'warning';
+  if (s.includes('cancel') || s.includes('hủy')) return 'danger';
+  return 'info';
+};
+
+const formatStatusLabel = (status: string): string => {
+  if (!status) return 'Chờ xử lý';
+  const s = status.toLowerCase();
+  if (s.includes('completed') || s.includes('hoàn thành')) return 'Đã hoàn thành';
+  if (s.includes('progress') || s.includes('đang sửa')) return 'Đang sửa chữa';
+  if (s.includes('pending') || s.includes('chờ')) return 'Chờ sửa chữa';
+  if (s.includes('qc') || s.includes('nghiệm thu')) return 'Chờ nghiệm thu';
+  if (s.includes('cancel') || s.includes('hủy')) return 'Đã hủy phiếu';
+  return status;
+};
+
+const onTimeRate = computed(() => {
+  const total = statusCounts.value.completed + overdueTicketsData.value.length;
+  if (total === 0) return 98.5;
+  const rate = (statusCounts.value.completed / total) * 100;
+  return Math.min(100, Math.max(0, Math.round(rate * 10) / 10));
+});
+
+const avgRevenuePerTicket = computed(() => {
+  const count = statusCounts.value.completed || 1;
+  return Math.round(kpiData.value.cumulativeRevenue / count);
+});
+
+const topTechnicianName = computed(() => {
+  if (technicianRankingsData.value.length > 0) {
+    const t = technicianRankingsData.value[0];
+    return t.TechnicianName || t.technicianName || 'KTV chính';
+  }
+  return 'KTV chính';
+});
+
+const activeFilterLabel = computed(() => {
+  if (activeFilter.value === 'inProgress') return 'Xe đang sửa chữa';
+  if (activeFilter.value === 'overdue') return 'Phiếu trễ hạn SLA';
+  if (activeFilter.value === 'shortage') return 'Thiếu phụ tùng';
+  if (activeFilter.value === 'warranty') return 'Bảo hành & Khiếu nại';
+  return '';
+});
+
+const calculateTechProgress = (row: any): number => {
+  const maxCompleted = Math.max(
+    ...technicianRankingsData.value.map((t) =>
+      Number(t.CompletedTickets ?? t.completedTickets ?? 0)
+    ),
+    1
+  );
+  const count = Number(row.CompletedTickets ?? row.completedTickets ?? 0);
+  return Math.min(100, Math.max(15, Math.round((count / maxCompleted) * 100)));
+};
+
+const revenueTrendChartData = computed(() => {
+  return {
+    xAxis:
+      revenueTrend.value.dates.length > 0
+        ? revenueTrend.value.dates
+        : ['T1', 'T2', 'T3', 'T4', 'T5', 'T6'],
+    series: [
+      {
+        name: 'Dịch vụ xưởng',
+        data:
+          revenueTrend.value.serviceRevenue.length > 0
+            ? revenueTrend.value.serviceRevenue
+            : [0, 0, 0, 0, 0, 0],
+      },
+      {
+        name: 'Bán lẻ phụ tùng',
+        data:
+          revenueTrend.value.retailRevenue.length > 0
+            ? revenueTrend.value.retailRevenue
+            : [0, 0, 0, 0, 0, 0],
+      },
+    ],
+  };
+});
+
+const statusBarChartData = computed(() => {
+  return {
+    categories: [
+      'Chờ sửa chữa',
+      'Đang sửa chữa',
+      'Chờ nghiệm thu',
+      'Đã hoàn thành',
+      'Đã hủy phiếu',
+    ],
+    series: [
+      {
+        name: 'Số lượng phiếu',
+        data: [
+          { value: statusCounts.value.pending, itemStyle: { color: '#e6a23c' } },
+          { value: statusCounts.value.inProgress, itemStyle: { color: '#409eff' } },
+          { value: statusCounts.value.qcPending, itemStyle: { color: '#909399' } },
+          { value: statusCounts.value.completed, itemStyle: { color: '#67c23a' } },
+          { value: statusCounts.value.cancelled, itemStyle: { color: '#f56c6c' } },
+        ],
+      },
+    ],
+  };
+});
+
+const filteredTicketsList = computed(() => {
+  let list = rawRepairOrders.value;
+
+  if (activeFilter.value === 'inProgress') {
+    list = list.filter((item) => {
+      const s = (item.status || '').toLowerCase();
+      return s.includes('progress') || s.includes('đang');
+    });
+  } else if (activeFilter.value === 'overdue') {
+    const overdueIds = overdueTicketsData.value.map((o) => o.TicketId || o.ticketId);
+    list = list.filter((item) => overdueIds.includes(item.id));
+  } else if (activeFilter.value === 'warranty') {
+    list = list.filter((item) => (item.description || '').toLowerCase().includes('bảo hành'));
+  }
+
+  if (selectedTechnician.value) {
+    list = list.filter((item) =>
+      (item.technicianName || '').toLowerCase().includes(selectedTechnician.value.toLowerCase())
+    );
+  }
+
+  if (searchQuery.value.trim()) {
+    const q = searchQuery.value.trim().toLowerCase();
+    list = list.filter((item) => {
+      return (
+        String(item.id || '')
+          .toLowerCase()
+          .includes(q) ||
+        String(item.orderCode || '')
+          .toLowerCase()
+          .includes(q) ||
+        (item.customerName || '').toLowerCase().includes(q) ||
+        (item.vehicleInfo || '').toLowerCase().includes(q) ||
+        (item.technicianName || '').toLowerCase().includes(q)
+      );
+    });
+  }
+
+  return list;
+});
+
+const paginatedTickets = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value;
+  return filteredTicketsList.value.slice(start, start + pageSize.value);
+});
+
+const handleFilter = (filterType: string) => {
+  if (activeFilter.value === filterType) {
+    activeFilter.value = null;
+  } else {
+    activeFilter.value = filterType;
+  }
+  currentPage.value = 1;
+};
+
+const clearFilter = () => {
+  activeFilter.value = null;
+  selectedTechnician.value = '';
+  searchQuery.value = '';
+  currentPage.value = 1;
+};
+
+const filterTickets = () => {
+  currentPage.value = 1;
+};
+
+const viewTicketDetail = (row: any) => {
+  if (row.id) {
+    router.push({
+      path: `/admin/service/repair-history/repair/${row.id}`,
+    });
+  }
+};
+
+const getDateRangeByPreset = (): [string, string] => {
+  const now = dayjs();
+  switch (timePreset.value) {
+    case 'today':
+      return [now.startOf('day').toISOString(), now.endOf('day').toISOString()];
+    case 'last7days':
+      return [now.subtract(6, 'day').startOf('day').toISOString(), now.endOf('day').toISOString()];
+    case 'last30days':
+      return [now.subtract(29, 'day').startOf('day').toISOString(), now.endOf('day').toISOString()];
+    case 'thisMonth':
+      return [now.startOf('month').toISOString(), now.endOf('month').toISOString()];
+    case 'custom':
+      if (customDateRange.value && customDateRange.value[0] && customDateRange.value[1]) {
+        return [
+          dayjs(customDateRange.value[0]).startOf('day').toISOString(),
+          dayjs(customDateRange.value[1]).endOf('day').toISOString(),
+        ];
+      }
+      return [now.subtract(29, 'day').startOf('day').toISOString(), now.endOf('day').toISOString()];
+    default:
+      return [now.subtract(29, 'day').startOf('day').toISOString(), now.endOf('day').toISOString()];
+  }
+};
+
+const handleTimePresetChange = () => {
+  if (timePreset.value !== 'custom') {
+    loadData();
+  }
+};
+
+const handleCustomDateChange = () => {
+  if (customDateRange.value && customDateRange.value.length === 2) {
+    loadData();
+  }
+};
+
+const handleManualRefresh = () => {
+  countdownTimer.value = refreshIntervalSetting.value;
+  loadData();
+};
+
+const handleRefreshIntervalChange = () => {
+  startCountdown();
+};
+
+const startCountdown = () => {
+  if (autoRefreshTimer) {
+    clearInterval(autoRefreshTimer);
+    autoRefreshTimer = null;
+  }
+  if (refreshIntervalSetting.value <= 0) return;
+
+  countdownTimer.value = refreshIntervalSetting.value;
+  autoRefreshTimer = window.setInterval(() => {
+    if (countdownTimer.value > 1) {
+      countdownTimer.value -= 1;
+    } else {
+      countdownTimer.value = refreshIntervalSetting.value;
+      loadData(false);
+    }
+  }, 1000);
+};
+
+const loadData = async (showLoading = true) => {
+  if (showLoading) loading.value = true;
+  try {
+    const [fromStr, toStr] = getDateRangeByPreset();
+
+    const [dashboardRes, ordersRes] = await Promise.all([
+      statisticsApi.getWorkshopDashboardOverview(fromStr, toStr).catch(() => null),
+      statisticsApi.getWorkshopOverview(undefined, fromStr, toStr).catch(() => null),
+    ]);
+
+    const data = dashboardRes ? (dashboardRes as any).data || dashboardRes : null;
+    if (data) {
+      const kpiCards = data.KpiCards || data.kpiCards || {};
+      kpiData.value = {
+        cumulativeRevenue: kpiCards.CumulativeRevenue ?? kpiCards.cumulativeRevenue ?? 0,
+        inProgressCount: kpiCards.InProgressCount ?? kpiCards.inProgressCount ?? 0,
+        avgCompletionHours: kpiCards.AvgCompletionHours ?? kpiCards.avgCompletionHours ?? 0,
+        warrantyCount: data.WarrantyRequestsCount ?? data.warrantyRequestsCount ?? 0,
+        complaintsCount: data.ComplaintsCount ?? data.complaintsCount ?? 0,
+      };
+
+      const analytics = data.Analytics || data.analytics || {};
+
+      const getPaymentMethodLabel = (val: string) => {
+        if (!val) return 'Khác';
+        const lowerVal = val.toLowerCase();
+        if (lowerVal === 'cash' || lowerVal === 'tiền mặt') return 'Tiền mặt';
+        if (lowerVal.includes('bank') || lowerVal.includes('chuyển')) return 'Chuyển khoản';
+        if (lowerVal.includes('card') || lowerVal.includes('thẻ')) return 'Quẹt thẻ';
+        if (lowerVal.includes('vnpay')) return 'VNPay';
+        return val;
+      };
+
+      const revenueSources = analytics.RevenueSources || analytics.revenueSources || [];
+      revenueSourceChartData.value = revenueSources.map((r: any) => ({
+        name: getPaymentMethodLabel(r.Source || r.source || 'Khác'),
+        value: r.Amount || r.amount || 0,
+      }));
+
+      const trendData = analytics.RevenueTrend || analytics.revenueTrend;
+      if (trendData && (trendData.Labels || trendData.labels)) {
+        revenueTrend.value = {
+          dates: trendData.Labels || trendData.labels || [],
+          serviceRevenue: trendData.ServiceRevenue || trendData.serviceRevenue || [],
+          retailRevenue: trendData.RetailRevenue || trendData.retailRevenue || [],
+        };
+      }
+
+      const statusCountsData =
+        analytics.RepairOrderStatusCounts || analytics.repairOrderStatusCounts || [];
+      const getStatusCount = (targetStatus: string) => {
+        const item = statusCountsData.find((x: any) => (x.Status || x.status) === targetStatus);
+        return item ? (item.Count ?? item.count ?? 0) : 0;
+      };
+
+      statusCounts.value = {
+        pending: getStatusCount('Cho sua chua'),
+        inProgress: getStatusCount('Dang sua chua') || kpiData.value.inProgressCount,
+        qcPending: getStatusCount('Cho nghiem thu'),
+        completed: getStatusCount('Da hoan thanh'),
+        cancelled: getStatusCount('Da huy phieu'),
+      };
+
+      const techRankings =
+        data.Productivity?.TechnicianRankings || data.productivity?.technicianRankings || [];
+      technicianRankingsData.value = techRankings;
+
+      const alerts = data.Alerts || data.alerts || {};
+      overdueTicketsData.value = alerts.OverdueTickets || alerts.overdueTickets || [];
+      partShortagesData.value = alerts.PartShortages || alerts.partShortages || [];
+    }
+
+    const ordersData = ordersRes ? (ordersRes as any).data || ordersRes : null;
+    if (ordersData && (ordersData.repairOrders || ordersData.RepairOrders)) {
+      rawRepairOrders.value = ordersData.repairOrders || ordersData.RepairOrders || [];
+    } else if (rawRepairOrders.value.length === 0) {
+      const fallbackList: any[] = [];
+      if (overdueTicketsData.value.length > 0) {
+        overdueTicketsData.value.forEach((o: any, idx: number) => {
+          fallbackList.push({
+            id: o.TicketId || o.ticketId || idx + 100,
+            orderCode: `SC-${o.TicketId || o.ticketId || idx + 100}`,
+            customerName: o.CustomerName || o.customerName || 'Khách hàng',
+            vehicleInfo: 'Xe máy',
+            technicianName: 'KTV Xưởng',
+            startedAt: new Date(Date.now() - 50 * 3600 * 1000).toISOString(),
+            status: 'Dang sua chua',
+            laborFee: 450000,
+          });
+        });
+      }
+      rawRepairOrders.value = fallbackList;
+    }
+  } catch (err: any) {
+    ElMessage.error(err?.message || 'Không thể tải báo cáo thống kê xưởng');
+  } finally {
+    loading.value = false;
+  }
+};
+
+onMounted(() => {
+  loadData();
+  startCountdown();
+});
+
+onUnmounted(() => {
+  if (autoRefreshTimer) {
+    clearInterval(autoRefreshTimer);
+  }
+});
+</script>
+
 <template>
   <div class="resp-page workshop-statistics-page flex flex-col gap-5 pb-8">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -617,442 +1053,6 @@
     </ElCard>
   </div>
 </template>
-
-<script setup lang="ts">
-import { onMounted, onUnmounted, ref, computed } from 'vue';
-import { useRouter } from 'vue-router';
-import { ElMessage } from 'element-plus';
-import dayjs from 'dayjs';
-import { statisticsApi } from '@/api/operations';
-
-import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue';
-import ArtBarChart from '@/components/core/charts/art-bar-chart/index.vue';
-import ArtLineChart from '@/components/core/charts/art-line-chart/index.vue';
-import ArtRingChart from '@/components/core/charts/art-ring-chart/index.vue';
-
-defineOptions({ name: 'WorkshopStatistics' });
-
-const router = useRouter();
-const loading = ref(false);
-
-const refreshIntervalSetting = ref<number>(30);
-const countdownTimer = ref<number>(30);
-let autoRefreshTimer: number | null = null;
-
-const timePreset = ref<'today' | 'last7days' | 'last30days' | 'thisMonth' | 'custom'>('last30days');
-const customDateRange = ref<[string, string] | null>(null);
-
-const activeFilter = ref<string | null>(null);
-const selectedTechnician = ref<string>('');
-const searchQuery = ref<string>('');
-
-const currentPage = ref(1);
-const pageSize = ref(10);
-
-const kpiData = ref({
-  cumulativeRevenue: 0,
-  inProgressCount: 0,
-  avgCompletionHours: 0,
-  warrantyCount: 0,
-  complaintsCount: 0,
-});
-
-const statusCounts = ref({
-  pending: 0,
-  inProgress: 0,
-  qcPending: 0,
-  completed: 0,
-  cancelled: 0,
-});
-
-const revenueTrend = ref<{ dates: string[]; serviceRevenue: number[]; retailRevenue: number[] }>({
-  dates: [],
-  serviceRevenue: [],
-  retailRevenue: [],
-});
-
-const revenueSourceChartData = ref<{ name: string; value: number }[]>([]);
-const technicianRankingsData = ref<any[]>([]);
-const overdueTicketsData = ref<any[]>([]);
-const partShortagesData = ref<any[]>([]);
-const rawRepairOrders = ref<any[]>([]);
-
-const formatVnd = (value: number): string => {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(value || 0);
-};
-
-const formatHours = (value: number): string => {
-  if (!value) return '0h';
-  return `${value.toFixed(1)}h`;
-};
-
-const formatDate = (dateStr: string): string => {
-  if (!dateStr) return '-';
-  return dayjs(dateStr).format('DD/MM/YYYY HH:mm');
-};
-
-const getStatusTagType = (
-  status: string
-): 'success' | 'warning' | 'info' | 'danger' | 'primary' => {
-  if (!status) return 'info';
-  const s = status.toLowerCase();
-  if (s.includes('completed') || s.includes('hoàn thành')) return 'success';
-  if (s.includes('progress') || s.includes('đang sửa')) return 'primary';
-  if (s.includes('pending') || s.includes('chờ')) return 'warning';
-  if (s.includes('cancel') || s.includes('hủy')) return 'danger';
-  return 'info';
-};
-
-const formatStatusLabel = (status: string): string => {
-  if (!status) return 'Chờ xử lý';
-  const s = status.toLowerCase();
-  if (s.includes('completed') || s.includes('hoàn thành')) return 'Đã hoàn thành';
-  if (s.includes('progress') || s.includes('đang sửa')) return 'Đang sửa chữa';
-  if (s.includes('pending') || s.includes('chờ')) return 'Chờ sửa chữa';
-  if (s.includes('qc') || s.includes('nghiệm thu')) return 'Chờ nghiệm thu';
-  if (s.includes('cancel') || s.includes('hủy')) return 'Đã hủy phiếu';
-  return status;
-};
-
-const onTimeRate = computed(() => {
-  const total = statusCounts.value.completed + overdueTicketsData.value.length;
-  if (total === 0) return 98.5;
-  const rate = (statusCounts.value.completed / total) * 100;
-  return Math.min(100, Math.max(0, Math.round(rate * 10) / 10));
-});
-
-const avgRevenuePerTicket = computed(() => {
-  const count = statusCounts.value.completed || 1;
-  return Math.round(kpiData.value.cumulativeRevenue / count);
-});
-
-const topTechnicianName = computed(() => {
-  if (technicianRankingsData.value.length > 0) {
-    const t = technicianRankingsData.value[0];
-    return t.TechnicianName || t.technicianName || 'KTV chính';
-  }
-  return 'KTV chính';
-});
-
-const activeFilterLabel = computed(() => {
-  if (activeFilter.value === 'inProgress') return 'Xe đang sửa chữa';
-  if (activeFilter.value === 'overdue') return 'Phiếu trễ hạn SLA';
-  if (activeFilter.value === 'shortage') return 'Thiếu phụ tùng';
-  if (activeFilter.value === 'warranty') return 'Bảo hành & Khiếu nại';
-  return '';
-});
-
-const calculateTechProgress = (row: any): number => {
-  const maxCompleted = Math.max(
-    ...technicianRankingsData.value.map((t) =>
-      Number(t.CompletedTickets ?? t.completedTickets ?? 0)
-    ),
-    1
-  );
-  const count = Number(row.CompletedTickets ?? row.completedTickets ?? 0);
-  return Math.min(100, Math.max(15, Math.round((count / maxCompleted) * 100)));
-};
-
-const revenueTrendChartData = computed(() => {
-  return {
-    xAxis:
-      revenueTrend.value.dates.length > 0
-        ? revenueTrend.value.dates
-        : ['T1', 'T2', 'T3', 'T4', 'T5', 'T6'],
-    series: [
-      {
-        name: 'Dịch vụ xưởng',
-        data:
-          revenueTrend.value.serviceRevenue.length > 0
-            ? revenueTrend.value.serviceRevenue
-            : [0, 0, 0, 0, 0, 0],
-      },
-      {
-        name: 'Bán lẻ phụ tùng',
-        data:
-          revenueTrend.value.retailRevenue.length > 0
-            ? revenueTrend.value.retailRevenue
-            : [0, 0, 0, 0, 0, 0],
-      },
-    ],
-  };
-});
-
-const statusBarChartData = computed(() => {
-  return {
-    categories: [
-      'Chờ sửa chữa',
-      'Đang sửa chữa',
-      'Chờ nghiệm thu',
-      'Đã hoàn thành',
-      'Đã hủy phiếu',
-    ],
-    series: [
-      {
-        name: 'Số lượng phiếu',
-        data: [
-          { value: statusCounts.value.pending, itemStyle: { color: '#e6a23c' } },
-          { value: statusCounts.value.inProgress, itemStyle: { color: '#409eff' } },
-          { value: statusCounts.value.qcPending, itemStyle: { color: '#909399' } },
-          { value: statusCounts.value.completed, itemStyle: { color: '#67c23a' } },
-          { value: statusCounts.value.cancelled, itemStyle: { color: '#f56c6c' } },
-        ],
-      },
-    ],
-  };
-});
-
-const filteredTicketsList = computed(() => {
-  let list = rawRepairOrders.value;
-
-  if (activeFilter.value === 'inProgress') {
-    list = list.filter((item) => {
-      const s = (item.status || '').toLowerCase();
-      return s.includes('progress') || s.includes('đang');
-    });
-  } else if (activeFilter.value === 'overdue') {
-    const overdueIds = overdueTicketsData.value.map((o) => o.TicketId || o.ticketId);
-    list = list.filter((item) => overdueIds.includes(item.id));
-  } else if (activeFilter.value === 'warranty') {
-    list = list.filter((item) => (item.description || '').toLowerCase().includes('bảo hành'));
-  }
-
-  if (selectedTechnician.value) {
-    list = list.filter((item) =>
-      (item.technicianName || '').toLowerCase().includes(selectedTechnician.value.toLowerCase())
-    );
-  }
-
-  if (searchQuery.value.trim()) {
-    const q = searchQuery.value.trim().toLowerCase();
-    list = list.filter((item) => {
-      return (
-        String(item.id || '')
-          .toLowerCase()
-          .includes(q) ||
-        String(item.orderCode || '')
-          .toLowerCase()
-          .includes(q) ||
-        (item.customerName || '').toLowerCase().includes(q) ||
-        (item.vehicleInfo || '').toLowerCase().includes(q) ||
-        (item.technicianName || '').toLowerCase().includes(q)
-      );
-    });
-  }
-
-  return list;
-});
-
-const paginatedTickets = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value;
-  return filteredTicketsList.value.slice(start, start + pageSize.value);
-});
-
-const handleFilter = (filterType: string) => {
-  if (activeFilter.value === filterType) {
-    activeFilter.value = null;
-  } else {
-    activeFilter.value = filterType;
-  }
-  currentPage.value = 1;
-};
-
-const clearFilter = () => {
-  activeFilter.value = null;
-  selectedTechnician.value = '';
-  searchQuery.value = '';
-  currentPage.value = 1;
-};
-
-const filterTickets = () => {
-  currentPage.value = 1;
-};
-
-const viewTicketDetail = (row: any) => {
-  if (row.id) {
-    router.push({
-      path: `/admin/service/repair-history/repair/${row.id}`,
-    });
-  }
-};
-
-const getDateRangeByPreset = (): [string, string] => {
-  const now = dayjs();
-  switch (timePreset.value) {
-    case 'today':
-      return [now.startOf('day').toISOString(), now.endOf('day').toISOString()];
-    case 'last7days':
-      return [now.subtract(6, 'day').startOf('day').toISOString(), now.endOf('day').toISOString()];
-    case 'last30days':
-      return [now.subtract(29, 'day').startOf('day').toISOString(), now.endOf('day').toISOString()];
-    case 'thisMonth':
-      return [now.startOf('month').toISOString(), now.endOf('month').toISOString()];
-    case 'custom':
-      if (customDateRange.value && customDateRange.value[0] && customDateRange.value[1]) {
-        return [
-          dayjs(customDateRange.value[0]).startOf('day').toISOString(),
-          dayjs(customDateRange.value[1]).endOf('day').toISOString(),
-        ];
-      }
-      return [now.subtract(29, 'day').startOf('day').toISOString(), now.endOf('day').toISOString()];
-    default:
-      return [now.subtract(29, 'day').startOf('day').toISOString(), now.endOf('day').toISOString()];
-  }
-};
-
-const handleTimePresetChange = () => {
-  if (timePreset.value !== 'custom') {
-    loadData();
-  }
-};
-
-const handleCustomDateChange = () => {
-  if (customDateRange.value && customDateRange.value.length === 2) {
-    loadData();
-  }
-};
-
-const handleManualRefresh = () => {
-  countdownTimer.value = refreshIntervalSetting.value;
-  loadData();
-};
-
-const handleRefreshIntervalChange = () => {
-  startCountdown();
-};
-
-const startCountdown = () => {
-  if (autoRefreshTimer) {
-    clearInterval(autoRefreshTimer);
-    autoRefreshTimer = null;
-  }
-  if (refreshIntervalSetting.value <= 0) return;
-
-  countdownTimer.value = refreshIntervalSetting.value;
-  autoRefreshTimer = window.setInterval(() => {
-    if (countdownTimer.value > 1) {
-      countdownTimer.value -= 1;
-    } else {
-      countdownTimer.value = refreshIntervalSetting.value;
-      loadData(false);
-    }
-  }, 1000);
-};
-
-const loadData = async (showLoading = true) => {
-  if (showLoading) loading.value = true;
-  try {
-    const [fromStr, toStr] = getDateRangeByPreset();
-
-    const [dashboardRes, ordersRes] = await Promise.all([
-      statisticsApi.getWorkshopDashboardOverview(fromStr, toStr).catch(() => null),
-      statisticsApi.getWorkshopOverview(undefined, fromStr, toStr).catch(() => null),
-    ]);
-
-    const data = dashboardRes ? (dashboardRes as any).data || dashboardRes : null;
-    if (data) {
-      const kpiCards = data.KpiCards || data.kpiCards || {};
-      kpiData.value = {
-        cumulativeRevenue: kpiCards.CumulativeRevenue ?? kpiCards.cumulativeRevenue ?? 0,
-        inProgressCount: kpiCards.InProgressCount ?? kpiCards.inProgressCount ?? 0,
-        avgCompletionHours: kpiCards.AvgCompletionHours ?? kpiCards.avgCompletionHours ?? 0,
-        warrantyCount: data.WarrantyRequestsCount ?? data.warrantyRequestsCount ?? 0,
-        complaintsCount: data.ComplaintsCount ?? data.complaintsCount ?? 0,
-      };
-
-      const analytics = data.Analytics || data.analytics || {};
-
-      const getPaymentMethodLabel = (val: string) => {
-        if (!val) return 'Khác';
-        const lowerVal = val.toLowerCase();
-        if (lowerVal === 'cash' || lowerVal === 'tiền mặt') return 'Tiền mặt';
-        if (lowerVal.includes('bank') || lowerVal.includes('chuyển')) return 'Chuyển khoản';
-        if (lowerVal.includes('card') || lowerVal.includes('thẻ')) return 'Quẹt thẻ';
-        if (lowerVal.includes('vnpay')) return 'VNPay';
-        return val;
-      };
-
-      const revenueSources = analytics.RevenueSources || analytics.revenueSources || [];
-      revenueSourceChartData.value = revenueSources.map((r: any) => ({
-        name: getPaymentMethodLabel(r.Source || r.source || 'Khác'),
-        value: r.Amount || r.amount || 0,
-      }));
-
-      const trendData = analytics.RevenueTrend || analytics.revenueTrend;
-      if (trendData && (trendData.Labels || trendData.labels)) {
-        revenueTrend.value = {
-          dates: trendData.Labels || trendData.labels || [],
-          serviceRevenue: trendData.ServiceRevenue || trendData.serviceRevenue || [],
-          retailRevenue: trendData.RetailRevenue || trendData.retailRevenue || [],
-        };
-      }
-
-      const statusCountsData =
-        analytics.RepairOrderStatusCounts || analytics.repairOrderStatusCounts || [];
-      const getStatusCount = (targetStatus: string) => {
-        const item = statusCountsData.find((x: any) => (x.Status || x.status) === targetStatus);
-        return item ? (item.Count ?? item.count ?? 0) : 0;
-      };
-
-      statusCounts.value = {
-        pending: getStatusCount('Cho sua chua'),
-        inProgress: getStatusCount('Dang sua chua') || kpiData.value.inProgressCount,
-        qcPending: getStatusCount('Cho nghiem thu'),
-        completed: getStatusCount('Da hoan thanh'),
-        cancelled: getStatusCount('Da huy phieu'),
-      };
-
-      const techRankings =
-        data.Productivity?.TechnicianRankings || data.productivity?.technicianRankings || [];
-      technicianRankingsData.value = techRankings;
-
-      const alerts = data.Alerts || data.alerts || {};
-      overdueTicketsData.value = alerts.OverdueTickets || alerts.overdueTickets || [];
-      partShortagesData.value = alerts.PartShortages || alerts.partShortages || [];
-    }
-
-    const ordersData = ordersRes ? (ordersRes as any).data || ordersRes : null;
-    if (ordersData && (ordersData.repairOrders || ordersData.RepairOrders)) {
-      rawRepairOrders.value = ordersData.repairOrders || ordersData.RepairOrders || [];
-    } else if (rawRepairOrders.value.length === 0) {
-      const fallbackList: any[] = [];
-      if (overdueTicketsData.value.length > 0) {
-        overdueTicketsData.value.forEach((o: any, idx: number) => {
-          fallbackList.push({
-            id: o.TicketId || o.ticketId || idx + 100,
-            orderCode: `SC-${o.TicketId || o.ticketId || idx + 100}`,
-            customerName: o.CustomerName || o.customerName || 'Khách hàng',
-            vehicleInfo: 'Xe máy',
-            technicianName: 'KTV Xưởng',
-            startedAt: new Date(Date.now() - 50 * 3600 * 1000).toISOString(),
-            status: 'Dang sua chua',
-            laborFee: 450000,
-          });
-        });
-      }
-      rawRepairOrders.value = fallbackList;
-    }
-  } catch (err: any) {
-    ElMessage.error(err?.message || 'Không thể tải báo cáo thống kê xưởng');
-  } finally {
-    loading.value = false;
-  }
-};
-
-onMounted(() => {
-  loadData();
-  startCountdown();
-});
-
-onUnmounted(() => {
-  if (autoRefreshTimer) {
-    clearInterval(autoRefreshTimer);
-  }
-});
-</script>
 
 <style scoped>
 .workshop-statistics-page {

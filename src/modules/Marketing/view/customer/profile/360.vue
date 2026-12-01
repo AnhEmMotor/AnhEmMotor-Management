@@ -1,3 +1,159 @@
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import dayjs from 'dayjs';
+import 'dayjs/locale/vi';
+import {
+  fetchGetProfile360,
+  fetchAssignLead,
+  type Profile360Data,
+  type CareReminder,
+} from '@/api/customer/lead.api';
+import { fetchGetUserList } from '@/api/auth/system-manage.api';
+import { ElMessage } from 'element-plus';
+
+dayjs.locale('vi');
+defineOptions({ name: 'CustomerProfile360Hub' });
+
+const route = useRoute();
+const router = useRouter();
+const leadId = computed(() => Number(route.params.leadId));
+const profile = ref<Profile360Data | null>(null);
+const loading = ref(false);
+const error = ref('');
+const activeTab = ref('overview');
+
+const fullAddress = computed(() => {
+  if (!profile.value) return '';
+  return [profile.value.ward, profile.value.province].filter(Boolean).join(', ') || '—';
+});
+
+const outputSteps = [
+  { key: 'pending', label: 'Chờ xác nhận' },
+  { key: 'waiting_deposit', label: 'Chờ đặt cọc' },
+  { key: 'deposit_paid', label: 'Đã cọc' },
+  { key: 'waiting_installment', label: 'Chờ duyệt trả góp' },
+  { key: 'installment_approved', label: 'Đã duyệt trả góp' },
+  { key: 'confirmed_cod', label: 'Xác nhận COD' },
+  { key: 'paid_processing', label: 'Đang xử lý' },
+  { key: 'delivering', label: 'Đang giao' },
+  { key: 'waiting_pickup', label: 'Chờ lấy' },
+  { key: 'completed', label: 'Hoàn thành' },
+];
+
+const loadProfile = async () => {
+  loading.value = true;
+  error.value = '';
+  try {
+    const res = await fetchGetProfile360(leadId.value);
+    profile.value = res as Profile360Data;
+  } catch (e: any) {
+    error.value = e?.message || 'Không thể tải dữ liệu hồ sơ khách hàng.';
+  } finally {
+    loading.value = false;
+  }
+};
+onMounted(() => {
+  if (leadId.value) {
+    loadProfile();
+    fetchSalesList();
+  }
+});
+
+const salesList = ref<{ id: string; name: string }[]>([]);
+const fetchSalesList = async () => {
+  try {
+    const res = await fetchGetUserList({ Page: 1, PageSize: 100 });
+    const users = ((res as any).items ?? (res as any).records ?? []) as any[];
+    salesList.value = users.map((user: any) => ({
+      id: String(user.id),
+      name: user.fullName || user.username || user.email || String(user.id),
+    }));
+  } catch {}
+};
+
+const goBack = () => router.push('/Marketing/customer/profile');
+const formatMoney = (val?: number) =>
+  val == null ? '—' : new Intl.NumberFormat('vi-VN').format(val) + 'đ';
+const formatDate = (val: string) => dayjs(val).format('DD/MM/YYYY HH:mm');
+
+const getStatusLabel = (status: string) =>
+  ({
+    New: 'Mới đăng ký',
+    TestDrive: 'Đã lái thử',
+    Negotiating: 'Thương lượng',
+    Consulting: 'Đang tư vấn',
+    Won: 'Đã chốt đơn',
+    Official: 'Khách chính thức',
+    Potential: 'Tiềm năng',
+    Contacted: 'Đã liên hệ',
+  })[status] || status;
+
+const getStatusType = (status: string) =>
+  ['Won', 'Official'].includes(status)
+    ? 'success'
+    : ['TestDrive', 'Negotiating'].includes(status)
+      ? 'warning'
+      : 'info';
+
+const getOutputStatusType = (statusId?: string) => {
+  if (!statusId) return 'info';
+  if (statusId === 'completed') return 'success';
+  if (['cancelled', 'refunded'].includes(statusId)) return 'danger';
+  if (statusId === 'refunding') return 'warning';
+  return 'primary';
+};
+
+const getOutputStep = (statusId?: string) => {
+  if (!statusId) return 0;
+  const idx = outputSteps.findIndex((s) => s.key === statusId);
+  return idx >= 0 ? idx : 0;
+};
+
+const reminderIcon = (type: string) =>
+  ({ birthday: 'ri:cake-line', stalled_order: 'ri:alert-line' })[type] || 'ri:information-line';
+const reminderIconClass = (priority: string) =>
+  ({
+    urgent: 'text-red-500',
+    high: 'text-amber-500',
+    normal: 'text-blue-500',
+    low: 'text-gray-400',
+  })[priority] || 'text-gray-400';
+const reminderTagType = (
+  priority: string
+): 'primary' | 'success' | 'warning' | 'info' | 'danger' | undefined =>
+  (
+    ({
+      urgent: 'danger',
+      high: 'warning',
+      normal: 'primary',
+      low: 'info',
+    }) as any
+  )[priority] || 'info';
+const timelineDotClass = (type: string) =>
+  ({
+    output_created: 'bg-blue-400',
+    output_status: 'bg-green-400',
+    plate_dossier: 'bg-purple-400',
+    service: 'bg-amber-400',
+    activity: 'bg-gray-300',
+  })[type] || 'bg-gray-300';
+
+const handleEdit = () => {
+  if (profile.value) router.push('/Marketing/customer/profile');
+};
+const handleAssignSale = async (saleId: string) => {
+  if (!profile.value) return;
+  try {
+    await fetchAssignLead(profile.value.id, saleId);
+    ElMessage.success('Đã phân công nhân viên thành công');
+    loadProfile();
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Lỗi khi phân công nhân viên');
+  }
+};
+</script>
+
 <template>
   <div class="resp-page customer-360-hub flex flex-col gap-5 pb-10">
     <div v-if="loading" class="flex items-center justify-center py-20">
@@ -467,162 +623,6 @@
     </template>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import dayjs from 'dayjs';
-import 'dayjs/locale/vi';
-import {
-  fetchGetProfile360,
-  fetchAssignLead,
-  type Profile360Data,
-  type CareReminder,
-} from '@/api/customer/lead.api';
-import { fetchGetUserList } from '@/api/auth/system-manage.api';
-import { ElMessage } from 'element-plus';
-
-dayjs.locale('vi');
-defineOptions({ name: 'CustomerProfile360Hub' });
-
-const route = useRoute();
-const router = useRouter();
-const leadId = computed(() => Number(route.params.leadId));
-const profile = ref<Profile360Data | null>(null);
-const loading = ref(false);
-const error = ref('');
-const activeTab = ref('overview');
-
-const fullAddress = computed(() => {
-  if (!profile.value) return '';
-  return [profile.value.ward, profile.value.province].filter(Boolean).join(', ') || '—';
-});
-
-const outputSteps = [
-  { key: 'pending', label: 'Chờ xác nhận' },
-  { key: 'waiting_deposit', label: 'Chờ đặt cọc' },
-  { key: 'deposit_paid', label: 'Đã cọc' },
-  { key: 'waiting_installment', label: 'Chờ duyệt trả góp' },
-  { key: 'installment_approved', label: 'Đã duyệt trả góp' },
-  { key: 'confirmed_cod', label: 'Xác nhận COD' },
-  { key: 'paid_processing', label: 'Đang xử lý' },
-  { key: 'delivering', label: 'Đang giao' },
-  { key: 'waiting_pickup', label: 'Chờ lấy' },
-  { key: 'completed', label: 'Hoàn thành' },
-];
-
-const loadProfile = async () => {
-  loading.value = true;
-  error.value = '';
-  try {
-    const res = await fetchGetProfile360(leadId.value);
-    profile.value = res as Profile360Data;
-  } catch (e: any) {
-    error.value = e?.message || 'Không thể tải dữ liệu hồ sơ khách hàng.';
-  } finally {
-    loading.value = false;
-  }
-};
-onMounted(() => {
-  if (leadId.value) {
-    loadProfile();
-    fetchSalesList();
-  }
-});
-
-const salesList = ref<{ id: string; name: string }[]>([]);
-const fetchSalesList = async () => {
-  try {
-    const res = await fetchGetUserList({ Page: 1, PageSize: 100 });
-    const users = ((res as any).items ?? (res as any).records ?? []) as any[];
-    salesList.value = users.map((user: any) => ({
-      id: String(user.id),
-      name: user.fullName || user.username || user.email || String(user.id),
-    }));
-  } catch {}
-};
-
-const goBack = () => router.push('/Marketing/customer/profile');
-const formatMoney = (val?: number) =>
-  val == null ? '—' : new Intl.NumberFormat('vi-VN').format(val) + 'đ';
-const formatDate = (val: string) => dayjs(val).format('DD/MM/YYYY HH:mm');
-
-const getStatusLabel = (status: string) =>
-  ({
-    New: 'Mới đăng ký',
-    TestDrive: 'Đã lái thử',
-    Negotiating: 'Thương lượng',
-    Consulting: 'Đang tư vấn',
-    Won: 'Đã chốt đơn',
-    Official: 'Khách chính thức',
-    Potential: 'Tiềm năng',
-    Contacted: 'Đã liên hệ',
-  })[status] || status;
-
-const getStatusType = (status: string) =>
-  ['Won', 'Official'].includes(status)
-    ? 'success'
-    : ['TestDrive', 'Negotiating'].includes(status)
-      ? 'warning'
-      : 'info';
-
-const getOutputStatusType = (statusId?: string) => {
-  if (!statusId) return 'info';
-  if (statusId === 'completed') return 'success';
-  if (['cancelled', 'refunded'].includes(statusId)) return 'danger';
-  if (statusId === 'refunding') return 'warning';
-  return 'primary';
-};
-
-const getOutputStep = (statusId?: string) => {
-  if (!statusId) return 0;
-  const idx = outputSteps.findIndex((s) => s.key === statusId);
-  return idx >= 0 ? idx : 0;
-};
-
-const reminderIcon = (type: string) =>
-  ({ birthday: 'ri:cake-line', stalled_order: 'ri:alert-line' })[type] || 'ri:information-line';
-const reminderIconClass = (priority: string) =>
-  ({
-    urgent: 'text-red-500',
-    high: 'text-amber-500',
-    normal: 'text-blue-500',
-    low: 'text-gray-400',
-  })[priority] || 'text-gray-400';
-const reminderTagType = (
-  priority: string
-): 'primary' | 'success' | 'warning' | 'info' | 'danger' | undefined =>
-  (
-    ({
-      urgent: 'danger',
-      high: 'warning',
-      normal: 'primary',
-      low: 'info',
-    }) as any
-  )[priority] || 'info';
-const timelineDotClass = (type: string) =>
-  ({
-    output_created: 'bg-blue-400',
-    output_status: 'bg-green-400',
-    plate_dossier: 'bg-purple-400',
-    service: 'bg-amber-400',
-    activity: 'bg-gray-300',
-  })[type] || 'bg-gray-300';
-
-const handleEdit = () => {
-  if (profile.value) router.push('/Marketing/customer/profile');
-};
-const handleAssignSale = async (saleId: string) => {
-  if (!profile.value) return;
-  try {
-    await fetchAssignLead(profile.value.id, saleId);
-    ElMessage.success('Đã phân công nhân viên thành công');
-    loadProfile();
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Lỗi khi phân công nhân viên');
-  }
-};
-</script>
 
 <style lang="scss" scoped>
 .hub-tabs {

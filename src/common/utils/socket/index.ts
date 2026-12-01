@@ -36,7 +36,9 @@ export default class WebSocketClient {
   private isReconnecting: boolean = false;
 
   private constructor(options: WebSocketOptions) {
-    this.url = options.url || (process.env.VUE_APP_LOGIN_WEBSOCKET as string);
+    const url = options.url || import.meta.env.VITE_LOGIN_WEBSOCKET_URL;
+    if (!url) throw new Error('WebSocket URL is required');
+    this.url = url;
     this.messageHandler = options.messageHandler;
     this.reconnectInterval = options.reconnectInterval ?? 20 * 1000;
     this.heartbeatInterval = options.heartbeatInterval ?? 5 * 1000;
@@ -88,7 +90,6 @@ export default class WebSocketClient {
       this.clearTimer('connectionTimer');
       this.clearTimer('connectionTimer');
       this.connectionTimer = setTimeout(() => {
-        console.log(`WebSocket lien tiep sieu gio (${this.connectionTimeout}ms): ${this.url}`);
         this.handleConnectionTimeout();
       }, this.connectionTimeout);
       this.ws.onopen = (event) => this.handleOpen(event);
@@ -129,7 +130,6 @@ export default class WebSocketClient {
     }
 
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
-      console.log('WebSocket chưa liên tiếp, tin nhắn đã thêm vào đội chót bằng đợ phát gửi');
       this.messageQueue.push(data);
 
       if (!this.isConnecting && !this.stopReconnect) {
@@ -148,7 +148,6 @@ export default class WebSocketClient {
 
   private flushMessageQueue(): void {
     if (this.messageQueue.length > 0 && this.ws?.readyState === WebSocket.OPEN) {
-      console.log(`Phat gui doi chot trong cua ${this.messageQueue.length} tin nhan`);
       while (this.messageQueue.length > 0) {
         const data = this.messageQueue.shift();
         if (data) {
@@ -181,9 +180,6 @@ export default class WebSocketClient {
   }
 
   private handleClose(event: CloseEvent): void {
-    console.log(
-      `WebSocket dong mo: ma=${event.code}, nguyen nhan=${event.reason}, khoa dong sach=${event.wasClean}`
-    );
     const isNormalClose = event.code === 1000;
 
     this.isConnected = false;
@@ -197,10 +193,10 @@ export default class WebSocketClient {
   }
 
   private handleError(event: Event): void {
-    console.log(
+    void [
       'Khi truoc lien tiep trang thai:',
-      this.ws?.readyState ? this.getReadyStateText(this.ws.readyState) : 'Chua ban dau dong hoa'
-    );
+      this.ws?.readyState ? this.getReadyStateText(this.ws.readyState) : 'Chua ban dau dong hoa',
+    ];
 
     this.isConnected = false;
     this.isConnecting = false;
@@ -292,7 +288,6 @@ export default class WebSocketClient {
     }
 
     if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-      console.log(`Da dat toi da so lan ket noi lai (${this.maxReconnectAttempts}), dung ket noi`);
       this.close(true);
       return;
     }
@@ -302,13 +297,8 @@ export default class WebSocketClient {
     this.closeCurrentSocketForReconnect();
 
     const delay = this.calculateReconnectDelay();
-    console.log(
-      `Tao ${delay / 1000}s sau thu ket noi lai moi (lan ${this.reconnectAttempts}/${this.maxReconnectAttempts})`
-    );
-
     this.clearTimer('reconnectTimer');
     this.reconnectTimer = setTimeout(() => {
-      console.log(`Thu ket noi lai moi WebSocket (lan ${this.reconnectAttempts})`);
       this.connect(false);
     }, delay);
   }

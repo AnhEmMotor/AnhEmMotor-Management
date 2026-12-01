@@ -1,47 +1,3 @@
-<template>
-  <div class="cutter-container">
-    <div class="cutter-component">
-      <div class="title">{{ title }}</div>
-      <ImgCutter
-        ref="imgCutterModal"
-        @cutDown="cutDownImg"
-        @onPrintImg="cutterPrintImg"
-        @onImageLoadComplete="handleImageLoadComplete"
-        @onImageLoadError="handleImageLoadError"
-        @onClearAll="handleClearAll"
-        v-bind="cutterProps"
-        class="img-cutter"
-      >
-        <template #choose>
-          <ElButton type="primary" plain v-ripple>{{ $t('admin.t14') }}</ElButton>
-        </template>
-        <template #cancel>
-          <ElButton type="danger" plain v-ripple>xóachia</ElButton>
-        </template>
-        <template #confirm>
-          <div></div>
-        </template>
-      </ImgCutter>
-    </div>
-
-    <div v-if="showPreview" class="preview-container">
-      <div class="title">{{ previewTitle }}</div>
-      <div
-        class="preview-box"
-        :style="{
-          width: `${cutterProps.cutWidth}px`,
-          height: `${cutterProps.cutHeight}px`,
-        }"
-      >
-        <img class="preview-img" :src="temImgPath" alt="Xem trướcảnh" v-if="temImgPath" />
-      </div>
-      <ElButton class="download-btn" @click="downloadImg" :disabled="!temImgPath" v-ripple
-        >Tải xuốngHình ảnh</ElButton
-      >
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import ImgCutter from 'vue-img-cutter';
 
@@ -183,13 +139,56 @@ function handleClearAll() {
 }
 
 function downloadImg() {
-  console.log('Tải xuốngHình ảnh');
   const a = document.createElement('a');
   a.href = temImgPath.value;
   a.download = 'image.png';
   a.click();
 }
 </script>
+
+<template>
+  <div class="cutter-container">
+    <div class="cutter-component">
+      <div class="title">{{ title }}</div>
+      <ImgCutter
+        ref="imgCutterModal"
+        @cutDown="cutDownImg"
+        @onPrintImg="cutterPrintImg"
+        @onImageLoadComplete="handleImageLoadComplete"
+        @onImageLoadError="handleImageLoadError"
+        @onClearAll="handleClearAll"
+        v-bind="cutterProps"
+        class="img-cutter"
+      >
+        <template #choose>
+          <ElButton type="primary" plain v-ripple>{{ $t('admin.t14') }}</ElButton>
+        </template>
+        <template #cancel>
+          <ElButton type="danger" plain v-ripple>xóachia</ElButton>
+        </template>
+        <template #confirm>
+          <div></div>
+        </template>
+      </ImgCutter>
+    </div>
+
+    <div v-if="showPreview" class="preview-container">
+      <div class="title">{{ previewTitle }}</div>
+      <div
+        class="preview-box"
+        :style="{
+          width: `${cutterProps.cutWidth}px`,
+          height: `${cutterProps.cutHeight}px`,
+        }"
+      >
+        <img class="preview-img" :src="temImgPath" alt="Xem trướcảnh" v-if="temImgPath" />
+      </div>
+      <ElButton class="download-btn" @click="downloadImg" :disabled="!temImgPath" v-ripple
+        >Tải xuốngHình ảnh</ElButton
+      >
+    </div>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .cutter-container {

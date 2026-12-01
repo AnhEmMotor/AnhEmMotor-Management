@@ -1,3 +1,114 @@
+<script setup lang="ts">
+import { Permissions } from '@/domain/constants/permissions';
+import { ref, reactive } from 'vue';
+import { useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus';
+import type { Vehicle } from '@/api/vehicle';
+import { VehicleApi } from '@/api/vehicle';
+import { RepairOrderApi } from '@/api/sales';
+
+defineOptions({ name: 'CustomerWorkshopCreate' });
+
+const router = useRouter();
+const searchPhone = ref('');
+const searching = ref(false);
+const searched = ref(false);
+const vehicles = ref<Vehicle[]>([]);
+const selectedVehicle = ref<Vehicle | null>(null);
+const submitting = ref(false);
+
+const form = reactive({
+  customerName: '',
+  customerPhone: '',
+  mileage: 0,
+  description: '',
+  notes: '',
+});
+
+const searchCustomer = async () => {
+  const phone = searchPhone.value.trim();
+  if (!phone) {
+    ElMessage.warning('Vui lòng nhập số điện thoại');
+    return;
+  }
+
+  searching.value = true;
+  searched.value = true;
+  vehicles.value = [];
+  selectedVehicle.value = null;
+
+  try {
+    const res = await VehicleApi.getList({
+      current: 1,
+      size: 50,
+      Filters: `PhoneNumber==${phone}`,
+    });
+
+    vehicles.value = res.items || [];
+
+    if (vehicles.value.length === 1) {
+      selectVehicle(vehicles.value[0]);
+    }
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Lỗi khi tra cứu khách hàng');
+  } finally {
+    searching.value = false;
+  }
+};
+
+const selectVehicle = (vehicle: Vehicle) => {
+  selectedVehicle.value = vehicle;
+  form.customerName = vehicle.fullName;
+  form.customerPhone = vehicle.phoneNumber;
+};
+
+const handleSubmit = async () => {
+  if (!form.customerName.trim()) {
+    ElMessage.warning('Vui lòng nhập họ và tên khách hàng');
+    return;
+  }
+  if (!form.customerPhone.trim()) {
+    ElMessage.warning('Vui lòng nhập số điện thoại');
+    return;
+  }
+  if (!form.description.trim()) {
+    ElMessage.warning('Vui lòng nhập mô tả lỗi/yêu cầu sửa chữa');
+    return;
+  }
+
+  submitting.value = true;
+  try {
+    const payload = {
+      vehicleId: selectedVehicle.value?.id || undefined,
+      customerName: form.customerName.trim(),
+      customerPhone: form.customerPhone.trim(),
+      mileage: form.mileage,
+      description: form.description.trim(),
+      notes: form.notes.trim() || undefined,
+    };
+
+    const res = await RepairOrderApi.create(payload);
+    ElMessage.success('Tạo phiếu tiếp nhận xe thành công!');
+
+    const newId = res;
+    router.push(`/admin/service/repair-history/repair/${newId}`);
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Lỗi khi khởi tạo phiếu sửa chữa');
+  } finally {
+    submitting.value = false;
+  }
+};
+
+const goBack = () => {
+  router.push('/admin/service/repair-history');
+};
+
+const formatDate = (dateStr: string) => {
+  if (!dateStr) return '-';
+  return new Date(dateStr).toLocaleDateString('vi-VN');
+};
+</script>
+
 <template>
   <div
     class="resp-page repair-order-form-page flex flex-col min-h-screen bg-[#F8FAFC] font-inter text-[#0F172A]"
@@ -259,116 +370,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { Permissions } from '@/domain/constants/permissions';
-import { ref, reactive } from 'vue';
-import { useRouter } from 'vue-router';
-import { ElMessage } from 'element-plus';
-import { VehicleApi, Vehicle } from '@/api/vehicle';
-import { RepairOrderApi } from '@/api/sales';
-
-defineOptions({ name: 'CustomerWorkshopCreate' });
-
-const router = useRouter();
-const searchPhone = ref('');
-const searching = ref(false);
-const searched = ref(false);
-const vehicles = ref<Vehicle[]>([]);
-const selectedVehicle = ref<Vehicle | null>(null);
-const submitting = ref(false);
-
-const form = reactive({
-  customerName: '',
-  customerPhone: '',
-  mileage: 0,
-  description: '',
-  notes: '',
-});
-
-const searchCustomer = async () => {
-  const phone = searchPhone.value.trim();
-  if (!phone) {
-    ElMessage.warning('Vui lòng nhập số điện thoại');
-    return;
-  }
-
-  searching.value = true;
-  searched.value = true;
-  vehicles.value = [];
-  selectedVehicle.value = null;
-
-  try {
-    const res = await VehicleApi.getList({
-      current: 1,
-      size: 50,
-      Filters: `PhoneNumber==${phone}`,
-    });
-
-    vehicles.value = res.items || [];
-
-    if (vehicles.value.length === 1) {
-      selectVehicle(vehicles.value[0]);
-    }
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Lỗi khi tra cứu khách hàng');
-  } finally {
-    searching.value = false;
-  }
-};
-
-const selectVehicle = (vehicle: Vehicle) => {
-  selectedVehicle.value = vehicle;
-  form.customerName = vehicle.fullName;
-  form.customerPhone = vehicle.phoneNumber;
-};
-
-const handleSubmit = async () => {
-  if (!form.customerName.trim()) {
-    ElMessage.warning('Vui lòng nhập họ và tên khách hàng');
-    return;
-  }
-  if (!form.customerPhone.trim()) {
-    ElMessage.warning('Vui lòng nhập số điện thoại');
-    return;
-  }
-  if (!form.description.trim()) {
-    ElMessage.warning('Vui lòng nhập mô tả lỗi/yêu cầu sửa chữa');
-    return;
-  }
-
-  submitting.value = true;
-  try {
-    const payload = {
-      vehicleId: selectedVehicle.value?.id || undefined,
-      customerName: form.customerName.trim(),
-      customerPhone: form.customerPhone.trim(),
-      mileage: form.mileage,
-      description: form.description.trim(),
-      notes: form.notes.trim() || undefined,
-    };
-
-    const res = await RepairOrderApi.create(payload);
-    ElMessage.success('Tạo phiếu tiếp nhận xe thành công!');
-
-    const newId = res;
-    router.push(`/admin/service/repair-history/repair/${newId}`);
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Lỗi khi khởi tạo phiếu sửa chữa');
-  } finally {
-    submitting.value = false;
-  }
-};
-
-const goBack = () => {
-  router.push('/admin/service/repair-history');
-};
-
-const formatDate = (dateStr: string) => {
-  if (!dateStr) return '-';
-  return new Date(dateStr).toLocaleDateString('vi-VN');
-};
-</script>
 
 <style lang="scss" scoped>
 .repair-order-form-page {

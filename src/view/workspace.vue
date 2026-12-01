@@ -1,104 +1,3 @@
-<template>
-  <div class="portal-layout relative overflow-y-auto overflow-x-hidden">
-    <div
-      id="app-header"
-      class="w-full sticky top-0 z-50 shadow-sm"
-      style="background-color: var(--default-bg-color)"
-    >
-      <ArtHeaderBar :isPortal="true" />
-    </div>
-
-    <video autoplay loop muted playsinline class="portal-video-bg">
-      <source src="@/assets/images/background_1.mp4" type="video/mp4" />
-    </video>
-
-    <div class="portal-bg-overlay"></div>
-    <div class="portal-header relative z-10"></div>
-
-    <div class="portal-container relative z-10">
-      <div class="workspace-grid max-w-[1300px] mx-auto">
-        <el-card
-          v-for="(workspace, index) in workspaces"
-          :key="index"
-          class="workspace-card relative animate-fade-in-up"
-          :class="{ 'is-disabled': !workspace.hasAccess }"
-          :style="{
-            '--theme-color': workspace.color,
-            '--hover-shadow-color': workspace.shadowColor,
-            'animation-delay': `${index * 0.1}s`,
-          }"
-          shadow="never"
-          @click="handleWorkspaceClick(workspace)"
-        >
-          <div
-            v-if="workspace.hasAccess && workspace.badge && workspace.badge.isDot"
-            class="absolute top-0 right-0 -mt-2 -mr-2 flex h-4 w-4 z-20"
-          >
-            <span
-              class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
-              :style="{ backgroundColor: workspace.color }"
-            ></span>
-            <span
-              class="relative inline-flex rounded-full h-4 w-4 border-2 border-[var(--el-bg-color-overlay)] shadow-sm"
-              :style="{ backgroundColor: workspace.color }"
-            ></span>
-          </div>
-
-          <div class="card-header">
-            <div class="flex items-center gap-3">
-              <div
-                class="icon-wrapper"
-                :style="{
-                  backgroundColor: workspace.color + '20',
-                  color: workspace.color,
-                }"
-              >
-                <el-icon><component :is="workspace.icon" /></el-icon>
-              </div>
-              <el-tag
-                :type="workspace.hasAccess ? 'success' : 'info'"
-                :effect="workspace.hasAccess ? 'light' : 'plain'"
-                size="small"
-                round
-              >
-                {{ workspace.hasAccess ? 'Đã cấp quyền' : 'Khóa truy cập' }}
-              </el-tag>
-            </div>
-
-            <div
-              v-if="workspace.hasAccess && workspace.badge && !workspace.badge.isDot"
-              class="realtime-badge"
-              :class="workspace.badge.type"
-            >
-              <span
-                class="badge-text"
-                :style="{
-                  color: workspace.color,
-                  backgroundColor: workspace.color + '15',
-                  border: `1px solid ${workspace.color}30`,
-                }"
-              >
-                {{ workspace.badge.value }} {{ workspace.badge.label }}
-              </span>
-            </div>
-          </div>
-
-          <div class="card-content">
-            <h3 class="workspace-title">{{ workspace.title }}</h3>
-            <span class="workspace-subtitle" :style="{ color: workspace.color }">{{
-              workspace.subtitle
-            }}</span>
-          </div>
-        </el-card>
-      </div>
-    </div>
-
-    <div id="app-global">
-      <ArtGlobalComponent />
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, markRaw } from 'vue';
 import { DataAnalysis, Service, Box, UserFilled, Wallet, Document } from '@element-plus/icons-vue';
@@ -199,6 +98,107 @@ const workspaces = computed(() => {
   ].filter((workspace) => workspace.hasAccess);
 });
 </script>
+
+<template>
+  <div class="portal-layout relative overflow-y-auto overflow-x-hidden">
+    <div
+      id="app-header"
+      class="w-full sticky top-0 z-50 shadow-sm"
+      style="background-color: var(--default-bg-color)"
+    >
+      <ArtHeaderBar :isPortal="true" />
+    </div>
+
+    <video autoplay loop muted playsinline class="portal-video-bg">
+      <source src="@/assets/images/background_1.mp4" type="video/mp4" />
+    </video>
+
+    <div class="portal-bg-overlay"></div>
+    <div class="portal-header relative z-10"></div>
+
+    <div class="portal-container relative z-10">
+      <div class="workspace-grid max-w-[1300px] mx-auto">
+        <el-card
+          v-for="(workspace, index) in workspaces"
+          :key="index"
+          class="workspace-card relative animate-fade-in-up"
+          :class="{ 'is-disabled': !workspace.hasAccess }"
+          :style="{
+            '--theme-color': workspace.color,
+            '--hover-shadow-color': workspace.shadowColor,
+            'animation-delay': `${index * 0.1}s`,
+          }"
+          shadow="never"
+          @click="handleWorkspaceClick(workspace)"
+        >
+          <div
+            v-if="workspace.hasAccess && workspace.badge && workspace.badge.isDot"
+            class="absolute top-0 right-0 -mt-2 -mr-2 flex h-4 w-4 z-20"
+          >
+            <span
+              class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
+              :style="{ backgroundColor: workspace.color }"
+            ></span>
+            <span
+              class="relative inline-flex rounded-full h-4 w-4 border-2 border-[var(--el-bg-color-overlay)] shadow-sm"
+              :style="{ backgroundColor: workspace.color }"
+            ></span>
+          </div>
+
+          <div class="card-header">
+            <div class="flex items-center gap-3">
+              <div
+                class="icon-wrapper"
+                :style="{
+                  backgroundColor: workspace.color + '20',
+                  color: workspace.color,
+                }"
+              >
+                <el-icon><component :is="workspace.icon" /></el-icon>
+              </div>
+              <el-tag
+                :type="workspace.hasAccess ? 'success' : 'info'"
+                :effect="workspace.hasAccess ? 'light' : 'plain'"
+                size="small"
+                round
+              >
+                {{ workspace.hasAccess ? 'Đã cấp quyền' : 'Khóa truy cập' }}
+              </el-tag>
+            </div>
+
+            <div
+              v-if="workspace.hasAccess && workspace.badge && !workspace.badge.isDot"
+              class="realtime-badge"
+              :class="workspace.badge.type"
+            >
+              <span
+                class="badge-text"
+                :style="{
+                  color: workspace.color,
+                  backgroundColor: workspace.color + '15',
+                  border: `1px solid ${workspace.color}30`,
+                }"
+              >
+                {{ workspace.badge.value }} {{ workspace.badge.label }}
+              </span>
+            </div>
+          </div>
+
+          <div class="card-content">
+            <h3 class="workspace-title">{{ workspace.title }}</h3>
+            <span class="workspace-subtitle" :style="{ color: workspace.color }">{{
+              workspace.subtitle
+            }}</span>
+          </div>
+        </el-card>
+      </div>
+    </div>
+
+    <div id="app-global">
+      <ArtGlobalComponent />
+    </div>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 @keyframes fadeInUp {

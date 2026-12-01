@@ -1,21 +1,3 @@
-<template>
-  <div class="resp-page art-card h-100 p-5 mb-5 max-sm:mb-4">
-    <div class="art-card-header">
-      <div class="title">
-        <h4>{{ $t('admin.t47') }}</h4>
-      </div>
-    </div>
-    <ArtBarChart
-      height="calc(100% - 30px)"
-      :data="revenueData"
-      :xAxisData="weekDays"
-      :showLegend="true"
-      :showAxisLine="false"
-      barWidth="18%"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
 interface RevenueDataItem {
   name: string;
@@ -35,3 +17,21 @@ const revenueData = ref<RevenueDataItem[]>([
   },
 ]);
 </script>
+
+<template>
+  <div class="resp-page art-card h-100 p-5 mb-5 max-sm:mb-4">
+    <div class="art-card-header">
+      <div class="title">
+        <h4>{{ $t('admin.t47') }}</h4>
+      </div>
+    </div>
+    <ArtBarChart
+      height="calc(100% - 30px)"
+      :data="revenueData"
+      :xAxisData="weekDays"
+      :showLegend="true"
+      :showAxisLine="false"
+      barWidth="18%"
+    />
+  </div>
+</template>

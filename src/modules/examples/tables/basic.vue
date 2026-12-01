@@ -1,21 +1,3 @@
-<template>
-  <div class="user-page art-full-height">
-    <ElCard class="art-table-card" style="margin-top: 0">
-      <ArtTable
-        rowKey="id"
-        :show-table-header="false"
-        :loading="loading"
-        :data="data"
-        :columns="columns"
-        :pagination="pagination"
-        @pagination:size-change="handleSizeChange"
-        @pagination:current-change="handleCurrentChange"
-      >
-      </ArtTable>
-    </ElCard>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { useTable } from '@/common/composables/useTable';
 import { fetchGetUserList } from '@/api/auth';
@@ -59,3 +41,21 @@ const { data, columns, loading, pagination, handleSizeChange, handleCurrentChang
   },
 });
 </script>
+
+<template>
+  <div class="user-page art-full-height">
+    <ElCard class="art-table-card" style="margin-top: 0">
+      <ArtTable
+        rowKey="id"
+        :show-table-header="false"
+        :loading="loading"
+        :data="data"
+        :columns="columns"
+        :pagination="pagination"
+        @pagination:size-change="handleSizeChange"
+        @pagination:current-change="handleCurrentChange"
+      >
+      </ArtTable>
+    </ElCard>
+  </div>
+</template>

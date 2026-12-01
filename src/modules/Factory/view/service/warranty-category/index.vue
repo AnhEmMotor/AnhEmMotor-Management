@@ -1,3 +1,72 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { Plus } from '@element-plus/icons-vue';
+import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus';
+import ReportPageHeader from '@/views/analytics-reporting/components/ReportPageHeader.vue';
+import { useWarrantyCategoryTable } from '@/modules/Factory/logic/service/warranty-category/hooks/useWarrantyCategoryTable';
+import type { WarrantyTerm } from '@/domain/warranty/warranty-category.types';
+
+defineOptions({ name: 'FactoryWarrantyCategory' });
+
+const {
+  data,
+  loading,
+  pagination,
+  columns,
+  columnChecks,
+  handleSizeChange,
+  handleCurrentChange,
+  handleSearch,
+  handleReset,
+  refreshData,
+  statistics,
+  fetchStatistics,
+  selectedRows,
+  handleSelectionChange,
+  handleDeleteMany,
+  dialogVisible,
+  dialogTitle,
+  formData,
+  submitting,
+  handleAdd,
+  handleEdit,
+  handleView,
+  handleDelete,
+  submitForm,
+  searchForm,
+  searchItems,
+  getStatusType,
+  getStatusLabel,
+  formatDuration,
+  brandOptions,
+  brandsLoading,
+} = useWarrantyCategoryTable();
+
+const isViewMode = computed(() => dialogTitle.value.startsWith('Chi tiết:'));
+
+const formRef = ref<FormInstance>();
+const tableRef = ref();
+
+const formRules = {
+  termName: [
+    {
+      required: true,
+      message: 'Vui lòng nhập tên điều khoản',
+      trigger: 'blur',
+    },
+  ],
+  brandId: [
+    {
+      required: true,
+      message: 'Vui lòng chọn hãng xe',
+      trigger: 'change',
+    },
+  ],
+  vehicleType: [{ required: true, message: 'Vui lòng nhập loại xe', trigger: 'blur' }],
+  errorCategory: [{ required: true, message: 'Vui lòng nhập loại lỗi', trigger: 'blur' }],
+};
+</script>
+
 <template>
   <div class="warranty-category-page">
     <ReportPageHeader
@@ -233,75 +302,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { computed } from 'vue';
-import { Plus } from '@element-plus/icons-vue';
-import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus';
-import ReportPageHeader from '@/views/analytics-reporting/components/ReportPageHeader.vue';
-import { useWarrantyCategoryTable } from '@/modules/Factory/logic/service/warranty-category/hooks/useWarrantyCategoryTable';
-import type { WarrantyTerm } from '@/domain/warranty/warranty-category.types';
-
-defineOptions({ name: 'FactoryWarrantyCategory' });
-
-const {
-  data,
-  loading,
-  pagination,
-  columns,
-  columnChecks,
-  handleSizeChange,
-  handleCurrentChange,
-  handleSearch,
-  handleReset,
-  refreshData,
-  statistics,
-  fetchStatistics,
-  selectedRows,
-  handleSelectionChange,
-  handleDeleteMany,
-  dialogVisible,
-  dialogTitle,
-  formData,
-  submitting,
-  handleAdd,
-  handleEdit,
-  handleView,
-  handleDelete,
-  submitForm,
-  searchForm,
-  searchItems,
-  getStatusType,
-  getStatusLabel,
-  formatDuration,
-  brandOptions,
-  brandsLoading,
-} = useWarrantyCategoryTable();
-
-const isViewMode = computed(() => dialogTitle.value.startsWith('Chi tiết:'));
-
-const formRef = ref<FormInstance>();
-const tableRef = ref();
-
-const formRules = {
-  termName: [
-    {
-      required: true,
-      message: 'Vui lòng nhập tên điều khoản',
-      trigger: 'blur',
-    },
-  ],
-  brandId: [
-    {
-      required: true,
-      message: 'Vui lòng chọn hãng xe',
-      trigger: 'change',
-    },
-  ],
-  vehicleType: [{ required: true, message: 'Vui lòng nhập loại xe', trigger: 'blur' }],
-  errorCategory: [{ required: true, message: 'Vui lòng nhập loại lỗi', trigger: 'blur' }],
-};
-</script>
 
 <style scoped lang="scss">
 .warranty-category-page {

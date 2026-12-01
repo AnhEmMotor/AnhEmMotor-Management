@@ -1,3 +1,324 @@
+<script setup lang="ts">
+import { Permissions } from '@/domain/constants/permissions';
+import { ref, computed, onMounted } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import dayjs from 'dayjs';
+import {
+  ArrowLeft,
+  Document,
+  Check,
+  Close,
+  Warning,
+  Setting,
+  Refresh,
+  User,
+  OfficeBuilding,
+  Money,
+  Timer,
+} from '@element-plus/icons-vue';
+import type { WarrantyClaimDetail } from '@/api/service/warranty-claim.api';
+import { WarrantyClaimApi } from '@/api/service/warranty-claim.api';
+
+const router = useRouter();
+const route = useRoute();
+const claimId = Number(route.params.id);
+
+const loading = ref(false);
+const submitting = ref(false);
+const claim = ref<WarrantyClaimDetail | null>(null);
+
+const mediaUrls = computed(() => claim.value?.mediaUrls ?? []);
+
+const fixMojibake = (text: string | null | undefined) => {
+  if (!text) return '';
+
+  let result = text;
+  let count = 0;
+  while (result.includes('Ã') && count < 3) {
+    try {
+      let decoded = decodeURIComponent(escape(result));
+      if (decoded === result) break;
+      result = decoded;
+      count++;
+    } catch (e) {
+      break;
+    }
+  }
+  return result;
+};
+
+const currentStatusValue = computed(() => {
+  return claim.value?.status ?? 1;
+});
+
+const activeStepIndex = computed(() => {
+  const val = currentStatusValue.value;
+  if (val === 6) return 0;
+  return val - 1;
+});
+
+const canReject = computed(() => {
+  const val = currentStatusValue.value;
+  return val !== 5 && val !== 6;
+});
+
+const statusTagType = computed(() => {
+  const val = currentStatusValue.value;
+  if (val === 5) return 'success';
+  if (val === 3) return 'warning';
+  if (val === 4) return 'primary';
+  if (val === 6) return 'danger';
+  return 'info';
+});
+
+const totalPartsCost = computed(() => {
+  if (!claim.value || !claim.value.parts) return 0;
+  return claim.value.parts.reduce((sum, part) => {
+    return sum + (part.unitPrice || 0);
+  }, 0);
+});
+
+const finalCustomerCost = computed(() => {
+  const s = claim.value?.status ? String(claim.value.status).toLowerCase() : '';
+  if (s === '6' || s === 'rejected') {
+    return 0;
+  }
+  return 0;
+});
+
+const historyClaims = ref<any[]>([]);
+const historyLoading = ref(false);
+const totalHistoryPartsCost = computed(() => {
+  return historyClaims.value.reduce((sum, hc) => {
+    const partsCost = (hc.parts ?? []).reduce((s: number, p: any) => s + (p.unitPrice || 0), 0);
+    return sum + partsCost;
+  }, 0);
+});
+
+const formatDateOnly = (val: any) => {
+  if (!val) return 'N/A';
+  return dayjs(val).format('DD/MM/YYYY');
+};
+
+const formatPrice = (val: number) => {
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(val);
+};
+
+const isVideo = (url: string) => {
+  return /(mp4|webm|ogg)$/i.test(url);
+};
+
+const getStatusLabel = (status: string) => {
+  const s = status ? String(status).toLowerCase() : '';
+  if (s === 'received' || s === '1') return 'Tiếp nhận';
+  if (s === 'pendingmanufacturer' || s === '2') return 'Chờ hãng thẩm định';
+  if (s === 'approved' || s === '3') return 'Đã duyệt bồi hoàn';
+  if (s === 'replaced' || s === '4') return 'Thợ thay thế';
+  if (s === 'completed' || s === '5') return 'Hoàn tất - Đóng hồ sơ';
+  if (s === 'rejected' || s === '6') return 'Từ chối';
+  return status;
+};
+
+const getPartStatusTagType = (status: string) => {
+  const s = status ? String(status).toLowerCase() : '';
+  if (s === 'approved') return 'success';
+  if (s === 'rejected') return 'danger';
+  return 'info';
+};
+
+const getPartStatusLabel = (status: string) => {
+  const s = status ? String(status).toLowerCase() : '';
+  if (s === 'approved') return 'Đã duyệt';
+  if (s === 'rejected') return 'Từ chối';
+  return 'Chờ hãng';
+};
+
+const getHistoryStatusTagType = (statusText: string) => {
+  const s = String(statusText).toLowerCase();
+  if (s === 'Tiếp nhận') return 'info';
+  if (s === 'Chờ hãng thẩm định') return 'warning';
+  if (s === 'Đã duyệt bồi hoàn') return 'success';
+  if (s === 'Thợ thay thế') return 'primary';
+  if (s === 'Hoàn tất') return 'success';
+  if (s === 'Từ chối') return 'danger';
+  return 'info';
+};
+
+function goBack() {
+  router.push({ name: 'WorkshopWarranty' }).catch(() => null);
+}
+
+function createRepairOrderFromClaim() {
+  if (!claim.value) return;
+  router.push({
+    name: 'WorkshopRepair',
+    query: {
+      action: 'create',
+      phone: claim.value.customerPhone,
+      plate: claim.value.vehiclePlate,
+    },
+  });
+}
+
+async function loadHistory() {
+  if (!claim.value?.vehicleId) return;
+  historyLoading.value = true;
+  try {
+    historyClaims.value = await WarrantyClaimApi.getHistory(claim.value.vehicleId);
+  } catch (error) {
+    console.error('Lỗi khi lấy lịch sử bảo hành:', error);
+  } finally {
+    historyLoading.value = false;
+  }
+}
+
+async function load() {
+  loading.value = true;
+  try {
+    const res = await WarrantyClaimApi.getDetail(claimId);
+    if (res) {
+      claim.value = res;
+    }
+    await loadHistory();
+  } catch (error) {
+    console.error('Lỗi khi lấy chi tiết bảo hành:', error);
+    ElMessage.error('Không thể tải chi tiết phiếu bảo hành.');
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function handleUpdateStatus(statusNum: number) {
+  const labels: Record<number, string> = {
+    2: 'gửi hãng thẩm định',
+    4: 'xác nhận thợ đã thay thế xong linh kiện',
+    5: 'hoàn tất và đóng hồ sơ bảo hành này',
+    6: 'từ chối bảo hành hồ sơ này',
+  };
+
+  try {
+    let decisionText = undefined;
+    if (statusNum === 6) {
+      const promptResult = await ElMessageBox.prompt(
+        'Vui lòng nhập lý do hãng từ chối bảo hành:',
+        'Từ chối bảo hành',
+        {
+          confirmButtonText: 'Xác nhận từ chối',
+          cancelButtonText: 'Hủy bỏ',
+          inputPlaceholder: 'VD: Khách hàng tự ý thay đổi kết cấu, hao mòn tự nhiên...',
+          inputValidator: (value) => {
+            if (!value || value.trim().length === 0) {
+              return 'Vui lòng nhập lý do từ chối.';
+            }
+            return true;
+          },
+          type: 'error',
+        }
+      );
+      decisionText = promptResult.value;
+    } else {
+      await ElMessageBox.confirm(
+        `Bạn có chắc chắn muốn ${labels[statusNum]}? Hành động này không thể hoàn tác.`,
+        'Xác nhận thay đổi trạng thái',
+        {
+          confirmButtonText: 'Xác nhận',
+          cancelButtonText: 'Hủy bỏ',
+          type: 'warning',
+        }
+      );
+    }
+
+    submitting.value = true;
+    await WarrantyClaimApi.updateStatus(claimId, {
+      status: statusNum,
+      manufacturerDecision: decisionText,
+    });
+    ElMessage.success('Cập nhật trạng thái thành công!');
+    void load();
+  } catch (err) {
+    if (err !== 'cancel') {
+      console.error(err);
+      ElMessage.error('Cập nhật trạng thái thất bại.');
+    }
+  } finally {
+    submitting.value = false;
+  }
+}
+
+async function handleApproveClaim() {
+  try {
+    const { value: decisionText } = await ElMessageBox.prompt(
+      'Nhập ý kiến thẩm định / quyết định bồi hoàn từ hãng:',
+      'Duyệt bồi hoàn bảo hành từ hãng',
+      {
+        confirmButtonText: 'Xác nhận duyệt',
+        cancelButtonText: 'Hủy bỏ',
+        inputPlaceholder: 'VD: Hãng Honda Việt Nam đồng ý bồi hoàn 100% linh kiện cụm bơm xăng.',
+        inputValidator: (value) => {
+          if (!value || value.trim().length === 0) {
+            return 'Vui lòng nhập quyết định từ hãng.';
+          }
+          return true;
+        },
+      }
+    );
+
+    submitting.value = true;
+    await WarrantyClaimApi.updateStatus(claimId, {
+      status: 3,
+      manufacturerDecision: decisionText,
+    });
+    ElMessage.success('Đã duyệt bồi hoàn bảo hành thành công!');
+    void load();
+  } catch (err) {
+    if (err !== 'cancel') {
+      console.error(err);
+      ElMessage.error('Duyệt bảo hành thất bại.');
+    }
+  } finally {
+    submitting.value = false;
+  }
+}
+
+async function handleRecall() {
+  try {
+    await ElMessageBox.confirm(
+      'Cảnh báo: Bạn đang kích hoạt quy trình THU HỒI PHƯƠNG TIỆN LỖI (RECALL) và cấp xe mới. Bạn có chắc chắn muốn tiếp tục?',
+      'KÍCH HOẠT THU HỒI XE',
+      {
+        confirmButtonText: 'Đồng ý kích hoạt',
+        cancelButtonText: 'Hủy bỏ',
+        type: 'error',
+      }
+    );
+
+    submitting.value = true;
+    await WarrantyClaimApi.updateStatus(claimId, {
+      status: 5,
+      isRecall: true,
+      manufacturerDecision: 'Hãng phê duyệt triệu hồi xe lỗi và cấp xe mới.',
+    });
+    ElMessage.success('Đã kích hoạt thu hồi xe lỗi thành công!');
+    void load();
+  } catch (err) {
+    if (err !== 'cancel') {
+      console.error(err);
+      ElMessage.error('Kích hoạt thu hồi xe thất bại.');
+    }
+  } finally {
+    submitting.value = false;
+  }
+}
+
+onMounted(() => {
+  load();
+});
+</script>
+
 <template>
   <div class="resp-page p-6 bg-slate-50 min-h-screen">
     <div
@@ -494,326 +815,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { Permissions } from '@/domain/constants/permissions';
-import { ref, computed, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { ElMessage, ElMessageBox } from 'element-plus';
-import dayjs from 'dayjs';
-import {
-  ArrowLeft,
-  Document,
-  Check,
-  Close,
-  Warning,
-  Setting,
-  Refresh,
-  User,
-  OfficeBuilding,
-  Money,
-  Timer,
-} from '@element-plus/icons-vue';
-import { WarrantyClaimApi, WarrantyClaimDetail } from '@/api/service/warranty-claim.api';
-
-const router = useRouter();
-const route = useRoute();
-const claimId = Number(route.params.id);
-
-const loading = ref(false);
-const submitting = ref(false);
-const claim = ref<WarrantyClaimDetail | null>(null);
-
-const mediaUrls = computed(() => claim.value?.mediaUrls ?? []);
-
-const fixMojibake = (text: string | null | undefined) => {
-  if (!text) return '';
-
-  let result = text;
-  let count = 0;
-  while (result.includes('Ã') && count < 3) {
-    try {
-      let decoded = decodeURIComponent(escape(result));
-      if (decoded === result) break;
-      result = decoded;
-      count++;
-    } catch (e) {
-      break;
-    }
-  }
-  return result;
-};
-
-const currentStatusValue = computed(() => {
-  return claim.value?.status ?? 1;
-});
-
-const activeStepIndex = computed(() => {
-  const val = currentStatusValue.value;
-  if (val === 6) return 0;
-  return val - 1;
-});
-
-const canReject = computed(() => {
-  const val = currentStatusValue.value;
-  return val !== 5 && val !== 6;
-});
-
-const statusTagType = computed(() => {
-  const val = currentStatusValue.value;
-  if (val === 5) return 'success';
-  if (val === 3) return 'warning';
-  if (val === 4) return 'primary';
-  if (val === 6) return 'danger';
-  return 'info';
-});
-
-const totalPartsCost = computed(() => {
-  if (!claim.value || !claim.value.parts) return 0;
-  return claim.value.parts.reduce((sum, part) => {
-    return sum + (part.unitPrice || 0);
-  }, 0);
-});
-
-const finalCustomerCost = computed(() => {
-  const s = claim.value?.status ? String(claim.value.status).toLowerCase() : '';
-  if (s === '6' || s === 'rejected') {
-    return 0;
-  }
-  return 0;
-});
-
-const historyClaims = ref<any[]>([]);
-const historyLoading = ref(false);
-const totalHistoryPartsCost = computed(() => {
-  return historyClaims.value.reduce((sum, hc) => {
-    const partsCost = (hc.parts ?? []).reduce((s: number, p: any) => s + (p.unitPrice || 0), 0);
-    return sum + partsCost;
-  }, 0);
-});
-
-const formatDateOnly = (val: any) => {
-  if (!val) return 'N/A';
-  return dayjs(val).format('DD/MM/YYYY');
-};
-
-const formatPrice = (val: number) => {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(val);
-};
-
-const isVideo = (url: string) => {
-  return /(mp4|webm|ogg)$/i.test(url);
-};
-
-const getStatusLabel = (status: string) => {
-  const s = status ? String(status).toLowerCase() : '';
-  if (s === 'received' || s === '1') return 'Tiếp nhận';
-  if (s === 'pendingmanufacturer' || s === '2') return 'Chờ hãng thẩm định';
-  if (s === 'approved' || s === '3') return 'Đã duyệt bồi hoàn';
-  if (s === 'replaced' || s === '4') return 'Thợ thay thế';
-  if (s === 'completed' || s === '5') return 'Hoàn tất - Đóng hồ sơ';
-  if (s === 'rejected' || s === '6') return 'Từ chối';
-  return status;
-};
-
-const getPartStatusTagType = (status: string) => {
-  const s = status ? String(status).toLowerCase() : '';
-  if (s === 'approved') return 'success';
-  if (s === 'rejected') return 'danger';
-  return 'info';
-};
-
-const getPartStatusLabel = (status: string) => {
-  const s = status ? String(status).toLowerCase() : '';
-  if (s === 'approved') return 'Đã duyệt';
-  if (s === 'rejected') return 'Từ chối';
-  return 'Chờ hãng';
-};
-
-const getHistoryStatusTagType = (statusText: string) => {
-  const s = String(statusText).toLowerCase();
-  if (s === 'Tiếp nhận') return 'info';
-  if (s === 'Chờ hãng thẩm định') return 'warning';
-  if (s === 'Đã duyệt bồi hoàn') return 'success';
-  if (s === 'Thợ thay thế') return 'primary';
-  if (s === 'Hoàn tất') return 'success';
-  if (s === 'Từ chối') return 'danger';
-  return 'info';
-};
-
-function goBack() {
-  router.push({ name: 'WorkshopWarranty' }).catch(() => null);
-}
-
-function createRepairOrderFromClaim() {
-  if (!claim.value) return;
-  router.push({
-    name: 'WorkshopRepair',
-    query: {
-      action: 'create',
-      phone: claim.value.customerPhone,
-      plate: claim.value.vehiclePlate,
-    },
-  });
-}
-
-async function loadHistory() {
-  if (!claim.value?.vehicleId) return;
-  historyLoading.value = true;
-  try {
-    historyClaims.value = await WarrantyClaimApi.getHistory(claim.value.vehicleId);
-  } catch (error) {
-    console.error('Lỗi khi lấy lịch sử bảo hành:', error);
-  } finally {
-    historyLoading.value = false;
-  }
-}
-
-async function load() {
-  loading.value = true;
-  try {
-    const res = await WarrantyClaimApi.getDetail(claimId);
-    if (res) {
-      claim.value = res;
-    }
-    await loadHistory();
-  } catch (error) {
-    console.error('Lỗi khi lấy chi tiết bảo hành:', error);
-    ElMessage.error('Không thể tải chi tiết phiếu bảo hành.');
-  } finally {
-    loading.value = false;
-  }
-}
-
-async function handleUpdateStatus(statusNum: number) {
-  const labels: Record<number, string> = {
-    2: 'gửi hãng thẩm định',
-    4: 'xác nhận thợ đã thay thế xong linh kiện',
-    5: 'hoàn tất và đóng hồ sơ bảo hành này',
-    6: 'từ chối bảo hành hồ sơ này',
-  };
-
-  try {
-    let decisionText = undefined;
-    if (statusNum === 6) {
-      const promptResult = await ElMessageBox.prompt(
-        'Vui lòng nhập lý do hãng từ chối bảo hành:',
-        'Từ chối bảo hành',
-        {
-          confirmButtonText: 'Xác nhận từ chối',
-          cancelButtonText: 'Hủy bỏ',
-          inputPlaceholder: 'VD: Khách hàng tự ý thay đổi kết cấu, hao mòn tự nhiên...',
-          inputValidator: (value) => {
-            if (!value || value.trim().length === 0) {
-              return 'Vui lòng nhập lý do từ chối.';
-            }
-            return true;
-          },
-          type: 'error',
-        }
-      );
-      decisionText = promptResult.value;
-    } else {
-      await ElMessageBox.confirm(
-        `Bạn có chắc chắn muốn ${labels[statusNum]}? Hành động này không thể hoàn tác.`,
-        'Xác nhận thay đổi trạng thái',
-        {
-          confirmButtonText: 'Xác nhận',
-          cancelButtonText: 'Hủy bỏ',
-          type: 'warning',
-        }
-      );
-    }
-
-    submitting.value = true;
-    await WarrantyClaimApi.updateStatus(claimId, {
-      status: statusNum,
-      manufacturerDecision: decisionText,
-    });
-    ElMessage.success('Cập nhật trạng thái thành công!');
-    void load();
-  } catch (err) {
-    if (err !== 'cancel') {
-      console.error(err);
-      ElMessage.error('Cập nhật trạng thái thất bại.');
-    }
-  } finally {
-    submitting.value = false;
-  }
-}
-
-async function handleApproveClaim() {
-  try {
-    const { value: decisionText } = await ElMessageBox.prompt(
-      'Nhập ý kiến thẩm định / quyết định bồi hoàn từ hãng:',
-      'Duyệt bồi hoàn bảo hành từ hãng',
-      {
-        confirmButtonText: 'Xác nhận duyệt',
-        cancelButtonText: 'Hủy bỏ',
-        inputPlaceholder: 'VD: Hãng Honda Việt Nam đồng ý bồi hoàn 100% linh kiện cụm bơm xăng.',
-        inputValidator: (value) => {
-          if (!value || value.trim().length === 0) {
-            return 'Vui lòng nhập quyết định từ hãng.';
-          }
-          return true;
-        },
-      }
-    );
-
-    submitting.value = true;
-    await WarrantyClaimApi.updateStatus(claimId, {
-      status: 3,
-      manufacturerDecision: decisionText,
-    });
-    ElMessage.success('Đã duyệt bồi hoàn bảo hành thành công!');
-    void load();
-  } catch (err) {
-    if (err !== 'cancel') {
-      console.error(err);
-      ElMessage.error('Duyệt bảo hành thất bại.');
-    }
-  } finally {
-    submitting.value = false;
-  }
-}
-
-async function handleRecall() {
-  try {
-    await ElMessageBox.confirm(
-      'Cảnh báo: Bạn đang kích hoạt quy trình THU HỒI PHƯƠNG TIỆN LỖI (RECALL) và cấp xe mới. Bạn có chắc chắn muốn tiếp tục?',
-      'KÍCH HOẠT THU HỒI XE',
-      {
-        confirmButtonText: 'Đồng ý kích hoạt',
-        cancelButtonText: 'Hủy bỏ',
-        type: 'error',
-      }
-    );
-
-    submitting.value = true;
-    await WarrantyClaimApi.updateStatus(claimId, {
-      status: 5,
-      isRecall: true,
-      manufacturerDecision: 'Hãng phê duyệt triệu hồi xe lỗi và cấp xe mới.',
-    });
-    ElMessage.success('Đã kích hoạt thu hồi xe lỗi thành công!');
-    void load();
-  } catch (err) {
-    if (err !== 'cancel') {
-      console.error(err);
-      ElMessage.error('Kích hoạt thu hồi xe thất bại.');
-    }
-  } finally {
-    submitting.value = false;
-  }
-}
-
-onMounted(() => {
-  load();
-});
-</script>
 
 <style scoped>
 .custom-steps :deep(.el-step__title) {

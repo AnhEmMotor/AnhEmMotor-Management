@@ -1,3 +1,16 @@
+<script setup lang="ts">
+import SectionTitle from './SectionTitle.vue';
+import { useSettingStore } from '@/application/store/setting';
+import { useSettingsConfig } from '../composables/useSettingsConfig';
+import { useSettingsState } from '../composables/useSettingsState';
+
+const { width } = useWindowSize();
+const settingStore = useSettingStore();
+const { menuType } = storeToRefs(settingStore);
+const { configOptions } = useSettingsConfig();
+const { switchMenuLayouts } = useSettingsState();
+</script>
+
 <template>
   <div v-if="width > 1000">
     <SectionTitle :title="$t('setting.menuType.title')" />
@@ -16,16 +29,3 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import SectionTitle from './SectionTitle.vue';
-import { useSettingStore } from '@/application/store/setting';
-import { useSettingsConfig } from '../composables/useSettingsConfig';
-import { useSettingsState } from '../composables/useSettingsState';
-
-const { width } = useWindowSize();
-const settingStore = useSettingStore();
-const { menuType } = storeToRefs(settingStore);
-const { configOptions } = useSettingsConfig();
-const { switchMenuLayouts } = useSettingsState();
-</script>

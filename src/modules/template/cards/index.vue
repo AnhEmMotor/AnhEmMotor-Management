@@ -1,210 +1,3 @@
-<template>
-  <div class="resp-page py-5">
-    <h1 class="page-title">{{ $t('admin.t178') }}</h1>
-    <ElRow :gutter="20">
-      <ElCol :xs="24" :sm="12" :md="6" v-for="card in statsCards" :key="card.id" class="mb-5">
-        <ArtStatsCard
-          :icon="card.icon"
-          :iconStyle="card.iconStyle"
-          :title="card.title"
-          :description="card.description"
-          :showArrow="card.showArrow"
-        />
-      </ElCol>
-    </ElRow>
-
-    <h1 class="page-title">{{ $t('admin.t179') }}</h1>
-    <ElRow :gutter="20">
-      <ElCol :xs="24" :sm="12" :md="6" v-for="card in statsCards" :key="card.id" class="mb-5">
-        <ArtStatsCard
-          :icon="card.icon"
-          :iconStyle="card.iconStyle"
-          :count="card.count"
-          :description="card.description"
-          :decimals="0"
-          :showArrow="card.showArrow"
-          separator=","
-        />
-      </ElCol>
-    </ElRow>
-
-    <h1 class="page-title">{{ $t('admin.t180') }}</h1>
-    <ElRow :gutter="20">
-      <ElCol :xs="24" :sm="12" :md="6" v-for="card in statsCards" :key="card.id" class="mb-5">
-        <ArtStatsCard
-          :icon="card.icon"
-          :iconStyle="card.customIconStyle"
-          :boxStyle="card.boxStyle"
-          :title="card.title"
-          :description="card.description"
-          :textColor="card.textColor"
-          :showArrow="card.showArrow"
-        />
-      </ElCol>
-    </ElRow>
-
-    <h1 class="page-title">{{ $t('admin.t181') }}</h1>
-    <ElRow :gutter="20">
-      <ElCol :xs="24" :sm="12" :md="6" v-for="card in progressCards" :key="card.id" class="mb-5">
-        <ArtProgressCard :percentage="card.percentage" :title="card.title" :color="card.color" />
-      </ElCol>
-    </ElRow>
-
-    <h1 class="page-title">{{ $t('admin.t182') }}</h1>
-    <ElRow :gutter="20">
-      <ElCol :xs="24" :sm="12" :md="6" v-for="card in progressCards" :key="card.id" class="mb-5">
-        <ArtProgressCard
-          :percentage="card.percentage"
-          :title="card.title"
-          :color="card.color"
-          :icon="card.icon"
-          :iconStyle="card.iconStyle"
-        />
-      </ElCol>
-    </ElRow>
-
-    <h1 class="page-title">{{ $t('admin.t183') }}</h1>
-    <ElRow :gutter="20">
-      <ElCol :xs="24" :sm="12" :md="6" class="mb-5">
-        <ArtLineChartCard
-          :isMiniChart="true"
-          :value="2545"
-          :label="$t('admin.t187')"
-          date="quađi7ngày"
-          :percentage="1.2"
-          :height="9.5"
-          :chartData="[120, 132, 101, 134, 90, 230, 210]"
-        />
-      </ElCol>
-      <ElCol :xs="24" :sm="12" :md="6" class="mb-5">
-        <ArtBarChartCard
-          :isMiniChart="true"
-          :value="15480"
-          :label="$t('admin.t188')"
-          date="quađi 14 ngày"
-          :percentage="-4.15"
-          :height="9.5"
-          :barWidth="'45%'"
-          :chartData="[120, 100, 150, 140, 90, 120, 130]"
-        />
-      </ElCol>
-      <ElCol :xs="24" :sm="12" :md="6" class="mb-5">
-        <ArtLineChartCard
-          :isMiniChart="true"
-          :value="2545"
-          :label="$t('admin.t189')"
-          date="quađi 30 ngày"
-          :percentage="1.2"
-          :height="9.5"
-          :showAreaColor="true"
-          :chartData="[150, 180, 160, 200, 180, 220, 240]"
-        />
-      </ElCol>
-      <ElCol :xs="24" :sm="12" :md="6" class="mb-5">
-        <ArtDonutChartCard
-          :value="36358"
-          :title="$t('admin.t190')"
-          :percentage="18"
-          percentageLabel="sođinăm"
-          :data="[50, 40]"
-          :height="9.5"
-          currentValue="2022"
-          previousValue="2021"
-          :radius="['50%', '70%']"
-        />
-      </ElCol>
-    </ElRow>
-
-    <h1 class="page-title">{{ $t('admin.t184') }}</h1>
-    <ElRow :gutter="20">
-      <ElCol :xs="24" :sm="12" :md="6" class="mb-5">
-        <ArtLineChartCard
-          :value="2545"
-          :label="$t('admin.t191')"
-          :percentage="1.2"
-          :height="11"
-          :chartData="[120, 132, 101, 134, 90, 230, 210]"
-        />
-      </ElCol>
-      <ElCol :xs="24" :sm="12" :md="6" class="mb-5">
-        <ArtBarChartCard
-          :value="15480"
-          :label="$t('admin.t192')"
-          :percentage="-4.15"
-          :height="11"
-          :chartData="[120, 100, 150, 140, 90, 120, 130, 110]"
-        />
-      </ElCol>
-      <ElCol :xs="24" :sm="12" :md="6" class="mb-5">
-        <ArtLineChartCard
-          :value="2545"
-          :label="$t('admin.t193')"
-          :percentage="1.2"
-          :height="11"
-          :showAreaColor="true"
-          :chartData="[150, 180, 160, 200, 180, 220, 240]"
-        />
-      </ElCol>
-      <ElCol :xs="24" :sm="12" :md="6" class="mb-5">
-        <ArtDonutChartCard
-          :value="36358"
-          :title="$t('admin.t194')"
-          :percentage="-18"
-          percentageLabel="so2021năm"
-          :data="[70, 30]"
-          :height="11"
-          currentValue="12tháng"
-          previousValue="11tháng"
-        />
-      </ElCol>
-    </ElRow>
-
-    <h1 class="page-title">{{ $t('admin.t185') }}</h1>
-    <ElRow :gutter="20">
-      <ElCol :xs="24" :sm="12" :lg="8" class="mb-5">
-        <ArtDataListCard
-          :list="dataList"
-          :title="$t('admin.t195')"
-          subtitle="nayngàyChờ xử lýnhiệmvụ"
-        />
-      </ElCol>
-      <ElCol :xs="24" :sm="12" :lg="8" class="mb-5">
-        <ArtDataListCard
-          :maxCount="4"
-          :list="dataList"
-          :title="$t('admin.t196')"
-          subtitle="cậnkỳsốngđộngDanh sách"
-          :showMoreButton="true"
-          @more="handleMore"
-        />
-      </ElCol>
-      <ElCol :xs="24" :sm="12" :lg="8" class="mb-5">
-        <ArtTimelineListCard
-          :list="timelineData"
-          :title="$t('admin.t197')"
-          subtitle="2024năm12tháng20ngày"
-        />
-      </ElCol>
-    </ElRow>
-
-    <h1 class="page-title">{{ $t('admin.t186') }}</h1>
-    <ElRow :gutter="20">
-      <ElCol :xs="24" :sm="12" :md="6" v-for="card in imageCards" :key="card.id" class="mb-5">
-        <ArtImageCard
-          :imageUrl="card.imageUrl"
-          :title="card.title"
-          :category="card.category"
-          :readTime="card.readTime"
-          :views="card.views"
-          :comments="card.comments"
-          :date="card.date"
-          @click="handleImageCardClick(card)"
-        />
-      </ElCol>
-    </ElRow>
-  </div>
-</template>
-
 <script setup lang="ts">
 import cover1 from '@imgs/cover/img1.webp';
 import cover2 from '@imgs/cover/img2.webp';
@@ -431,10 +224,215 @@ interface ImageCard {
   date: string;
 }
 
-const handleImageCardClick = (card: ImageCard) => {
-  console.log('NhấnThẻ:', card);
-};
+const handleImageCardClick = (card: ImageCard) => {};
 </script>
+
+<template>
+  <div class="resp-page py-5">
+    <h1 class="page-title">{{ $t('admin.t178') }}</h1>
+    <ElRow :gutter="20">
+      <ElCol :xs="24" :sm="12" :md="6" v-for="card in statsCards" :key="card.id" class="mb-5">
+        <ArtStatsCard
+          :icon="card.icon"
+          :iconStyle="card.iconStyle"
+          :title="card.title"
+          :description="card.description"
+          :showArrow="card.showArrow"
+        />
+      </ElCol>
+    </ElRow>
+
+    <h1 class="page-title">{{ $t('admin.t179') }}</h1>
+    <ElRow :gutter="20">
+      <ElCol :xs="24" :sm="12" :md="6" v-for="card in statsCards" :key="card.id" class="mb-5">
+        <ArtStatsCard
+          :icon="card.icon"
+          :iconStyle="card.iconStyle"
+          :count="card.count"
+          :description="card.description"
+          :decimals="0"
+          :showArrow="card.showArrow"
+          separator=","
+        />
+      </ElCol>
+    </ElRow>
+
+    <h1 class="page-title">{{ $t('admin.t180') }}</h1>
+    <ElRow :gutter="20">
+      <ElCol :xs="24" :sm="12" :md="6" v-for="card in statsCards" :key="card.id" class="mb-5">
+        <ArtStatsCard
+          :icon="card.icon"
+          :iconStyle="card.customIconStyle"
+          :boxStyle="card.boxStyle"
+          :title="card.title"
+          :description="card.description"
+          :textColor="card.textColor"
+          :showArrow="card.showArrow"
+        />
+      </ElCol>
+    </ElRow>
+
+    <h1 class="page-title">{{ $t('admin.t181') }}</h1>
+    <ElRow :gutter="20">
+      <ElCol :xs="24" :sm="12" :md="6" v-for="card in progressCards" :key="card.id" class="mb-5">
+        <ArtProgressCard :percentage="card.percentage" :title="card.title" :color="card.color" />
+      </ElCol>
+    </ElRow>
+
+    <h1 class="page-title">{{ $t('admin.t182') }}</h1>
+    <ElRow :gutter="20">
+      <ElCol :xs="24" :sm="12" :md="6" v-for="card in progressCards" :key="card.id" class="mb-5">
+        <ArtProgressCard
+          :percentage="card.percentage"
+          :title="card.title"
+          :color="card.color"
+          :icon="card.icon"
+          :iconStyle="card.iconStyle"
+        />
+      </ElCol>
+    </ElRow>
+
+    <h1 class="page-title">{{ $t('admin.t183') }}</h1>
+    <ElRow :gutter="20">
+      <ElCol :xs="24" :sm="12" :md="6" class="mb-5">
+        <ArtLineChartCard
+          :isMiniChart="true"
+          :value="2545"
+          :label="$t('admin.t187')"
+          date="quađi7ngày"
+          :percentage="1.2"
+          :height="9.5"
+          :chartData="[120, 132, 101, 134, 90, 230, 210]"
+        />
+      </ElCol>
+      <ElCol :xs="24" :sm="12" :md="6" class="mb-5">
+        <ArtBarChartCard
+          :isMiniChart="true"
+          :value="15480"
+          :label="$t('admin.t188')"
+          date="quađi 14 ngày"
+          :percentage="-4.15"
+          :height="9.5"
+          :barWidth="'45%'"
+          :chartData="[120, 100, 150, 140, 90, 120, 130]"
+        />
+      </ElCol>
+      <ElCol :xs="24" :sm="12" :md="6" class="mb-5">
+        <ArtLineChartCard
+          :isMiniChart="true"
+          :value="2545"
+          :label="$t('admin.t189')"
+          date="quađi 30 ngày"
+          :percentage="1.2"
+          :height="9.5"
+          :showAreaColor="true"
+          :chartData="[150, 180, 160, 200, 180, 220, 240]"
+        />
+      </ElCol>
+      <ElCol :xs="24" :sm="12" :md="6" class="mb-5">
+        <ArtDonutChartCard
+          :value="36358"
+          :title="$t('admin.t190')"
+          :percentage="18"
+          percentageLabel="sođinăm"
+          :data="[50, 40]"
+          :height="9.5"
+          currentValue="2022"
+          previousValue="2021"
+          :radius="['50%', '70%']"
+        />
+      </ElCol>
+    </ElRow>
+
+    <h1 class="page-title">{{ $t('admin.t184') }}</h1>
+    <ElRow :gutter="20">
+      <ElCol :xs="24" :sm="12" :md="6" class="mb-5">
+        <ArtLineChartCard
+          :value="2545"
+          :label="$t('admin.t191')"
+          :percentage="1.2"
+          :height="11"
+          :chartData="[120, 132, 101, 134, 90, 230, 210]"
+        />
+      </ElCol>
+      <ElCol :xs="24" :sm="12" :md="6" class="mb-5">
+        <ArtBarChartCard
+          :value="15480"
+          :label="$t('admin.t192')"
+          :percentage="-4.15"
+          :height="11"
+          :chartData="[120, 100, 150, 140, 90, 120, 130, 110]"
+        />
+      </ElCol>
+      <ElCol :xs="24" :sm="12" :md="6" class="mb-5">
+        <ArtLineChartCard
+          :value="2545"
+          :label="$t('admin.t193')"
+          :percentage="1.2"
+          :height="11"
+          :showAreaColor="true"
+          :chartData="[150, 180, 160, 200, 180, 220, 240]"
+        />
+      </ElCol>
+      <ElCol :xs="24" :sm="12" :md="6" class="mb-5">
+        <ArtDonutChartCard
+          :value="36358"
+          :title="$t('admin.t194')"
+          :percentage="-18"
+          percentageLabel="so2021năm"
+          :data="[70, 30]"
+          :height="11"
+          currentValue="12tháng"
+          previousValue="11tháng"
+        />
+      </ElCol>
+    </ElRow>
+
+    <h1 class="page-title">{{ $t('admin.t185') }}</h1>
+    <ElRow :gutter="20">
+      <ElCol :xs="24" :sm="12" :lg="8" class="mb-5">
+        <ArtDataListCard
+          :list="dataList"
+          :title="$t('admin.t195')"
+          subtitle="nayngàyChờ xử lýnhiệmvụ"
+        />
+      </ElCol>
+      <ElCol :xs="24" :sm="12" :lg="8" class="mb-5">
+        <ArtDataListCard
+          :maxCount="4"
+          :list="dataList"
+          :title="$t('admin.t196')"
+          subtitle="cậnkỳsốngđộngDanh sách"
+          :showMoreButton="true"
+          @more="handleMore"
+        />
+      </ElCol>
+      <ElCol :xs="24" :sm="12" :lg="8" class="mb-5">
+        <ArtTimelineListCard
+          :list="timelineData"
+          :title="$t('admin.t197')"
+          subtitle="2024năm12tháng20ngày"
+        />
+      </ElCol>
+    </ElRow>
+
+    <h1 class="page-title">{{ $t('admin.t186') }}</h1>
+    <ElRow :gutter="20">
+      <ElCol :xs="24" :sm="12" :md="6" v-for="card in imageCards" :key="card.id" class="mb-5">
+        <ArtImageCard
+          :imageUrl="card.imageUrl"
+          :title="card.title"
+          :category="card.category"
+          :readTime="card.readTime"
+          :views="card.views"
+          :comments="card.comments"
+          :date="card.date"
+          @click="handleImageCardClick(card)"
+        />
+      </ElCol>
+    </ElRow>
+  </div>
+</template>
 
 <style scoped>
 @reference '@styles/core/tailwind.css';

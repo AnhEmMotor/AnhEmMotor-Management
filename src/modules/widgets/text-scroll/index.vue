@@ -1,3 +1,11 @@
+<script setup lang="ts">
+defineOptions({ name: 'WidgetsTextScroll' });
+
+const handleClose = () => {
+  ElMessage.info('Đãđóngđóng');
+};
+</script>
+
 <template>
   <div class="resp-page page-content space-y-5">
     <ArtTextScroll :text="$t('admin.t269')" />
@@ -20,12 +28,3 @@
     <ArtTextScroll type="info" direction="down" :speed="30" :text="$t('admin.t278')" />
   </div>
 </template>
-
-<script setup lang="ts">
-defineOptions({ name: 'WidgetsTextScroll' });
-
-const handleClose = () => {
-  console.log('vănquyểnCuộnComponentĐãđóngđóng');
-  ElMessage.info('Đãđóngđóng');
-};
-</script>

@@ -1,3 +1,113 @@
+<script setup lang="ts">
+import { API_BASE_URL } from '@/config/endpoints';
+
+import { ref, computed, onMounted } from 'vue';
+import { commentApi } from '@/api/operations/comment.api';
+import CommentWidget from '@/components/business/comment-widget/index.vue';
+
+defineOptions({ name: 'MarketingComment' });
+
+const loadingComments = ref(false);
+const comments = ref<CommentItem[]>([]);
+
+const getArticleInfo = (type: string, slug: string, title: string, image: string) => {
+  const fallbackTitles: Record<string, string> = {
+    promotion: 'Khuyến mãi',
+    technology: 'Công nghệ',
+  };
+  let finalImage = image || '';
+  if (finalImage === 'null') finalImage = '';
+
+  if (finalImage && !finalImage.startsWith('http') && !finalImage.startsWith('//')) {
+    const baseUrl = API_BASE_URL;
+    const cleanUrl = finalImage.startsWith('/') ? finalImage.substring(1) : finalImage;
+    finalImage = `${baseUrl}/${cleanUrl}`;
+  }
+  return {
+    title: title || (type ? `${fallbackTitles[type] || type}: ${slug}` : 'Bài viết khác'),
+    image: finalImage,
+  };
+};
+
+const loadComments = async () => {
+  loadingComments.value = true;
+  try {
+    const res = await commentApi.getAll();
+    const dataList = (res as any).data || res || [];
+    comments.value = dataList.map((c: any) => {
+      const info = getArticleInfo(c.articleType, c.articleSlug, c.newsTitle, c.newsImage);
+      return {
+        id: c.id,
+        date: c.createdAt,
+        content: c.content,
+        collection: info.title,
+        articleImage: info.image,
+        comment: 0,
+        userName: c.authorName,
+      };
+    });
+  } catch (error) {
+    console.error('Failed to load comments:', error);
+  } finally {
+    loadingComments.value = false;
+  }
+};
+
+interface CommentItem {
+  id: number;
+  date: string;
+  content: string;
+  collection: string;
+  articleImage?: string;
+  comment: number;
+  userName: string;
+  color?: string;
+}
+
+const COLOR_LIST = ['#D8F8FF', '#FDDFD9', '#FCE6F0', '#D3F8F0', '#FFEABC', '#F5E1FF', '#E1E6FE'];
+
+const showDrawer = ref(false);
+const clickItem = ref<CommentItem>({
+  id: 0,
+  date: '',
+  content: '',
+  collection: '',
+  comment: 0,
+  userName: '',
+  color: '',
+});
+
+const commentsWithColors = computed(() => {
+  return comments.value.map((item: CommentItem, index: number) => ({
+    ...item,
+    color: COLOR_LIST[index % COLOR_LIST.length],
+  }));
+});
+
+const articleComments = computed(() => {
+  return commentsWithColors.value.filter((c) => c.collection === clickItem.value.collection);
+});
+
+const formattedArticleComments = computed(() => {
+  return articleComments.value.map((c) => ({
+    id: c.id,
+    author: c.userName,
+    content: c.content,
+    timestamp: c.date,
+    replies: [],
+  }));
+});
+
+const openDrawer = (item: CommentItem) => {
+  clickItem.value = item;
+  showDrawer.value = true;
+};
+
+onMounted(() => {
+  loadComments();
+});
+</script>
+
 <template>
   <div>
     <div
@@ -122,116 +232,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { API_BASE_URL } from '@/config/endpoints';
-
-import { ref, computed, onMounted } from 'vue';
-import { commentApi } from '@/api/operations/comment.api';
-import CommentWidget from '@/components/business/comment-widget/index.vue';
-
-defineOptions({ name: 'MarketingComment' });
-
-const loadingComments = ref(false);
-const comments = ref<CommentItem[]>([]);
-
-const getArticleInfo = (type: string, slug: string, title: string, image: string) => {
-  const fallbackTitles: Record<string, string> = {
-    promotion: 'Khuyến mãi',
-    technology: 'Công nghệ',
-  };
-  let finalImage = image || '';
-  if (finalImage === 'null') finalImage = '';
-
-  if (finalImage && !finalImage.startsWith('http') && !finalImage.startsWith('//')) {
-    const baseUrl = API_BASE_URL;
-    const cleanUrl = finalImage.startsWith('/') ? finalImage.substring(1) : finalImage;
-    finalImage = `${baseUrl}/${cleanUrl}`;
-  }
-  return {
-    title: title || (type ? `${fallbackTitles[type] || type}: ${slug}` : 'Bài viết khác'),
-    image: finalImage,
-  };
-};
-
-const loadComments = async () => {
-  loadingComments.value = true;
-  try {
-    const res = await commentApi.getAll();
-    const dataList = (res as any).data || res || [];
-    comments.value = dataList.map((c: any) => {
-      const info = getArticleInfo(c.articleType, c.articleSlug, c.newsTitle, c.newsImage);
-      return {
-        id: c.id,
-        date: c.createdAt,
-        content: c.content,
-        collection: info.title,
-        articleImage: info.image,
-        comment: 0,
-        userName: c.authorName,
-      };
-    });
-  } catch (error) {
-    console.error('Failed to load comments:', error);
-  } finally {
-    loadingComments.value = false;
-  }
-};
-
-interface CommentItem {
-  id: number;
-  date: string;
-  content: string;
-  collection: string;
-  articleImage?: string;
-  comment: number;
-  userName: string;
-  color?: string;
-}
-
-const COLOR_LIST = ['#D8F8FF', '#FDDFD9', '#FCE6F0', '#D3F8F0', '#FFEABC', '#F5E1FF', '#E1E6FE'];
-
-const showDrawer = ref(false);
-const clickItem = ref<CommentItem>({
-  id: 0,
-  date: '',
-  content: '',
-  collection: '',
-  comment: 0,
-  userName: '',
-  color: '',
-});
-
-const commentsWithColors = computed(() => {
-  return comments.value.map((item: CommentItem, index: number) => ({
-    ...item,
-    color: COLOR_LIST[index % COLOR_LIST.length],
-  }));
-});
-
-const articleComments = computed(() => {
-  return commentsWithColors.value.filter((c) => c.collection === clickItem.value.collection);
-});
-
-const formattedArticleComments = computed(() => {
-  return articleComments.value.map((c) => ({
-    id: c.id,
-    author: c.userName,
-    content: c.content,
-    timestamp: c.date,
-    replies: [],
-  }));
-});
-
-const openDrawer = (item: CommentItem) => {
-  clickItem.value = item;
-  showDrawer.value = true;
-};
-
-onMounted(() => {
-  loadComments();
-});
-</script>
 
 <style scoped lang="scss">
 .comment-page {

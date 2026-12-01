@@ -1,3 +1,268 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import dayjs from 'dayjs';
+import { ElMessage } from 'element-plus';
+import { VehicleApi, type Vehicle } from '@/api/vehicle';
+import { ProductApi } from '@/api/product';
+import { fetchGetLeadList } from '@/api/customer/lead.api';
+import { formatImageUrl } from '@/common/utils/image';
+
+defineOptions({ name: 'CustomerAsset' });
+
+const router = useRouter();
+const loadingLeads = ref(false);
+const loadingAssets = ref(false);
+const leads = ref<any[]>([]);
+const customerAssets = ref<any[]>([]);
+const selectedLeadId = ref<number | null>(null);
+
+const filters = reactive<{ keyword: string }>({ keyword: '' });
+
+const addDialogVisible = ref(false);
+const editDialogVisible = ref(false);
+const editSubmitLoading = ref(false);
+const submitLoading = ref(false);
+const leadList = ref<any[]>([]);
+const productList = ref<any[]>([]);
+const editForm = ref({
+  id: 0,
+  licensePlate: '',
+});
+
+const form = ref({
+  productId: null as number | null,
+  licensePlate: '',
+  leadId: null as number | null,
+  vinNumber: '',
+  engineNumber: '',
+  purchaseDate: '',
+});
+
+const getInitials = (name: string) => {
+  if (!name) return '?';
+  const words = name.trim().split(' ');
+  if (words.length === 1) return words[0].charAt(0).toUpperCase();
+  return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
+};
+
+const getImageUrl = (url?: string) =>
+  formatImageUrl(url) ||
+  'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&q=80&w=200';
+
+const loadLeads = async () => {
+  loadingLeads.value = true;
+  try {
+    const apiParams: any = { current: 1, size: 50 };
+    if (filters.keyword.trim()) {
+      apiParams.Filters = `search=${filters.keyword.trim()}`;
+    }
+    const res = await fetchGetLeadList(apiParams);
+    leads.value = Array.isArray(res) ? res : (res as any).items || (res as any).records || [];
+
+    if (leads.value.length > 0 && selectedLeadId.value === null) {
+      selectedLeadId.value = leads.value[0].id;
+    } else if (leads.value.length === 0) {
+      selectedLeadId.value = null;
+    }
+  } catch (error: any) {
+    ElMessage.error(error?.message || 'Không thể tải danh sách khách hàng');
+  } finally {
+    loadingLeads.value = false;
+  }
+};
+
+const loadCustomerAssets = async (leadId: number) => {
+  loadingAssets.value = true;
+  customerAssets.value = [];
+  try {
+    const res = await VehicleApi.getList({
+      current: 1,
+      size: 50,
+      Filters: `LeadId==${leadId}`,
+    });
+    customerAssets.value = res.items || [];
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Lỗi khi tải danh sách phương tiện của khách hàng');
+  } finally {
+    loadingAssets.value = false;
+  }
+};
+
+watch(selectedLeadId, (newId) => {
+  if (newId) {
+    loadCustomerAssets(newId);
+  } else {
+    customerAssets.value = [];
+  }
+});
+
+const openAddDialog = async () => {
+  form.value = {
+    productId: null,
+    licensePlate: '',
+    leadId: selectedLeadId.value,
+    vinNumber: '',
+    engineNumber: '',
+    purchaseDate: new Date().toISOString(),
+  };
+  addDialogVisible.value = true;
+
+  try {
+    const [leadsRes, prodsRes] = await Promise.all([
+      fetchGetLeadList({ Page: 1, PageSize: 1000 }),
+      ProductApi.getList({ current: 1, size: 100 }),
+    ]);
+    leadList.value = Array.isArray(leadsRes)
+      ? leadsRes
+      : (leadsRes as any).items || (leadsRes as any).records || [];
+    productList.value = prodsRes.items || [];
+  } catch {
+    ElMessage.error('Không thể tải danh sách danh mục và khách hàng');
+  }
+};
+
+const handleAddSubmit = async () => {
+  if (
+    !form.value.productId ||
+    !form.value.licensePlate ||
+    !form.value.leadId ||
+    !form.value.vinNumber ||
+    !form.value.engineNumber
+  ) {
+    ElMessage.warning('Vui lòng nhập đầy đủ các trường thông tin bắt buộc');
+    return;
+  }
+
+  submitLoading.value = true;
+  try {
+    await VehicleApi.create({
+      lead_id: form.value.leadId,
+      product_id: form.value.productId,
+      vin_number: form.value.vinNumber,
+      engine_number: form.value.engineNumber,
+      license_plate: form.value.licensePlate,
+      purchase_date: form.value.purchaseDate,
+    });
+
+    ElMessage.success('Đã thêm phương tiện mới thành công!');
+    addDialogVisible.value = false;
+
+    if (selectedLeadId.value === form.value.leadId) {
+      loadCustomerAssets(selectedLeadId.value);
+    } else {
+      selectedLeadId.value = form.value.leadId;
+    }
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Lỗi khi lưu phương tiện mới');
+  } finally {
+    submitLoading.value = false;
+  }
+};
+
+const selectedLead = computed(() => leads.value.find((l) => l.id === selectedLeadId.value));
+
+const handleSearch = () => {
+  loadLeads();
+};
+
+const formatDate = (value?: string) => {
+  if (!value) return '-';
+  return dayjs(value).format('DD/MM/YYYY');
+};
+
+const vaultFolders = computed(() => [
+  {
+    title: 'Đăng ký xe & Cavet',
+    icon: 'ri:file-text-line',
+    count: 2,
+    preview:
+      'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=200',
+  },
+  {
+    title: 'Đăng kiểm & Bảo hiểm',
+    icon: 'ri:shield-check-line',
+    count: 1,
+    preview:
+      'https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&q=80&w=200',
+  },
+  {
+    title: 'Hóa đơn & Hợp đồng',
+    icon: 'ri:bill-line',
+    count: 1,
+    preview:
+      'https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&q=80&w=200',
+  },
+]);
+
+const getAssetSpecs = (v: any) => {
+  return [
+    {
+      label: 'Thể loại',
+      value: v?.categoryName || 'Xe máy',
+      icon: 'ri:motorbike-line',
+    },
+    {
+      label: 'Phiên bản',
+      value: v?.variantName || '-',
+      icon: 'ri:settings-5-line',
+    },
+    { label: 'Màu sắc', value: v?.colorName || '-', icon: 'ri:palette-line' },
+    { label: 'Số khung', value: v?.vinNumber || '-', icon: 'ri:barcode-line' },
+    {
+      label: 'Số máy',
+      value: v?.engineNumber || '-',
+      icon: 'ri:settings-3-line',
+    },
+    {
+      label: 'Ngày mua',
+      value: formatDate(v?.purchaseDate),
+      icon: 'ri:calendar-line',
+    },
+    {
+      label: 'Biển số',
+      value: v?.licensePlate || 'Chưa cấp biển',
+      icon: 'ri:git-commit-line',
+    },
+  ];
+};
+
+const openEditDialog = (asset: any) => {
+  editForm.value = {
+    id: asset.id,
+    licensePlate: asset.licensePlate || '',
+  };
+  editDialogVisible.value = true;
+};
+
+const handleEditSubmit = async () => {
+  if (!editForm.value.licensePlate.trim()) {
+    ElMessage.warning('Vui lòng nhập biển số xe');
+    return;
+  }
+
+  editSubmitLoading.value = true;
+  try {
+    await VehicleApi.updateLicensePlate(editForm.value.id, editForm.value.licensePlate.trim());
+    ElMessage.success('Cập nhật biển số xe thành công!');
+    editDialogVisible.value = false;
+    if (selectedLeadId.value) {
+      loadCustomerAssets(selectedLeadId.value);
+    }
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Lỗi khi cập nhật biển số xe');
+  } finally {
+    editSubmitLoading.value = false;
+  }
+};
+
+const handleReportClick = () => {
+  ElMessage.info('Tính năng Báo cáo/Xuất PDF đang được phát triển.');
+};
+
+onMounted(loadLeads);
+</script>
+
 <template>
   <div
     class="resp-page customer-asset-page flex flex-col h-screen bg-[#F8F9FA] dark:bg-[#020617] overflow-hidden"
@@ -354,271 +619,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
-import dayjs from 'dayjs';
-import { ElMessage } from 'element-plus';
-import { VehicleApi, type Vehicle } from '@/api/vehicle';
-import { ProductApi } from '@/api/product';
-import { fetchGetLeadList } from '@/api/customer/lead.api';
-import { formatImageUrl } from '@/common/utils/image';
-
-defineOptions({ name: 'CustomerAsset' });
-
-const router = useRouter();
-const loadingLeads = ref(false);
-const loadingAssets = ref(false);
-const leads = ref<any[]>([]);
-const customerAssets = ref<any[]>([]);
-const selectedLeadId = ref<number | null>(null);
-
-const filters = reactive<{ keyword: string }>({ keyword: '' });
-
-const addDialogVisible = ref(false);
-const editDialogVisible = ref(false);
-const editSubmitLoading = ref(false);
-const submitLoading = ref(false);
-const leadList = ref<any[]>([]);
-const productList = ref<any[]>([]);
-const editForm = ref({
-  id: 0,
-  licensePlate: '',
-});
-
-const form = ref({
-  productId: null as number | null,
-  licensePlate: '',
-  leadId: null as number | null,
-  vinNumber: '',
-  engineNumber: '',
-  purchaseDate: '',
-});
-
-const getInitials = (name: string) => {
-  if (!name) return '?';
-  const words = name.trim().split(' ');
-  if (words.length === 1) return words[0].charAt(0).toUpperCase();
-  return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
-};
-
-const getImageUrl = (url?: string) =>
-  formatImageUrl(url) ||
-  'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&q=80&w=200';
-
-const loadLeads = async () => {
-  loadingLeads.value = true;
-  try {
-    const apiParams: any = { current: 1, size: 50 };
-    if (filters.keyword.trim()) {
-      apiParams.Filters = `search=${filters.keyword.trim()}`;
-    }
-    const res = await fetchGetLeadList(apiParams);
-    leads.value = Array.isArray(res) ? res : (res as any).items || (res as any).records || [];
-
-    if (leads.value.length > 0 && selectedLeadId.value === null) {
-      selectedLeadId.value = leads.value[0].id;
-    } else if (leads.value.length === 0) {
-      selectedLeadId.value = null;
-    }
-  } catch (error: any) {
-    ElMessage.error(error?.message || 'Không thể tải danh sách khách hàng');
-  } finally {
-    loadingLeads.value = false;
-  }
-};
-
-const loadCustomerAssets = async (leadId: number) => {
-  loadingAssets.value = true;
-  customerAssets.value = [];
-  try {
-    const res = await VehicleApi.getList({
-      current: 1,
-      size: 50,
-      Filters: `LeadId==${leadId}`,
-    });
-    customerAssets.value = res.items || [];
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Lỗi khi tải danh sách phương tiện của khách hàng');
-  } finally {
-    loadingAssets.value = false;
-  }
-};
-
-watch(selectedLeadId, (newId) => {
-  if (newId) {
-    loadCustomerAssets(newId);
-  } else {
-    customerAssets.value = [];
-  }
-});
-
-const openAddDialog = async () => {
-  form.value = {
-    productId: null,
-    licensePlate: '',
-    leadId: selectedLeadId.value,
-    vinNumber: '',
-    engineNumber: '',
-    purchaseDate: new Date().toISOString(),
-  };
-  addDialogVisible.value = true;
-
-  try {
-    const [leadsRes, prodsRes] = await Promise.all([
-      fetchGetLeadList({ Page: 1, PageSize: 1000 }),
-      ProductApi.getList({ current: 1, size: 100 }),
-    ]);
-    leadList.value = Array.isArray(leadsRes)
-      ? leadsRes
-      : (leadsRes as any).items || (leadsRes as any).records || [];
-    productList.value = prodsRes.items || [];
-  } catch {
-    ElMessage.error('Không thể tải danh sách danh mục và khách hàng');
-  }
-};
-
-const handleAddSubmit = async () => {
-  if (
-    !form.value.productId ||
-    !form.value.licensePlate ||
-    !form.value.leadId ||
-    !form.value.vinNumber ||
-    !form.value.engineNumber
-  ) {
-    ElMessage.warning('Vui lòng nhập đầy đủ các trường thông tin bắt buộc');
-    return;
-  }
-
-  submitLoading.value = true;
-  try {
-    await VehicleApi.create({
-      lead_id: form.value.leadId,
-      product_id: form.value.productId,
-      vin_number: form.value.vinNumber,
-      engine_number: form.value.engineNumber,
-      license_plate: form.value.licensePlate,
-      purchase_date: form.value.purchaseDate,
-    });
-
-    ElMessage.success('Đã thêm phương tiện mới thành công!');
-    addDialogVisible.value = false;
-
-    if (selectedLeadId.value === form.value.leadId) {
-      loadCustomerAssets(selectedLeadId.value);
-    } else {
-      selectedLeadId.value = form.value.leadId;
-    }
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Lỗi khi lưu phương tiện mới');
-  } finally {
-    submitLoading.value = false;
-  }
-};
-
-const selectedLead = computed(() => leads.value.find((l) => l.id === selectedLeadId.value));
-
-const handleSearch = () => {
-  loadLeads();
-};
-
-const formatDate = (value?: string) => {
-  if (!value) return '-';
-  return dayjs(value).format('DD/MM/YYYY');
-};
-
-const vaultFolders = computed(() => [
-  {
-    title: 'Đăng ký xe & Cavet',
-    icon: 'ri:file-text-line',
-    count: 2,
-    preview:
-      'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=200',
-  },
-  {
-    title: 'Đăng kiểm & Bảo hiểm',
-    icon: 'ri:shield-check-line',
-    count: 1,
-    preview:
-      'https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&q=80&w=200',
-  },
-  {
-    title: 'Hóa đơn & Hợp đồng',
-    icon: 'ri:bill-line',
-    count: 1,
-    preview:
-      'https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&q=80&w=200',
-  },
-]);
-
-const getAssetSpecs = (v: any) => {
-  return [
-    {
-      label: 'Thể loại',
-      value: v?.categoryName || 'Xe máy',
-      icon: 'ri:motorbike-line',
-    },
-    {
-      label: 'Phiên bản',
-      value: v?.variantName || '-',
-      icon: 'ri:settings-5-line',
-    },
-    { label: 'Màu sắc', value: v?.colorName || '-', icon: 'ri:palette-line' },
-    { label: 'Số khung', value: v?.vinNumber || '-', icon: 'ri:barcode-line' },
-    {
-      label: 'Số máy',
-      value: v?.engineNumber || '-',
-      icon: 'ri:settings-3-line',
-    },
-    {
-      label: 'Ngày mua',
-      value: formatDate(v?.purchaseDate),
-      icon: 'ri:calendar-line',
-    },
-    {
-      label: 'Biển số',
-      value: v?.licensePlate || 'Chưa cấp biển',
-      icon: 'ri:git-commit-line',
-    },
-  ];
-};
-
-const openEditDialog = (asset: any) => {
-  editForm.value = {
-    id: asset.id,
-    licensePlate: asset.licensePlate || '',
-  };
-  editDialogVisible.value = true;
-};
-
-const handleEditSubmit = async () => {
-  if (!editForm.value.licensePlate.trim()) {
-    ElMessage.warning('Vui lòng nhập biển số xe');
-    return;
-  }
-
-  editSubmitLoading.value = true;
-  try {
-    await VehicleApi.updateLicensePlate(editForm.value.id, editForm.value.licensePlate.trim());
-    ElMessage.success('Cập nhật biển số xe thành công!');
-    editDialogVisible.value = false;
-    if (selectedLeadId.value) {
-      loadCustomerAssets(selectedLeadId.value);
-    }
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Lỗi khi cập nhật biển số xe');
-  } finally {
-    editSubmitLoading.value = false;
-  }
-};
-
-const handleReportClick = () => {
-  ElMessage.info('Tính năng Báo cáo/Xuất PDF đang được phát triển.');
-};
-
-onMounted(loadLeads);
-</script>
 
 <style scoped lang="scss">
 .customer-asset-page {

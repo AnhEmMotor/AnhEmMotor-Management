@@ -1,4 +1,4 @@
-import { AppRouteRecord } from '@/types/router';
+import type { AppRouteRecord } from '@/types/router';
 import { dashboardRoutes } from '@/router/modules/dashboard';
 import { salesRoutes } from '@/router/modules/sales';
 import { contractRoutes } from '@/router/modules/contract';

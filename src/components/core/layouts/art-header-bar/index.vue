@@ -1,3 +1,141 @@
+<script setup lang="ts">
+defineProps({
+  isPortal: {
+    type: Boolean,
+    default: false,
+  },
+});
+import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
+import { useFullscreen, useWindowSize } from '@vueuse/core';
+import type { LanguageEnum } from '@/common/enums/appEnum';
+import { MenuTypeEnum } from '@/common/enums/appEnum';
+import { useSettingStore } from '@/application/store/setting';
+import { useUserStore } from '@/application/store/user';
+import { useMenuStore } from '@/application/store/menu';
+import AppConfig from '@/config';
+import { langList as languageOptions } from '@/common/utils/langList';
+import { mittBus } from '@/common/utils/sys';
+import { themeAnimation } from '@/common/utils/ui/animation';
+import { useCommon } from '@/common/composables/useCommon';
+import { useHeaderBar } from '@/common/composables/useHeaderBar';
+import ArtUserMenu from './widget/ArtUserMenu.vue';
+
+defineOptions({ name: 'ArtHeaderBar' });
+
+const isWindows = navigator.userAgent.includes('Windows');
+
+const router = useRouter();
+const { locale } = useI18n();
+const { width } = useWindowSize();
+
+const settingStore = useSettingStore();
+const userStore = useUserStore();
+const menuStore = useMenuStore();
+
+const {
+  shouldShowMenuButton,
+  shouldShowRefreshButton,
+  shouldShowFastEnter,
+  shouldShowBreadcrumb,
+  shouldShowGlobalSearch,
+  shouldShowFullscreen,
+  shouldShowNotification,
+  shouldShowChat,
+  shouldShowLanguage,
+  shouldShowSettings,
+  shouldShowThemeToggle,
+  fastEnterMinWidth: headerBarFastEnterMinWidth,
+} = useHeaderBar();
+
+const { menuOpen, showSettingGuide, menuType, isDark, tabStyle } = storeToRefs(settingStore);
+
+const { language } = storeToRefs(userStore);
+const { menuList } = storeToRefs(menuStore);
+
+const showNotice = ref(false);
+
+const isLeftMenu = computed(() => menuType.value === MenuTypeEnum.LEFT);
+const isDualMenu = computed(() => menuType.value === MenuTypeEnum.DUAL_MENU);
+const isTopMenu = computed(() => menuType.value === MenuTypeEnum.TOP);
+const isTopLeftMenu = computed(() => menuType.value === MenuTypeEnum.TOP_LEFT);
+
+const { isFullscreen, toggle: toggleFullscreen } = useFullscreen();
+
+onMounted(() => {
+  initLanguage();
+  document.addEventListener('click', bodyCloseNotice);
+});
+
+onUnmounted(() => {
+  document.removeEventListener('click', bodyCloseNotice);
+});
+
+const toggleFullScreen = (): void => {
+  toggleFullscreen();
+};
+
+const visibleMenu = (): void => {
+  settingStore.setMenuOpen(!menuOpen.value);
+};
+
+const { refresh } = useCommon();
+
+const toHome = (): void => {
+  router.push('/workspace');
+};
+
+const reload = (time: number = 0): void => {
+  setTimeout(() => {
+    refresh();
+  }, time);
+};
+
+const initLanguage = (): void => {
+  locale.value = language.value;
+};
+
+const changeLanguage = (lang: LanguageEnum): void => {
+  if (locale.value === lang) return;
+  locale.value = lang;
+  userStore.setLanguage(lang);
+  reload(50);
+};
+
+const openSetting = (): void => {
+  mittBus.emit('openSetting');
+
+  if (showSettingGuide.value) {
+    settingStore.hideSettingGuide();
+  }
+};
+
+const openSearchDialog = (): void => {
+  mittBus.emit('openSearchDialog');
+};
+
+const bodyCloseNotice = (e: any): void => {
+  if (!showNotice.value) return;
+
+  const target = e.target as HTMLElement;
+
+  const isNoticeButton = target.closest('.notice-button');
+  const isNoticePanel = target.closest('.art-notification-panel');
+
+  if (!isNoticeButton && !isNoticePanel) {
+    showNotice.value = false;
+  }
+};
+
+const visibleNotice = (): void => {
+  showNotice.value = !showNotice.value;
+};
+
+const openChat = (): void => {
+  mittBus.emit('openChat');
+};
+</script>
+
 <template>
   <div
     class="w-full bg-[var(--default-bg-color)]"
@@ -141,143 +279,6 @@
     <ArtNotification v-model:value="showNotice" ref="notice" />
   </div>
 </template>
-
-<script setup lang="ts">
-defineProps({
-  isPortal: {
-    type: Boolean,
-    default: false,
-  },
-});
-import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
-import { useFullscreen, useWindowSize } from '@vueuse/core';
-import { LanguageEnum, MenuTypeEnum } from '@/common/enums/appEnum';
-import { useSettingStore } from '@/application/store/setting';
-import { useUserStore } from '@/application/store/user';
-import { useMenuStore } from '@/application/store/menu';
-import AppConfig from '@/config';
-import { langList as languageOptions } from '@/common/utils/langList';
-import { mittBus } from '@/common/utils/sys';
-import { themeAnimation } from '@/common/utils/ui/animation';
-import { useCommon } from '@/common/composables/useCommon';
-import { useHeaderBar } from '@/common/composables/useHeaderBar';
-import ArtUserMenu from './widget/ArtUserMenu.vue';
-
-defineOptions({ name: 'ArtHeaderBar' });
-
-const isWindows = navigator.userAgent.includes('Windows');
-
-const router = useRouter();
-const { locale } = useI18n();
-const { width } = useWindowSize();
-
-const settingStore = useSettingStore();
-const userStore = useUserStore();
-const menuStore = useMenuStore();
-
-const {
-  shouldShowMenuButton,
-  shouldShowRefreshButton,
-  shouldShowFastEnter,
-  shouldShowBreadcrumb,
-  shouldShowGlobalSearch,
-  shouldShowFullscreen,
-  shouldShowNotification,
-  shouldShowChat,
-  shouldShowLanguage,
-  shouldShowSettings,
-  shouldShowThemeToggle,
-  fastEnterMinWidth: headerBarFastEnterMinWidth,
-} = useHeaderBar();
-
-const { menuOpen, showSettingGuide, menuType, isDark, tabStyle } = storeToRefs(settingStore);
-
-const { language } = storeToRefs(userStore);
-const { menuList } = storeToRefs(menuStore);
-
-const showNotice = ref(false);
-
-const isLeftMenu = computed(() => menuType.value === MenuTypeEnum.LEFT);
-const isDualMenu = computed(() => menuType.value === MenuTypeEnum.DUAL_MENU);
-const isTopMenu = computed(() => menuType.value === MenuTypeEnum.TOP);
-const isTopLeftMenu = computed(() => menuType.value === MenuTypeEnum.TOP_LEFT);
-
-const { isFullscreen, toggle: toggleFullscreen } = useFullscreen();
-
-onMounted(() => {
-  initLanguage();
-  document.addEventListener('click', bodyCloseNotice);
-});
-
-onUnmounted(() => {
-  document.removeEventListener('click', bodyCloseNotice);
-});
-
-const toggleFullScreen = (): void => {
-  toggleFullscreen();
-};
-
-const visibleMenu = (): void => {
-  settingStore.setMenuOpen(!menuOpen.value);
-};
-
-const { refresh } = useCommon();
-
-const toHome = (): void => {
-  router.push('/workspace');
-};
-
-const reload = (time: number = 0): void => {
-  setTimeout(() => {
-    refresh();
-  }, time);
-};
-
-const initLanguage = (): void => {
-  locale.value = language.value;
-};
-
-const changeLanguage = (lang: LanguageEnum): void => {
-  if (locale.value === lang) return;
-  locale.value = lang;
-  userStore.setLanguage(lang);
-  reload(50);
-};
-
-const openSetting = (): void => {
-  mittBus.emit('openSetting');
-
-  if (showSettingGuide.value) {
-    settingStore.hideSettingGuide();
-  }
-};
-
-const openSearchDialog = (): void => {
-  mittBus.emit('openSearchDialog');
-};
-
-const bodyCloseNotice = (e: any): void => {
-  if (!showNotice.value) return;
-
-  const target = e.target as HTMLElement;
-
-  const isNoticeButton = target.closest('.notice-button');
-  const isNoticePanel = target.closest('.art-notification-panel');
-
-  if (!isNoticeButton && !isNoticePanel) {
-    showNotice.value = false;
-  }
-};
-
-const visibleNotice = (): void => {
-  showNotice.value = !showNotice.value;
-};
-
-const openChat = (): void => {
-  mittBus.emit('openChat');
-};
-</script>
 
 <style lang="scss" scoped>
 @keyframes rotate180 {

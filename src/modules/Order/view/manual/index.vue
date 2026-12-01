@@ -1,7 +1,3 @@
-<template>
-  <SectionContainer :section="section" @back="goOverview" />
-</template>
-
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -20,5 +16,8 @@ function goOverview() {
 }
 </script>
 
-<style scoped lang="scss">
-</style>
+<template>
+  <SectionContainer :section="section" @back="goOverview" />
+</template>
+
+<style scoped lang="scss"></style>

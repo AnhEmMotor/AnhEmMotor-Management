@@ -1,3 +1,103 @@
+<script setup lang="ts">
+import { useUserStore } from '@/application/store/user';
+import type { FormInstance, FormRules } from 'element-plus';
+
+defineOptions({ name: 'UserCenter' });
+
+const userStore = useUserStore();
+const userInfo = computed(() => userStore.getUserInfo);
+
+const isEdit = ref(false);
+const isEditPwd = ref(false);
+const showPwdDialog = ref(false);
+const date = ref('');
+const ruleFormRef = ref<FormInstance>();
+
+const form = reactive({
+  realName: userInfo.value.userName || '',
+  nikeName: userInfo.value.userName || '',
+  email: userInfo.value.email || '',
+  mobile: '',
+  address: '',
+  sex: '',
+  des: '',
+});
+
+const pwdForm = reactive({
+  password: '',
+  newPassword: '',
+  confirmPassword: '',
+});
+
+const rules = reactive<FormRules>({
+  realName: [
+    { required: true, message: 'Vui lòng nhập họ tên', trigger: 'blur' },
+    {
+      min: 2,
+      max: 50,
+      message: 'Độ dài từ 2 đến 50 ký tự',
+      trigger: 'blur',
+    },
+  ],
+  nikeName: [
+    { required: true, message: 'Vui lòng nhập biệt danh', trigger: 'blur' },
+    {
+      min: 2,
+      max: 50,
+      message: 'Độ dài từ 2 đến 50 ký tự',
+      trigger: 'blur',
+    },
+  ],
+  email: [{ required: true, message: 'Vui lòng nhập email', trigger: 'blur' }],
+  mobile: [
+    {
+      required: true,
+      message: 'Vui lòng nhập số điện thoại',
+      trigger: 'blur',
+    },
+  ],
+  address: [{ required: true, message: 'Vui lòng nhập địa chỉ', trigger: 'blur' }],
+  sex: [{ required: true, message: 'Vui lòng chọn giới tính', trigger: 'blur' }],
+});
+
+const options = [
+  { value: '1', label: 'Nam' },
+  { value: '2', label: 'Nữ' },
+];
+
+const lableList: Array<string> = [
+  'Nhiệt huyết',
+  'Thân thiện',
+  'Chuyên nghiệp',
+  'Đam mê xe',
+  'Du lịch',
+  'Năng động',
+];
+
+onMounted(() => {
+  getDate();
+});
+
+const getDate = () => {
+  const h = new Date().getHours();
+
+  if (h >= 6 && h < 9) date.value = 'Chào buổi sáng';
+  else if (h >= 9 && h < 11) date.value = 'Chào buổi trưa';
+  else if (h >= 11 && h < 13) date.value = 'Chào buổi trưa';
+  else if (h >= 13 && h < 18) date.value = 'Chào buổi chiều';
+  else if (h >= 18 && h < 24) date.value = 'Chào buổi tối';
+  else date.value = 'Khuya rồi, đi ngủ thôi';
+};
+
+const edit = () => {
+  isEdit.value = !isEdit.value;
+};
+
+const editPwd = () => {
+  showPwdDialog.value = false;
+};
+</script>
+
 <template>
   <div class="resp-page w-full h-full p-0 bg-transparent border-none shadow-none">
     <div class="relative flex-b mt-2.5 max-md:block max-md:mt-1">
@@ -114,103 +214,3 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { useUserStore } from '@/application/store/user';
-import type { FormInstance, FormRules } from 'element-plus';
-
-defineOptions({ name: 'UserCenter' });
-
-const userStore = useUserStore();
-const userInfo = computed(() => userStore.getUserInfo);
-
-const isEdit = ref(false);
-const isEditPwd = ref(false);
-const showPwdDialog = ref(false);
-const date = ref('');
-const ruleFormRef = ref<FormInstance>();
-
-const form = reactive({
-  realName: userInfo.value.userName || '',
-  nikeName: userInfo.value.userName || '',
-  email: userInfo.value.email || '',
-  mobile: '',
-  address: '',
-  sex: '',
-  des: '',
-});
-
-const pwdForm = reactive({
-  password: '',
-  newPassword: '',
-  confirmPassword: '',
-});
-
-const rules = reactive<FormRules>({
-  realName: [
-    { required: true, message: 'Vui lòng nhập họ tên', trigger: 'blur' },
-    {
-      min: 2,
-      max: 50,
-      message: 'Độ dài từ 2 đến 50 ký tự',
-      trigger: 'blur',
-    },
-  ],
-  nikeName: [
-    { required: true, message: 'Vui lòng nhập biệt danh', trigger: 'blur' },
-    {
-      min: 2,
-      max: 50,
-      message: 'Độ dài từ 2 đến 50 ký tự',
-      trigger: 'blur',
-    },
-  ],
-  email: [{ required: true, message: 'Vui lòng nhập email', trigger: 'blur' }],
-  mobile: [
-    {
-      required: true,
-      message: 'Vui lòng nhập số điện thoại',
-      trigger: 'blur',
-    },
-  ],
-  address: [{ required: true, message: 'Vui lòng nhập địa chỉ', trigger: 'blur' }],
-  sex: [{ required: true, message: 'Vui lòng chọn giới tính', trigger: 'blur' }],
-});
-
-const options = [
-  { value: '1', label: 'Nam' },
-  { value: '2', label: 'Nữ' },
-];
-
-const lableList: Array<string> = [
-  'Nhiệt huyết',
-  'Thân thiện',
-  'Chuyên nghiệp',
-  'Đam mê xe',
-  'Du lịch',
-  'Năng động',
-];
-
-onMounted(() => {
-  getDate();
-});
-
-const getDate = () => {
-  const h = new Date().getHours();
-
-  if (h >= 6 && h < 9) date.value = 'Chào buổi sáng';
-  else if (h >= 9 && h < 11) date.value = 'Chào buổi trưa';
-  else if (h >= 11 && h < 13) date.value = 'Chào buổi trưa';
-  else if (h >= 13 && h < 18) date.value = 'Chào buổi chiều';
-  else if (h >= 18 && h < 24) date.value = 'Chào buổi tối';
-  else date.value = 'Khuya rồi, đi ngủ thôi';
-};
-
-const edit = () => {
-  isEdit.value = !isEdit.value;
-};
-
-const editPwd = () => {
-  showPwdDialog.value = false;
-};
-</script>

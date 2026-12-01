@@ -1,4 +1,4 @@
-import { RouteLocationNormalized, RouteRecordRaw } from 'vue-router';
+import type { RouteLocationNormalized, RouteRecordRaw } from 'vue-router';
 import AppConfig from '@/config';
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';

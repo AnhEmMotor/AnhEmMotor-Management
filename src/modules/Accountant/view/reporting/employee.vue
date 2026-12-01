@@ -1,306 +1,3 @@
-<template>
-  <div class="resp-page reporting-page employee-report-page">
-    <ReportPageHeader
-      title="Báo cáo nhân sự & hoa hồng"
-      description="Theo dõi doanh số theo nhân viên, hoa hồng chi trả và trạng thái KPI trong kỳ."
-      icon="ri:team-line"
-    >
-      <template #actions>
-        <div class="reporting-actions employee-report__actions">
-          <ReportPeriodSwitcher
-            v-model="currentPeriod"
-            v-model:start-date="periodStart"
-            v-model:end-date="periodEnd"
-            @update:modelValue="onPeriodChange"
-          />
-          <ElButton type="primary" :icon="Refresh" :loading="loading" @click="loadPerformance">
-            Làm mới
-          </ElButton>
-          <ElButton type="primary" :disabled="loading" @click="exportEmployeeExcel">
-            <ArtSvgIcon icon="ri:file-excel-2-line" />
-            Xuất Excel
-          </ElButton>
-        </div>
-      </template>
-    </ReportPageHeader>
-
-    <div class="reporting-kpi-grid employee-report__kpis">
-      <ArtStatsCard
-        title="Doanh số nhân viên"
-        :count="formatCurrency(reportSummary.totalSales)"
-        :description="`${reportSummary.employeeCount} hồ sơ nhân sự trong kỳ`"
-        icon="ri:line-chart-line"
-        icon-style="bg-report-red"
-        :loading="loading"
-      />
-      <ArtStatsCard
-        title="Hoa hồng được duyệt"
-        :count="formatCurrency(reportSummary.totalCommission)"
-        :description="`Tỷ lệ hoa hồng: ${formatPercent(commissionRate)}`"
-        icon="ri:hand-coin-line"
-        icon-style="bg-report-red-light"
-        :loading="loading"
-      />
-      <ArtStatsCard
-        title="Trung bình doanh số"
-        :count="
-          formatCurrency(
-            reportSummary.employeeCount > 0
-              ? reportSummary.totalSales / reportSummary.employeeCount
-              : 0
-          )
-        "
-        :description="`Tính trên ${reportSummary.employeeCount} hồ sơ nhân sự`"
-        icon="ri:bar-chart-box-line"
-        icon-style="bg-report-red-dark"
-        :loading="loading"
-      />
-      <ArtStatsCard
-        title="Nhân sự có doanh số"
-        :count="sourceCoverage.sales.toString()"
-        :description="`Chiếm ${formatPercent(reportSummary.employeeCount > 0 ? (sourceCoverage.sales / reportSummary.employeeCount) * 100 : 0)} tổng số nhân sự`"
-        icon="ri:user-star-line"
-        icon-style="bg-report-red-light"
-        :loading="loading"
-      />
-    </div>
-
-    <div v-if="errorMessage" class="reporting-note employee-report__error">
-      <ElIcon><WarningFilled /></ElIcon>
-      <span>{{ errorMessage }}</span>
-    </div>
-
-    <ElCard class="reporting-card employee-report__source-card">
-      <template #header>
-        <div class="employee-report__card-header">
-          <span>Tình trạng nguồn dữ liệu</span>
-          <span>{{ selectedRangeLabel }}</span>
-        </div>
-      </template>
-      <div class="employee-report__source-grid">
-        <div>
-          <span>Đơn hàng hoàn tất</span>
-          <strong>{{ sourceCoverage.sales }}/{{ reportSummary.employeeCount }}</strong>
-        </div>
-        <div>
-          <span>Nhân sự có giao dịch</span>
-          <strong
-            >{{ performance.filter((p) => p.hasSalesData || p.hasCommissionData).length }}/{{
-              reportSummary.employeeCount
-            }}</strong
-          >
-        </div>
-        <div>
-          <span>Hoa hồng phát sinh</span>
-          <strong>{{ sourceCoverage.commission }}/{{ reportSummary.employeeCount }}</strong>
-        </div>
-      </div>
-      <p v-if="hasData && !hasMetricData" class="employee-report__source-note">
-        API đã tải hồ sơ nhân sự, nhưng chưa phát sinh doanh số hoặc hoa hồng trong kỳ. Hãy kiểm tra
-        dữ liệu đơn hàng, KPI và chính sách hoa hồng ở các module nguồn.
-      </p>
-      <p v-else-if="!hasData" class="employee-report__source-note">
-        API chưa trả hồ sơ nhân sự cho kỳ đang chọn.
-      </p>
-    </ElCard>
-
-    <div class="employee-report__charts">
-      <ElCard class="reporting-card employee-report__chart-card employee-report__chart-card--wide">
-        <template #header>
-          <div class="employee-report__card-header">
-            <span>Doanh số và hoa hồng theo nhân viên</span>
-            <span>{{ selectedRangeLabel }}</span>
-          </div>
-        </template>
-        <div
-          v-if="hasMetricData"
-          ref="salesCommissionChartRef"
-          class="reporting-chart employee-report__chart"
-        ></div>
-        <ElEmpty
-          v-else
-          description="Chưa phát sinh doanh số hoặc hoa hồng trong kỳ"
-          :image-size="90"
-          class="employee-report__empty"
-        />
-      </ElCard>
-
-      <ElCard class="reporting-card employee-report__chart-card">
-        <template #header>
-          <div class="employee-report__card-header">
-            <span>Cơ cấu nhân sự theo vai trò</span>
-            <span>{{ reportSummary.employeeCount }} nhân viên</span>
-          </div>
-        </template>
-        <div
-          v-if="roleSummary.length"
-          ref="roleChartRef"
-          class="reporting-chart employee-report__chart"
-        ></div>
-        <ElEmpty
-          v-else
-          description="Chưa có dữ liệu"
-          :image-size="90"
-          class="employee-report__empty"
-        />
-      </ElCard>
-    </div>
-
-    <div class="employee-report__insights">
-      <ElCard class="reporting-card employee-report__insight-card">
-        <template #header>
-          <div class="employee-report__card-header">
-            <span>Nhân viên nổi bật</span>
-            <span>{{ topPerformers.length }} người</span>
-          </div>
-        </template>
-        <div v-if="topPerformers.length" class="employee-report__top-list">
-          <div
-            v-for="employee in topPerformers"
-            :key="employee.employeeName"
-            class="employee-report__top-row"
-          >
-            <div class="employee-report__top-main">
-              <div class="employee-report__avatar">
-                {{ employee.employeeName.charAt(0) }}
-              </div>
-              <div class="employee-report__top-info">
-                <strong>{{ employee.employeeName }}</strong>
-                <span>{{ employee.role }}</span>
-              </div>
-            </div>
-            <div class="employee-report__top-value">
-              <strong>{{ formatCurrency(employee.totalSales) }}</strong>
-              <span>{{ formatPercent(getAchievementRate(employee)) }}</span>
-            </div>
-          </div>
-        </div>
-        <ElEmpty
-          v-else
-          description="Chưa có dữ liệu"
-          :image-size="86"
-          class="employee-report__empty employee-report__empty--compact"
-        />
-      </ElCard>
-
-      <ElCard class="reporting-card employee-report__insight-card">
-        <template #header>
-          <div class="employee-report__card-header">
-            <span>Tổng hợp theo vai trò</span>
-            <span>{{ roleSummary.length }} nhóm</span>
-          </div>
-        </template>
-        <div v-if="roleSummary.length" class="employee-report__role-list">
-          <div v-for="role in roleSummary" :key="role.role" class="employee-report__role-row">
-            <div>
-              <strong>{{ role.role }}</strong>
-              <span>{{ role.employeeCount }} nhân viên</span>
-            </div>
-            <div class="employee-report__role-value">
-              <strong>{{ formatCurrency(role.totalSales) }}</strong>
-              <span>{{ formatCurrency(role.commissionPaid) }} hoa hồng</span>
-            </div>
-          </div>
-        </div>
-        <ElEmpty
-          v-else
-          description="Chưa có dữ liệu"
-          :image-size="86"
-          class="employee-report__empty employee-report__empty--compact"
-        />
-      </ElCard>
-    </div>
-
-    <ElCard class="reporting-card employee-report__table-card">
-      <template #header>
-        <div class="employee-report__card-header employee-report__table-header">
-          <div class="employee-report__table-title">
-            <span>Chi tiết hiệu suất nhân sự</span>
-            <span>{{ selectedRangeLabel }}</span>
-          </div>
-          <div class="employee-report__table-actions">
-            <ElInput
-              v-model="searchQuery"
-              placeholder="Tìm nhân viên..."
-              :prefix-icon="Search"
-              clearable
-              style="width: 200px"
-            />
-            <ElSelect
-              v-model="roleFilter"
-              placeholder="Tất cả vai trò"
-              clearable
-              style="width: 160px"
-            >
-              <ElOption
-                v-for="role in roleSummary"
-                :key="role.role"
-                :label="role.role"
-                :value="role.role"
-              />
-            </ElSelect>
-            <ElButton
-              type="primary"
-              @click="exportTableExcel"
-              :disabled="!filteredPerformance.length"
-            >
-              <ArtSvgIcon icon="ri:file-excel-2-line" />
-              Xuất Excel
-            </ElButton>
-          </div>
-        </div>
-      </template>
-      <ElTable
-        v-loading="loading"
-        :data="filteredPerformance"
-        class="reporting-table"
-        empty-text="Chưa có dữ liệu"
-      >
-        <ElTableColumn prop="employeeName" label="Nhân viên" min-width="200">
-          <template #default="{ row }">
-            <div class="employee-report__employee-cell">
-              <strong>{{ row.employeeName }}</strong>
-              <ElTag v-if="row.isTopSeller" type="success" effect="light" round> Top </ElTag>
-            </div>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="role" label="Vai trò" min-width="160" />
-        <ElTableColumn prop="totalSales" label="Doanh số mang về" min-width="160" align="right">
-          <template #default="{ row }">
-            {{
-              row.hasSalesData || row.hasKpiData ? formatCurrency(row.totalSales) : 'Chưa phát sinh'
-            }}
-          </template>
-        </ElTableColumn>
-        <ElTableColumn
-          prop="commissionPaid"
-          label="Hoa hồng được duyệt"
-          min-width="160"
-          align="right"
-        >
-          <template #default="{ row }">
-            <span class="font-semibold text-primary">
-              {{ row.hasCommissionData ? formatCurrency(row.commissionPaid) : 'Chưa phát sinh' }}
-            </span>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="Nguồn dữ liệu" min-width="180" align="center">
-          <template #default="{ row }">
-            <div class="employee-report__source-tags" style="justify-content: center;">
-              <ElTag :type="row.hasSalesData ? 'success' : 'info'" effect="plain" size="small">
-                Đơn hàng
-              </ElTag>
-              <ElTag :type="row.hasCommissionData ? 'success' : 'info'" effect="plain" size="small">
-                Hoa hồng
-              </ElTag>
-            </div>
-          </template>
-        </ElTableColumn>
-      </ElTable>
-    </ElCard>
-  </div>
-</template>
-
 <script setup lang="ts">
 import * as echarts from 'echarts';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -830,6 +527,309 @@ onBeforeUnmount(() => {
   destroyCharts();
 });
 </script>
+
+<template>
+  <div class="resp-page reporting-page employee-report-page">
+    <ReportPageHeader
+      title="Báo cáo nhân sự & hoa hồng"
+      description="Theo dõi doanh số theo nhân viên, hoa hồng chi trả và trạng thái KPI trong kỳ."
+      icon="ri:team-line"
+    >
+      <template #actions>
+        <div class="reporting-actions employee-report__actions">
+          <ReportPeriodSwitcher
+            v-model="currentPeriod"
+            v-model:start-date="periodStart"
+            v-model:end-date="periodEnd"
+            @update:modelValue="onPeriodChange"
+          />
+          <ElButton type="primary" :icon="Refresh" :loading="loading" @click="loadPerformance">
+            Làm mới
+          </ElButton>
+          <ElButton type="primary" :disabled="loading" @click="exportEmployeeExcel">
+            <ArtSvgIcon icon="ri:file-excel-2-line" />
+            Xuất Excel
+          </ElButton>
+        </div>
+      </template>
+    </ReportPageHeader>
+
+    <div class="reporting-kpi-grid employee-report__kpis">
+      <ArtStatsCard
+        title="Doanh số nhân viên"
+        :count="formatCurrency(reportSummary.totalSales)"
+        :description="`${reportSummary.employeeCount} hồ sơ nhân sự trong kỳ`"
+        icon="ri:line-chart-line"
+        icon-style="bg-report-red"
+        :loading="loading"
+      />
+      <ArtStatsCard
+        title="Hoa hồng được duyệt"
+        :count="formatCurrency(reportSummary.totalCommission)"
+        :description="`Tỷ lệ hoa hồng: ${formatPercent(commissionRate)}`"
+        icon="ri:hand-coin-line"
+        icon-style="bg-report-red-light"
+        :loading="loading"
+      />
+      <ArtStatsCard
+        title="Trung bình doanh số"
+        :count="
+          formatCurrency(
+            reportSummary.employeeCount > 0
+              ? reportSummary.totalSales / reportSummary.employeeCount
+              : 0
+          )
+        "
+        :description="`Tính trên ${reportSummary.employeeCount} hồ sơ nhân sự`"
+        icon="ri:bar-chart-box-line"
+        icon-style="bg-report-red-dark"
+        :loading="loading"
+      />
+      <ArtStatsCard
+        title="Nhân sự có doanh số"
+        :count="sourceCoverage.sales.toString()"
+        :description="`Chiếm ${formatPercent(reportSummary.employeeCount > 0 ? (sourceCoverage.sales / reportSummary.employeeCount) * 100 : 0)} tổng số nhân sự`"
+        icon="ri:user-star-line"
+        icon-style="bg-report-red-light"
+        :loading="loading"
+      />
+    </div>
+
+    <div v-if="errorMessage" class="reporting-note employee-report__error">
+      <ElIcon><WarningFilled /></ElIcon>
+      <span>{{ errorMessage }}</span>
+    </div>
+
+    <ElCard class="reporting-card employee-report__source-card">
+      <template #header>
+        <div class="employee-report__card-header">
+          <span>Tình trạng nguồn dữ liệu</span>
+          <span>{{ selectedRangeLabel }}</span>
+        </div>
+      </template>
+      <div class="employee-report__source-grid">
+        <div>
+          <span>Đơn hàng hoàn tất</span>
+          <strong>{{ sourceCoverage.sales }}/{{ reportSummary.employeeCount }}</strong>
+        </div>
+        <div>
+          <span>Nhân sự có giao dịch</span>
+          <strong
+            >{{ performance.filter((p) => p.hasSalesData || p.hasCommissionData).length }}/{{
+              reportSummary.employeeCount
+            }}</strong
+          >
+        </div>
+        <div>
+          <span>Hoa hồng phát sinh</span>
+          <strong>{{ sourceCoverage.commission }}/{{ reportSummary.employeeCount }}</strong>
+        </div>
+      </div>
+      <p v-if="hasData && !hasMetricData" class="employee-report__source-note">
+        API đã tải hồ sơ nhân sự, nhưng chưa phát sinh doanh số hoặc hoa hồng trong kỳ. Hãy kiểm tra
+        dữ liệu đơn hàng, KPI và chính sách hoa hồng ở các module nguồn.
+      </p>
+      <p v-else-if="!hasData" class="employee-report__source-note">
+        API chưa trả hồ sơ nhân sự cho kỳ đang chọn.
+      </p>
+    </ElCard>
+
+    <div class="employee-report__charts">
+      <ElCard class="reporting-card employee-report__chart-card employee-report__chart-card--wide">
+        <template #header>
+          <div class="employee-report__card-header">
+            <span>Doanh số và hoa hồng theo nhân viên</span>
+            <span>{{ selectedRangeLabel }}</span>
+          </div>
+        </template>
+        <div
+          v-if="hasMetricData"
+          ref="salesCommissionChartRef"
+          class="reporting-chart employee-report__chart"
+        ></div>
+        <ElEmpty
+          v-else
+          description="Chưa phát sinh doanh số hoặc hoa hồng trong kỳ"
+          :image-size="90"
+          class="employee-report__empty"
+        />
+      </ElCard>
+
+      <ElCard class="reporting-card employee-report__chart-card">
+        <template #header>
+          <div class="employee-report__card-header">
+            <span>Cơ cấu nhân sự theo vai trò</span>
+            <span>{{ reportSummary.employeeCount }} nhân viên</span>
+          </div>
+        </template>
+        <div
+          v-if="roleSummary.length"
+          ref="roleChartRef"
+          class="reporting-chart employee-report__chart"
+        ></div>
+        <ElEmpty
+          v-else
+          description="Chưa có dữ liệu"
+          :image-size="90"
+          class="employee-report__empty"
+        />
+      </ElCard>
+    </div>
+
+    <div class="employee-report__insights">
+      <ElCard class="reporting-card employee-report__insight-card">
+        <template #header>
+          <div class="employee-report__card-header">
+            <span>Nhân viên nổi bật</span>
+            <span>{{ topPerformers.length }} người</span>
+          </div>
+        </template>
+        <div v-if="topPerformers.length" class="employee-report__top-list">
+          <div
+            v-for="employee in topPerformers"
+            :key="employee.employeeName"
+            class="employee-report__top-row"
+          >
+            <div class="employee-report__top-main">
+              <div class="employee-report__avatar">
+                {{ employee.employeeName.charAt(0) }}
+              </div>
+              <div class="employee-report__top-info">
+                <strong>{{ employee.employeeName }}</strong>
+                <span>{{ employee.role }}</span>
+              </div>
+            </div>
+            <div class="employee-report__top-value">
+              <strong>{{ formatCurrency(employee.totalSales) }}</strong>
+              <span>{{ formatPercent(getAchievementRate(employee)) }}</span>
+            </div>
+          </div>
+        </div>
+        <ElEmpty
+          v-else
+          description="Chưa có dữ liệu"
+          :image-size="86"
+          class="employee-report__empty employee-report__empty--compact"
+        />
+      </ElCard>
+
+      <ElCard class="reporting-card employee-report__insight-card">
+        <template #header>
+          <div class="employee-report__card-header">
+            <span>Tổng hợp theo vai trò</span>
+            <span>{{ roleSummary.length }} nhóm</span>
+          </div>
+        </template>
+        <div v-if="roleSummary.length" class="employee-report__role-list">
+          <div v-for="role in roleSummary" :key="role.role" class="employee-report__role-row">
+            <div>
+              <strong>{{ role.role }}</strong>
+              <span>{{ role.employeeCount }} nhân viên</span>
+            </div>
+            <div class="employee-report__role-value">
+              <strong>{{ formatCurrency(role.totalSales) }}</strong>
+              <span>{{ formatCurrency(role.commissionPaid) }} hoa hồng</span>
+            </div>
+          </div>
+        </div>
+        <ElEmpty
+          v-else
+          description="Chưa có dữ liệu"
+          :image-size="86"
+          class="employee-report__empty employee-report__empty--compact"
+        />
+      </ElCard>
+    </div>
+
+    <ElCard class="reporting-card employee-report__table-card">
+      <template #header>
+        <div class="employee-report__card-header employee-report__table-header">
+          <div class="employee-report__table-title">
+            <span>Chi tiết hiệu suất nhân sự</span>
+            <span>{{ selectedRangeLabel }}</span>
+          </div>
+          <div class="employee-report__table-actions">
+            <ElInput
+              v-model="searchQuery"
+              placeholder="Tìm nhân viên..."
+              :prefix-icon="Search"
+              clearable
+              style="width: 200px"
+            />
+            <ElSelect
+              v-model="roleFilter"
+              placeholder="Tất cả vai trò"
+              clearable
+              style="width: 160px"
+            >
+              <ElOption
+                v-for="role in roleSummary"
+                :key="role.role"
+                :label="role.role"
+                :value="role.role"
+              />
+            </ElSelect>
+            <ElButton
+              type="primary"
+              @click="exportTableExcel"
+              :disabled="!filteredPerformance.length"
+            >
+              <ArtSvgIcon icon="ri:file-excel-2-line" />
+              Xuất Excel
+            </ElButton>
+          </div>
+        </div>
+      </template>
+      <ElTable
+        v-loading="loading"
+        :data="filteredPerformance"
+        class="reporting-table"
+        empty-text="Chưa có dữ liệu"
+      >
+        <ElTableColumn prop="employeeName" label="Nhân viên" min-width="200">
+          <template #default="{ row }">
+            <div class="employee-report__employee-cell">
+              <strong>{{ row.employeeName }}</strong>
+              <ElTag v-if="row.isTopSeller" type="success" effect="light" round> Top </ElTag>
+            </div>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="role" label="Vai trò" min-width="160" />
+        <ElTableColumn prop="totalSales" label="Doanh số mang về" min-width="160" align="right">
+          <template #default="{ row }">
+            {{
+              row.hasSalesData || row.hasKpiData ? formatCurrency(row.totalSales) : 'Chưa phát sinh'
+            }}
+          </template>
+        </ElTableColumn>
+        <ElTableColumn
+          prop="commissionPaid"
+          label="Hoa hồng được duyệt"
+          min-width="160"
+          align="right"
+        >
+          <template #default="{ row }">
+            <span class="font-semibold text-primary">
+              {{ row.hasCommissionData ? formatCurrency(row.commissionPaid) : 'Chưa phát sinh' }}
+            </span>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn label="Nguồn dữ liệu" min-width="180" align="center">
+          <template #default="{ row }">
+            <div class="employee-report__source-tags" style="justify-content: center">
+              <ElTag :type="row.hasSalesData ? 'success' : 'info'" effect="plain" size="small">
+                Đơn hàng
+              </ElTag>
+              <ElTag :type="row.hasCommissionData ? 'success' : 'info'" effect="plain" size="small">
+                Hoa hồng
+              </ElTag>
+            </div>
+          </template>
+        </ElTableColumn>
+      </ElTable>
+    </ElCard>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .employee-report-page {

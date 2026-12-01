@@ -1,4 +1,4 @@
-import { HeaderBarFeatureConfig } from '@/types';
+import type { HeaderBarFeatureConfig } from '@/types';
 
 export const headerBarConfig: HeaderBarFeatureConfig = {
   menuButton: {

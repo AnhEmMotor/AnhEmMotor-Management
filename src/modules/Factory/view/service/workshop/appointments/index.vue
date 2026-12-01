@@ -1,3 +1,405 @@
+<script setup lang="ts">
+import dayjs from 'dayjs';
+import { useRouter } from 'vue-router';
+import { computed, ref } from 'vue';
+import { Refresh, Plus, Check, CloseBold, Document, Edit } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
+
+import type { BookingAppointment } from '@/domain/bookingAppointments/types';
+import { BookingAppointmentApi } from '@/api/booking-appointment.api';
+
+defineOptions({ name: 'BookingAppointmentList' });
+
+const router = useRouter();
+const loading = ref(false);
+const tableRef = ref();
+const data = ref<BookingAppointment[]>([]);
+const allValidItems = ref<BookingAppointment[]>([]);
+const searchParams = ref<any>({});
+const columnChecks = ref<any[]>([]);
+const pagination = ref<any>({ current: 1, size: 10, total: 0 });
+
+const formMode = ref<'create' | 'edit' | 'detail'>('create');
+
+const columns = computed(() => {
+  return [
+    { prop: 'id', label: 'ID', width: 80, align: 'center' },
+    { prop: 'fullName', label: 'Họ tên', minWidth: 140 },
+    { prop: 'phone', label: 'SĐT', minWidth: 120 },
+    {
+      prop: 'serviceType',
+      label: 'Loại dịch vụ',
+      minWidth: 130,
+      useSlot: true,
+      slot: 'serviceType',
+    },
+    {
+      prop: 'appointmentAt',
+      label: 'Ngày / giờ hẹn',
+      minWidth: 160,
+      useSlot: true,
+      slot: 'appointmentAt',
+    },
+    {
+      prop: 'status',
+      label: 'Trạng thái',
+      minWidth: 130,
+      useSlot: true,
+      slot: 'status',
+    },
+    {
+      prop: 'confirmedByName',
+      label: 'Xác nhận bởi',
+      minWidth: 140,
+    },
+    {
+      prop: 'createdAt',
+      label: 'Tạo lúc',
+      minWidth: 150,
+      useSlot: true,
+      slot: 'createdAt',
+    },
+    {
+      prop: 'operation',
+      label: 'Hành động',
+      width: 160,
+      align: 'center',
+      fixed: 'right' as const,
+      useSlot: true,
+      slot: 'operation',
+    },
+  ];
+});
+
+const counts = computed(() => {
+  const safe = allValidItems.value || [];
+  return {
+    total: safe.length,
+    pending: safe.filter((x) => x.status === 'Pending').length,
+    confirmed: safe.filter((x) => x.status === 'Confirmed').length,
+    cancelled: safe.filter((x) => x.status === 'Cancelled').length,
+  };
+});
+
+const statusTagType = (status: string) => {
+  switch (status) {
+    case 'Confirmed':
+      return 'success';
+    case 'Cancelled':
+      return 'danger';
+    case 'Pending':
+      return 'warning';
+    default:
+      return 'info';
+  }
+};
+
+const getStatusText = (status: string) => {
+  const map: Record<string, string> = {
+    Pending: 'Đang chờ xác nhận',
+    Confirmed: 'Xác nhận',
+    Cancelled: 'Đã hủy',
+  };
+  return map[status] || status;
+};
+
+const searchItems = [
+  {
+    key: 'keyword',
+    label: 'Từ khóa',
+    prop: 'keyword',
+    type: 'text',
+    placeholder: 'Tên / SĐT',
+  },
+  {
+    key: 'serviceType',
+    label: 'Loại dịch vụ',
+    prop: 'serviceType',
+    type: 'select',
+    options: [
+      { label: 'Sửa chữa', value: 'RepairService' },
+      { label: 'Bảo hành', value: 'WarrantyService' },
+    ],
+  },
+  {
+    key: 'status',
+    label: 'Trạng thái',
+    prop: 'status',
+    type: 'select',
+    options: [
+      { label: 'Đang chờ xác nhận', value: 'Pending' },
+      { label: 'Đã xác nhận', value: 'Confirmed' },
+      { label: 'Đã hủy', value: 'Cancelled' },
+    ],
+  },
+];
+
+const applyLocalFilterAndPagination = () => {
+  let filtered = allValidItems.value;
+
+  if (searchParams.value.keyword) {
+    const q = searchParams.value.keyword.toLowerCase();
+    filtered = filtered.filter(
+      (x) =>
+        (x.fullName || '').toLowerCase().includes(q) || (x.phone || '').toLowerCase().includes(q)
+    );
+  }
+  if (searchParams.value.serviceType) {
+    filtered = filtered.filter((x) => x.serviceType === searchParams.value.serviceType);
+  }
+  if (searchParams.value.status) {
+    filtered = filtered.filter((x) => x.status === searchParams.value.status);
+  }
+
+  pagination.value.total = filtered.length;
+  const start = (pagination.value.current - 1) * pagination.value.size;
+  const end = start + pagination.value.size;
+  data.value = filtered.slice(start, end);
+};
+
+const handleSearch = (params: any) => {
+  searchParams.value = params || {};
+  pagination.value.current = 1;
+  applyLocalFilterAndPagination();
+};
+
+const handleReset = () => {
+  searchParams.value = {};
+  pagination.value.current = 1;
+  applyLocalFilterAndPagination();
+};
+
+const handleSizeChange = (size: number) => {
+  pagination.value.size = size;
+  pagination.value.current = 1;
+  applyLocalFilterAndPagination();
+};
+
+const handleCurrentChange = (current: number) => {
+  pagination.value.current = current;
+  applyLocalFilterAndPagination();
+};
+
+const refreshData = async () => {
+  await fetchData();
+};
+
+const fetchData = async () => {
+  loading.value = true;
+  try {
+    const res = await BookingAppointmentApi.getList({
+      Page: 1,
+      PageSize: 5000,
+      Sorts: 'createdAt desc',
+    });
+    allValidItems.value = res.items || [];
+    applyLocalFilterAndPagination();
+  } catch (err: any) {
+    allValidItems.value = [];
+    data.value = [];
+    pagination.value.total = 0;
+    ElMessage.error(err?.message || 'Không thể tải danh sách lịch hẹn');
+  } finally {
+    loading.value = false;
+  }
+};
+
+const formDialogVisible = ref(false);
+const isEdit = ref(false);
+const editId = ref<number | null>(null);
+const submitting = ref(false);
+const form = ref({
+  fullName: '',
+  phone: '',
+  email: '',
+  serviceType: '',
+  preferredDate: '',
+  preferredTimeSlot: '',
+  showroom: '',
+  notes: '',
+});
+
+const resetForm = () => {
+  form.value = {
+    fullName: '',
+    phone: '',
+    email: '',
+    serviceType: '',
+    preferredDate: '',
+    preferredTimeSlot: '',
+    showroom: '',
+    notes: '',
+  };
+};
+
+const openDetail = async (row: BookingAppointment) => {
+  formMode.value = 'detail';
+  isEdit.value = false;
+  editId.value = row.id;
+  form.value = {
+    fullName: row.fullName,
+    phone: row.phone,
+    email: row.email || '',
+    serviceType: row.serviceType || '',
+    preferredDate: row.preferredDate || '',
+    preferredTimeSlot: row.preferredTimeSlot || '',
+    showroom: row.showroom || '',
+    notes: row.notes || '',
+  };
+  formDialogVisible.value = true;
+};
+
+const openCreateDialog = () => {
+  formMode.value = 'create';
+  isEdit.value = false;
+  editId.value = null;
+  resetForm();
+  formDialogVisible.value = true;
+};
+
+const openEditDialog = (row: BookingAppointment) => {
+  formMode.value = 'edit';
+  isEdit.value = true;
+  editId.value = row.id;
+  form.value = {
+    fullName: row.fullName,
+    phone: row.phone,
+    email: row.email || '',
+    serviceType: row.serviceType || '',
+    preferredDate: row.preferredDate || '',
+    preferredTimeSlot: row.preferredTimeSlot || '',
+    showroom: row.showroom || '',
+    notes: row.notes || '',
+  };
+  formDialogVisible.value = true;
+};
+
+const submitForm = async () => {
+  if (!form.value.fullName.trim() || !form.value.phone.trim()) {
+    ElMessage.warning('Vui lòng nhập họ tên và số điện thoại');
+    return;
+  }
+  submitting.value = true;
+  try {
+    if (isEdit.value && editId.value) {
+      await BookingAppointmentApi.update(editId.value, {
+        fullName: form.value.fullName,
+        phone: form.value.phone,
+        email: form.value.email || undefined,
+        serviceType: form.value.serviceType || undefined,
+        preferredDate: form.value.preferredDate || undefined,
+        preferredTimeSlot: form.value.preferredTimeSlot || undefined,
+        showroom: form.value.showroom || undefined,
+        notes: form.value.notes || undefined,
+      });
+      ElMessage.success('Cập nhật lịch hẹn thành công');
+    } else {
+      await BookingAppointmentApi.create({
+        fullName: form.value.fullName,
+        phone: form.value.phone,
+        email: form.value.email || undefined,
+        serviceType: form.value.serviceType || undefined,
+        preferredDate: form.value.preferredDate || undefined,
+        preferredTimeSlot: form.value.preferredTimeSlot || undefined,
+        showroom: form.value.showroom || undefined,
+        notes: form.value.notes || undefined,
+      });
+      ElMessage.success('Tạo lịch hẹn thành công');
+    }
+    formDialogVisible.value = false;
+    await refreshData();
+  } catch (err: any) {
+    ElMessage.error(err?.message || 'Thao tác thất bại');
+  } finally {
+    submitting.value = false;
+  }
+};
+
+const confirmDialogVisible = ref(false);
+const confirmRow = ref<BookingAppointment>({} as BookingAppointment);
+const confirmForm = ref({ appointmentAt: '' as string | null });
+
+const openConfirmDialog = (row: BookingAppointment) => {
+  confirmRow.value = row;
+  confirmForm.value.appointmentAt = row.appointmentAt || null;
+  confirmDialogVisible.value = true;
+};
+
+const submitConfirm = async () => {
+  submitting.value = true;
+  try {
+    await BookingAppointmentApi.confirm(
+      confirmRow.value.id,
+      confirmForm.value.appointmentAt || undefined
+    );
+    ElMessage.success('Xác nhận lịch hẹn thành công');
+    confirmDialogVisible.value = false;
+    await refreshData();
+  } catch (err: any) {
+    ElMessage.error(err?.message || 'Xác nhận thất bại');
+  } finally {
+    submitting.value = false;
+  }
+};
+
+const cancelDialogVisible = ref(false);
+const cancelRow = ref<BookingAppointment>({} as BookingAppointment);
+const cancelForm = ref({ cancelReason: '' });
+
+const openCancelDialog = (row: BookingAppointment) => {
+  cancelRow.value = row;
+  cancelForm.value.cancelReason = '';
+  cancelDialogVisible.value = true;
+};
+
+const submitCancel = async () => {
+  submitting.value = true;
+  try {
+    await BookingAppointmentApi.cancel(
+      cancelRow.value.id,
+      cancelForm.value.cancelReason || undefined
+    );
+    ElMessage.success('Đã hủy lịch hẹn');
+    cancelDialogVisible.value = false;
+    await refreshData();
+  } catch (err: any) {
+    ElMessage.error(err?.message || 'Hủy lịch thất bại');
+  } finally {
+    submitting.value = false;
+  }
+};
+
+const handleCreateOrder = (row: BookingAppointment) => {
+  if (row.serviceType === 'WarrantyService') {
+    router.push({
+      path: '/factory/workshop/warranty',
+      query: { phone: row.phone, action: 'create' },
+    });
+  } else {
+    router.push({
+      path: '/factory/workshop/repair',
+      query: { phone: row.phone, action: 'create' },
+    });
+  }
+};
+
+const goToRepair = (row: BookingAppointment) => {
+  router.push({
+    path: '/factory/workshop/repair-history/create',
+    query: { phone: row.phone, serviceType: 'RepairService' },
+  });
+};
+
+const goToWarranty = (row: BookingAppointment) => {
+  router.push({
+    path: '/factory/workshop/warranty',
+    query: { phone: row.phone, action: 'create' },
+  });
+};
+
+refreshData();
+</script>
+
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
     <div class="flex items-start justify-between gap-4">
@@ -319,411 +721,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import dayjs from 'dayjs';
-import { useRouter } from 'vue-router';
-import { computed, ref } from 'vue';
-import { Refresh, Plus, Check, CloseBold, Document, Edit } from '@element-plus/icons-vue';
-import { ElMessage } from 'element-plus';
-
-import type { BookingAppointment } from '@/domain/bookingAppointments/types';
-import { BookingAppointmentApi } from '@/api/booking-appointment.api';
-
-defineOptions({ name: 'BookingAppointmentList' });
-
-const router = useRouter();
-const loading = ref(false);
-const tableRef = ref();
-const data = ref<BookingAppointment[]>([]);
-const allValidItems = ref<BookingAppointment[]>([]);
-const searchParams = ref<any>({});
-const columnChecks = ref<any[]>([]);
-const pagination = ref<any>({ current: 1, size: 10, total: 0 });
-
-const formMode = ref<'create' | 'edit' | 'detail'>('create');
-
-const columns = computed(() => {
-  return [
-    { prop: 'id', label: 'ID', width: 80, align: 'center' },
-    { prop: 'fullName', label: 'Họ tên', minWidth: 140 },
-    { prop: 'phone', label: 'SĐT', minWidth: 120 },
-    {
-      prop: 'serviceType',
-      label: 'Loại dịch vụ',
-      minWidth: 130,
-      useSlot: true,
-      slot: 'serviceType',
-    },
-    {
-      prop: 'appointmentAt',
-      label: 'Ngày / giờ hẹn',
-      minWidth: 160,
-      useSlot: true,
-      slot: 'appointmentAt',
-    },
-    {
-      prop: 'status',
-      label: 'Trạng thái',
-      minWidth: 130,
-      useSlot: true,
-      slot: 'status',
-    },
-    {
-      prop: 'confirmedByName',
-      label: 'Xác nhận bởi',
-      minWidth: 140,
-    },
-    {
-      prop: 'createdAt',
-      label: 'Tạo lúc',
-      minWidth: 150,
-      useSlot: true,
-      slot: 'createdAt',
-    },
-    {
-      prop: 'operation',
-      label: 'Hành động',
-      width: 160,
-      align: 'center',
-      fixed: 'right' as const,
-      useSlot: true,
-      slot: 'operation',
-    },
-  ];
-});
-
-const counts = computed(() => {
-  const safe = allValidItems.value || [];
-  return {
-    total: safe.length,
-    pending: safe.filter((x) => x.status === 'Pending').length,
-    confirmed: safe.filter((x) => x.status === 'Confirmed').length,
-    cancelled: safe.filter((x) => x.status === 'Cancelled').length,
-  };
-});
-
-const statusTagType = (status: string) => {
-  switch (status) {
-    case 'Confirmed':
-      return 'success';
-    case 'Cancelled':
-      return 'danger';
-    case 'Pending':
-      return 'warning';
-    default:
-      return 'info';
-  }
-};
-
-const getStatusText = (status: string) => {
-  const map: Record<string, string> = {
-    Pending: 'Đang chờ xác nhận',
-    Confirmed: 'Xác nhận',
-    Cancelled: 'Đã hủy',
-  };
-  return map[status] || status;
-};
-
-const searchItems = [
-  {
-    key: 'keyword',
-    label: 'Từ khóa',
-    prop: 'keyword',
-    type: 'text',
-    placeholder: 'Tên / SĐT',
-  },
-  {
-    key: 'serviceType',
-    label: 'Loại dịch vụ',
-    prop: 'serviceType',
-    type: 'select',
-    options: [
-      { label: 'Sửa chữa', value: 'RepairService' },
-      { label: 'Bảo hành', value: 'WarrantyService' },
-    ],
-  },
-  {
-    key: 'status',
-    label: 'Trạng thái',
-    prop: 'status',
-    type: 'select',
-    options: [
-      { label: 'Đang chờ xác nhận', value: 'Pending' },
-      { label: 'Đã xác nhận', value: 'Confirmed' },
-      { label: 'Đã hủy', value: 'Cancelled' },
-    ],
-  },
-];
-
-const applyLocalFilterAndPagination = () => {
-  let filtered = allValidItems.value;
-
-  if (searchParams.value.keyword) {
-    const q = searchParams.value.keyword.toLowerCase();
-    filtered = filtered.filter(
-      (x) =>
-        (x.fullName || "").toLowerCase().includes(q) ||
-        (x.phone || "").toLowerCase().includes(q),
-    );
-  }
-  if (searchParams.value.serviceType) {
-    filtered = filtered.filter(
-      (x) => x.serviceType === searchParams.value.serviceType,
-    );
-  }
-  if (searchParams.value.status) {
-    filtered = filtered.filter((x) => x.status === searchParams.value.status);
-  }
-
-  pagination.value.total = filtered.length;
-  const start = (pagination.value.current - 1) * pagination.value.size;
-  const end = start + pagination.value.size;
-  data.value = filtered.slice(start, end);
-};
-
-const handleSearch = (params: any) => {
-  searchParams.value = params || {};
-  pagination.value.current = 1;
-  applyLocalFilterAndPagination();
-};
-
-const handleReset = () => {
-  searchParams.value = {};
-  pagination.value.current = 1;
-  applyLocalFilterAndPagination();
-};
-
-const handleSizeChange = (size: number) => {
-  pagination.value.size = size;
-  pagination.value.current = 1;
-  applyLocalFilterAndPagination();
-};
-
-const handleCurrentChange = (current: number) => {
-  pagination.value.current = current;
-  applyLocalFilterAndPagination();
-};
-
-const refreshData = async () => {
-  await fetchData();
-};
-
-const fetchData = async () => {
-  loading.value = true;
-  try {
-    const res = await BookingAppointmentApi.getList({
-      Page: 1,
-      PageSize: 5000,
-      Sorts: "createdAt desc",
-    });
-    allValidItems.value = res.items || [];
-    applyLocalFilterAndPagination();
-  } catch (err: any) {
-    allValidItems.value = [];
-    data.value = [];
-    pagination.value.total = 0;
-    ElMessage.error(err?.message || 'Không thể tải danh sách lịch hẹn');
-  } finally {
-    loading.value = false;
-  }
-};
-
-const formDialogVisible = ref(false);
-const isEdit = ref(false);
-const editId = ref<number | null>(null);
-const submitting = ref(false);
-const form = ref({
-  fullName: '',
-  phone: '',
-  email: '',
-  serviceType: '',
-  preferredDate: '',
-  preferredTimeSlot: '',
-  showroom: '',
-  notes: '',
-});
-
-const resetForm = () => {
-  form.value = {
-    fullName: '',
-    phone: '',
-    email: '',
-    serviceType: '',
-    preferredDate: '',
-    preferredTimeSlot: '',
-    showroom: '',
-    notes: '',
-  };
-};
-
-const openDetail = async (row: BookingAppointment) => {
-  formMode.value = 'detail';
-  isEdit.value = false;
-  editId.value = row.id;
-  form.value = {
-    fullName: row.fullName,
-    phone: row.phone,
-    email: row.email || '',
-    serviceType: row.serviceType || '',
-    preferredDate: row.preferredDate || '',
-    preferredTimeSlot: row.preferredTimeSlot || '',
-    showroom: row.showroom || '',
-    notes: row.notes || '',
-  };
-  formDialogVisible.value = true;
-};
-
-const openCreateDialog = () => {
-  formMode.value = 'create';
-  isEdit.value = false;
-  editId.value = null;
-  resetForm();
-  formDialogVisible.value = true;
-};
-
-const openEditDialog = (row: BookingAppointment) => {
-  formMode.value = 'edit';
-  isEdit.value = true;
-  editId.value = row.id;
-  form.value = {
-    fullName: row.fullName,
-    phone: row.phone,
-    email: row.email || '',
-    serviceType: row.serviceType || '',
-    preferredDate: row.preferredDate || '',
-    preferredTimeSlot: row.preferredTimeSlot || '',
-    showroom: row.showroom || '',
-    notes: row.notes || '',
-  };
-  formDialogVisible.value = true;
-};
-
-const submitForm = async () => {
-  if (!form.value.fullName.trim() || !form.value.phone.trim()) {
-    ElMessage.warning('Vui lòng nhập họ tên và số điện thoại');
-    return;
-  }
-  submitting.value = true;
-  try {
-    if (isEdit.value && editId.value) {
-      await BookingAppointmentApi.update(editId.value, {
-        fullName: form.value.fullName,
-        phone: form.value.phone,
-        email: form.value.email || undefined,
-        serviceType: form.value.serviceType || undefined,
-        preferredDate: form.value.preferredDate || undefined,
-        preferredTimeSlot: form.value.preferredTimeSlot || undefined,
-        showroom: form.value.showroom || undefined,
-        notes: form.value.notes || undefined,
-      });
-      ElMessage.success('Cập nhật lịch hẹn thành công');
-    } else {
-      await BookingAppointmentApi.create({
-        fullName: form.value.fullName,
-        phone: form.value.phone,
-        email: form.value.email || undefined,
-        serviceType: form.value.serviceType || undefined,
-        preferredDate: form.value.preferredDate || undefined,
-        preferredTimeSlot: form.value.preferredTimeSlot || undefined,
-        showroom: form.value.showroom || undefined,
-        notes: form.value.notes || undefined,
-      });
-      ElMessage.success('Tạo lịch hẹn thành công');
-    }
-    formDialogVisible.value = false;
-    await refreshData();
-  } catch (err: any) {
-    ElMessage.error(err?.message || 'Thao tác thất bại');
-  } finally {
-    submitting.value = false;
-  }
-};
-
-const confirmDialogVisible = ref(false);
-const confirmRow = ref<BookingAppointment>({} as BookingAppointment);
-const confirmForm = ref({ appointmentAt: '' as string | null });
-
-const openConfirmDialog = (row: BookingAppointment) => {
-  confirmRow.value = row;
-  confirmForm.value.appointmentAt = row.appointmentAt || null;
-  confirmDialogVisible.value = true;
-};
-
-const submitConfirm = async () => {
-  submitting.value = true;
-  try {
-    await BookingAppointmentApi.confirm(
-      confirmRow.value.id,
-      confirmForm.value.appointmentAt || undefined
-    );
-    ElMessage.success('Xác nhận lịch hẹn thành công');
-    confirmDialogVisible.value = false;
-    await refreshData();
-  } catch (err: any) {
-    ElMessage.error(err?.message || 'Xác nhận thất bại');
-  } finally {
-    submitting.value = false;
-  }
-};
-
-const cancelDialogVisible = ref(false);
-const cancelRow = ref<BookingAppointment>({} as BookingAppointment);
-const cancelForm = ref({ cancelReason: '' });
-
-const openCancelDialog = (row: BookingAppointment) => {
-  cancelRow.value = row;
-  cancelForm.value.cancelReason = '';
-  cancelDialogVisible.value = true;
-};
-
-const submitCancel = async () => {
-  submitting.value = true;
-  try {
-    await BookingAppointmentApi.cancel(
-      cancelRow.value.id,
-      cancelForm.value.cancelReason || undefined
-    );
-    ElMessage.success('Đã hủy lịch hẹn');
-    cancelDialogVisible.value = false;
-    await refreshData();
-  } catch (err: any) {
-    ElMessage.error(err?.message || 'Hủy lịch thất bại');
-  } finally {
-    submitting.value = false;
-  }
-};
-
-const handleCreateOrder = (row: BookingAppointment) => {
-  if (row.serviceType === 'WarrantyService') {
-    router.push({
-      path: '/factory/workshop/warranty',
-      query: { phone: row.phone, action: 'create' },
-    });
-  } else {
-    router.push({
-      path: '/factory/workshop/repair',
-      query: { phone: row.phone, action: 'create' },
-    });
-  }
-};
-
-const goToRepair = (row: BookingAppointment) => {
-  router.push({
-    path: '/factory/workshop/repair-history/create',
-    query: { phone: row.phone, serviceType: 'RepairService' },
-  });
-};
-
-const goToWarranty = (row: BookingAppointment) => {
-  router.push({
-    path: '/factory/workshop/warranty',
-    query: { phone: row.phone, action: 'create' },
-  });
-};
-
-refreshData();
-</script>
 
 <style scoped>
 .art-table-card :deep(.el-table__body-wrapper) {

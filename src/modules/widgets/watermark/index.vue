@@ -1,3 +1,20 @@
+<script setup lang="ts">
+import { useSettingStore } from '@/application/store/setting';
+
+defineOptions({ name: 'Watermark' });
+
+const settingStore = useSettingStore();
+
+const watermarkImage = ref('https://element-plus.org/images/element-plus-logo.svg');
+
+const handleWatermarkVisible = () => {
+  useSettingStore().setWatermarkVisible(!settingStore.watermarkVisible);
+  ElMessage.success(
+    settingStore.watermarkVisible ? 'ĐãHiển thịtoànbộWatermark' : 'ĐãẨntoànbộWatermark'
+  );
+};
+</script>
+
 <template>
   <div class="resp-page page-content mb-5">
     <ElCard class="mb-7.5">
@@ -48,20 +65,3 @@
     </ElButton>
   </div>
 </template>
-
-<script setup lang="ts">
-import { useSettingStore } from '@/application/store/setting';
-
-defineOptions({ name: 'Watermark' });
-
-const settingStore = useSettingStore();
-
-const watermarkImage = ref('https://element-plus.org/images/element-plus-logo.svg');
-
-const handleWatermarkVisible = () => {
-  useSettingStore().setWatermarkVisible(!settingStore.watermarkVisible);
-  ElMessage.success(
-    settingStore.watermarkVisible ? 'ĐãHiển thịtoànbộWatermark' : 'ĐãẨntoànbộWatermark'
-  );
-};
-</script>

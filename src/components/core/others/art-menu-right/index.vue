@@ -1,88 +1,3 @@
-<template>
-  <div class="menu-right">
-    <Transition name="context-menu" @before-enter="onBeforeEnter" @after-leave="onAfterLeave">
-      <div
-        v-show="visible"
-        :style="menuStyle"
-        class="context-menu art-card-xs !shadow-xl min-w-[var(--menu-width)] w-[var(--menu-width)]"
-      >
-        <ul class="menu-list m-0 list-none" :style="menuListStyle">
-          <template v-for="item in menuItems" :key="item.key">
-            <li
-              v-if="!item.children"
-              class="menu-item relative flex-c c-p select-none rounded text-xs transition-colors duration-150 hover:bg-g-200"
-              :class="{
-                'is-disabled': item.disabled,
-                'has-line': item.showLine,
-              }"
-              :style="menuItemStyle"
-              @click="handleMenuClick(item)"
-            >
-              <ArtSvgIcon
-                v-if="item.icon"
-                class="mr-2 shrink-0 text-base text-g-800"
-                :icon="item.icon"
-              />
-              <span
-                class="menu-label flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-g-800"
-                >{{ item.label }}</span
-              >
-            </li>
-
-            <li
-              v-else
-              class="menu-item submenu relative flex-c c-p select-none rounded text-xs transition-colors duration-150 hover:bg-g-200"
-              :style="menuItemStyle"
-            >
-              <div class="submenu-title flex-c w-full">
-                <ArtSvgIcon
-                  v-if="item.icon"
-                  class="mr-2 shrink-0 text-base text-g-800"
-                  :icon="item.icon"
-                />
-                <span
-                  class="menu-label flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-g-800"
-                  >{{ item.label }}</span
-                >
-                <ArtSvgIcon
-                  icon="ri:arrow-right-s-line"
-                  class="ubmenu-arrow ml-auto mr-0 text-base text-g-500 transition-transform duration-150"
-                />
-              </div>
-              <ul
-                class="submenu-list art-card-xs absolute left-full top-0 z-[2001] hidden w-max min-w-max list-none !shadow-xl"
-                :style="submenuListStyle"
-              >
-                <li
-                  v-for="child in item.children"
-                  :key="child.key"
-                  class="menu-item relative mx-1.5 flex-c c-p select-none rounded text-xs transition-colors duration-150 hover:bg-g-200"
-                  :class="{
-                    'is-disabled': child.disabled,
-                    'has-line': child.showLine,
-                  }"
-                  :style="menuItemStyle"
-                  @click="handleMenuClick(child)"
-                >
-                  <ArtSvgIcon
-                    v-if="child.icon"
-                    class="r-2 shrink-0 text-base text-g-800 mr-1"
-                    :icon="child.icon"
-                  />
-                  <span
-                    class="menu-label flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-g-800"
-                    >{{ child.label }}</span
-                  >
-                </li>
-              </ul>
-            </li>
-          </template>
-        </ul>
-      </div>
-    </Transition>
-  </div>
-</template>
-
 <script setup lang="ts">
 import type { CSSProperties } from 'vue';
 
@@ -317,6 +232,91 @@ defineExpose({
   visible: computed(() => visible.value),
 });
 </script>
+
+<template>
+  <div class="menu-right">
+    <Transition name="context-menu" @before-enter="onBeforeEnter" @after-leave="onAfterLeave">
+      <div
+        v-show="visible"
+        :style="menuStyle"
+        class="context-menu art-card-xs !shadow-xl min-w-[var(--menu-width)] w-[var(--menu-width)]"
+      >
+        <ul class="menu-list m-0 list-none" :style="menuListStyle">
+          <template v-for="item in menuItems" :key="item.key">
+            <li
+              v-if="!item.children"
+              class="menu-item relative flex-c c-p select-none rounded text-xs transition-colors duration-150 hover:bg-g-200"
+              :class="{
+                'is-disabled': item.disabled,
+                'has-line': item.showLine,
+              }"
+              :style="menuItemStyle"
+              @click="handleMenuClick(item)"
+            >
+              <ArtSvgIcon
+                v-if="item.icon"
+                class="mr-2 shrink-0 text-base text-g-800"
+                :icon="item.icon"
+              />
+              <span
+                class="menu-label flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-g-800"
+                >{{ item.label }}</span
+              >
+            </li>
+
+            <li
+              v-else
+              class="menu-item submenu relative flex-c c-p select-none rounded text-xs transition-colors duration-150 hover:bg-g-200"
+              :style="menuItemStyle"
+            >
+              <div class="submenu-title flex-c w-full">
+                <ArtSvgIcon
+                  v-if="item.icon"
+                  class="mr-2 shrink-0 text-base text-g-800"
+                  :icon="item.icon"
+                />
+                <span
+                  class="menu-label flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-g-800"
+                  >{{ item.label }}</span
+                >
+                <ArtSvgIcon
+                  icon="ri:arrow-right-s-line"
+                  class="ubmenu-arrow ml-auto mr-0 text-base text-g-500 transition-transform duration-150"
+                />
+              </div>
+              <ul
+                class="submenu-list art-card-xs absolute left-full top-0 z-[2001] hidden w-max min-w-max list-none !shadow-xl"
+                :style="submenuListStyle"
+              >
+                <li
+                  v-for="child in item.children"
+                  :key="child.key"
+                  class="menu-item relative mx-1.5 flex-c c-p select-none rounded text-xs transition-colors duration-150 hover:bg-g-200"
+                  :class="{
+                    'is-disabled': child.disabled,
+                    'has-line': child.showLine,
+                  }"
+                  :style="menuItemStyle"
+                  @click="handleMenuClick(child)"
+                >
+                  <ArtSvgIcon
+                    v-if="child.icon"
+                    class="r-2 shrink-0 text-base text-g-800 mr-1"
+                    :icon="child.icon"
+                  />
+                  <span
+                    class="menu-label flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-g-800"
+                    >{{ child.label }}</span
+                  >
+                </li>
+              </ul>
+            </li>
+          </template>
+        </ul>
+      </div>
+    </Transition>
+  </div>
+</template>
 
 <style scoped>
 .menu-right {

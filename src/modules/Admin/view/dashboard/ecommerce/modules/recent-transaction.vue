@@ -1,12 +1,3 @@
-<template>
-  <ArtTimelineListCard
-    :list="timelineData"
-    :title="$t('admin.t76')"
-    subtitle="nayngàyĐơn hàngHoạt động"
-    class="h-[27.8rem] mb-5 max-sm:mb-4"
-  />
-</template>
-
 <script setup lang="ts">
 interface TimelineItem {
   time: string;
@@ -51,3 +42,12 @@ const timelineData: TimelineItem[] = [
   },
 ];
 </script>
+
+<template>
+  <ArtTimelineListCard
+    :list="timelineData"
+    :title="$t('admin.t76')"
+    subtitle="nayngàyĐơn hàngHoạt động"
+    class="h-[27.8rem] mb-5 max-sm:mb-4"
+  />
+</template>

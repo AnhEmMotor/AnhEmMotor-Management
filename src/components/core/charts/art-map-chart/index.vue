@@ -1,13 +1,3 @@
-<template>
-  <div class="relative w-full" :style="{ height: 'calc(100vh - 120px)' }">
-    <div v-if="isEmpty" class="h-full flex-cc">
-      <ElEmpty description="TạmvôđịaảnhDữ liệu" />
-    </div>
-
-    <div v-else id="china-map" ref="chinaMapRef" class="h-full w-full overflow-hidden rounded-lg" />
-  </div>
-</template>
-
 <script setup lang="ts">
 import { echarts } from '@/plugins/echarts';
 import { useSettingStore } from '@/application/store/setting';
@@ -212,8 +202,6 @@ const handleMapClick = (params: Record<string, unknown>) => {
       level: (data?.level as string) || '',
     };
 
-    console.log(`vịtrongđồngTên: ${params.name}`, params);
-
     chartInstance.value?.dispatchAction({
       type: 'select',
       seriesIndex: 0,
@@ -271,3 +259,13 @@ watch(
   { deep: true }
 );
 </script>
+
+<template>
+  <div class="relative w-full" :style="{ height: 'calc(100vh - 120px)' }">
+    <div v-if="isEmpty" class="h-full flex-cc">
+      <ElEmpty description="TạmvôđịaảnhDữ liệu" />
+    </div>
+
+    <div v-else id="china-map" ref="chinaMapRef" class="h-full w-full overflow-hidden rounded-lg" />
+  </div>
+</template>

@@ -1,448 +1,6 @@
-<template>
-  <div class="resp-page p-4">
-    <el-card shadow="never" class="border-none">
-      <template #header>
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div class="flex min-w-0 items-center gap-3">
-            <ElButton @click="goBack" circle size="small"
-              ><ElIcon><Back /></ElIcon
-            ></ElButton>
-            <span class="font-bold uppercase text-gray-800 dark:text-gray-100 text-lg">
-              {{
-                isCreating
-                  ? 'Tạo Chính Sách Mới'
-                  : isEditing
-                    ? 'Chỉnh Sửa Chính Sách'
-                    : 'Chi Tiết Chính Sách'
-              }}
-            </span>
-            <ElTag
-              v-if="!isCreating"
-              :type="getStatusType(editForm.status || '')"
-              effect="dark"
-              round
-            >
-              {{ getStatusLabel(editForm.status || '') }}
-            </ElTag>
-          </div>
-
-          <div class="flex w-full gap-2 sm:w-auto sm:justify-end">
-            <template v-if="!isEditing">
-              <ElButton
-                v-if="editForm.status === 'pending'"
-                type="danger"
-                plain
-                @click="deletePolicy"
-              >
-                Xóa
-              </ElButton>
-              <ElButton v-if="editForm.status === 'expired'" plain @click="duplicatePolicy">
-                Nhân bản
-              </ElButton>
-              <ElButton v-if="editForm.status !== 'expired'" type="primary" @click="enableEdit">
-                Chỉnh sửa
-              </ElButton>
-            </template>
-            <template v-else>
-              <ElButton @click="cancelEdit">Hủy bỏ</ElButton>
-              <ElButton type="success" :loading="saving" @click="savePolicy">
-                {{ isCreating ? 'Kích hoạt' : 'Lưu thay đổi' }}
-              </ElButton>
-            </template>
-          </div>
-        </div>
-      </template>
-
-      <div class="policy-detail-content max-w-5xl mx-auto">
-        <ElAlert
-          v-if="isEditing && editForm.status === 'active' && !isCreating"
-          title="Lưu ý quan trọng: Chính sách đang có hiệu lực!"
-          type="warning"
-          description="Sự thay đổi sẽ chỉ áp dụng cho các đơn hàng phát sinh từ thời điểm bạn bấm Lưu. Các đơn cũ vẫn giữ nguyên mức hoa hồng cũ."
-          show-icon
-          class="mb-6"
-          :closable="false"
-        />
-
-        <ElAlert
-          v-if="!isEditing && editForm.status === 'expired'"
-          title="Chính sách đã đóng (Hết hạn)"
-          type="info"
-          description="Chính sách này được lưu lại dưới dạng lịch sử (Read-only)."
-          show-icon
-          class="mb-6"
-          :closable="false"
-        />
-
-        <ElForm :model="editForm" label-position="top" :disabled="!isEditing">
-          <ElCard shadow="never" class="mb-6 bg-gray-50/50">
-            <template #header>
-              <div class="font-bold flex items-center gap-2 text-gray-800">
-                <span
-                  class="bg-blue-100 text-blue-600 w-6 h-6 rounded flex items-center justify-center text-sm"
-                  >1</span
-                >
-                Thông tin chung
-              </div>
-            </template>
-
-            <ElFormItem v-if="isCreating" label="Tạo nhanh từ mẫu có sẵn">
-              <ElSelect
-                v-model="cloneFromId"
-                placeholder="-- Chọn một chính sách cũ --"
-                class="w-full"
-                clearable
-                @change="handleClonePolicy"
-              >
-                <ElOption
-                  v-for="p in allPolicies"
-                  :key="p.id"
-                  :label="`${p.name} (hiệu lực ${formatDate(p.startDate)})`"
-                  :value="Number(p.id)"
-                />
-              </ElSelect>
-            </ElFormItem>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8">
-              <ElFormItem label="Tên chính sách" class="md:col-span-2">
-                <ElInput v-model="editForm.name" placeholder="Nhập tên chính sách..." />
-              </ElFormItem>
-
-              <ElFormItem label="Ngày bắt đầu hiệu lực">
-                <ElDatePicker
-                  v-model="editForm.startDate"
-                  type="date"
-                  value-format="YYYY-MM-DD"
-                  format="DD/MM/YYYY"
-                  placeholder="Chọn ngày bắt đầu"
-                  class="!w-full"
-                />
-              </ElFormItem>
-
-              <ElFormItem label="Phân hệ áp dụng">
-                <ElSelect v-model="editForm.department" class="w-full" :disabled="!isCreating">
-                  <ElOption label="Sale Xe máy" value="vehicle_sales" />
-                  <ElOption label="Sale Phụ tùng / Online" value="parts_sales" />
-                  <ElOption label="Kỹ thuật viên" value="mechanic" />
-                </ElSelect>
-              </ElFormItem>
-
-              <template v-if="currentProductConfig">
-                <ElFormItem :label="currentProductConfig.productLabel">
-                  <ElSelect
-                    v-model="editForm.productId"
-                    filterable
-                    remote
-                    clearable
-                    reserve-keyword
-                    class="w-full"
-                    :placeholder="currentProductConfig.productPlaceholder"
-                    :loading="vehicleOptionsLoading"
-                    :remote-method="handleVehicleSearch"
-                    @change="handleVehicleChange"
-                    @clear="clearVehicleSelection"
-                  >
-                    <ElOption
-                      v-for="product in productOptions"
-                      :key="product.productId"
-                      :label="product.label"
-                      :value="product.productId"
-                    />
-                  </ElSelect>
-                </ElFormItem>
-
-                <ElFormItem :label="currentProductConfig.variantLabel">
-                  <ElSelect
-                    v-model="editForm.productVariantId"
-                    filterable
-                    clearable
-                    class="w-full"
-                    :placeholder="currentProductConfig.variantPlaceholder"
-                    :disabled="!editForm.productId"
-                    @change="handleVariantChange"
-                    @clear="clearVariantSelection"
-                  >
-                    <ElOption
-                      v-for="variant in variantOptions"
-                      :key="variant.id"
-                      :label="getVariantLabel(variant)"
-                      :value="variant.id"
-                    />
-                  </ElSelect>
-                </ElFormItem>
-
-                <ElFormItem :label="currentProductConfig.colorLabel">
-                  <ElSelect
-                    v-model="editForm.productVariantColorId"
-                    filterable
-                    clearable
-                    class="w-full"
-                    :placeholder="currentProductConfig.colorPlaceholder"
-                    :disabled="!editForm.productVariantId || colorOptions.length === 0"
-                    @change="handleColorChange"
-                    @clear="clearColorSelection"
-                  >
-                    <ElOption
-                      v-for="color in colorOptions"
-                      :key="color.id"
-                      :label="getColorLabel(color)"
-                      :value="color.id"
-                    >
-                      <div class="flex items-center gap-2">
-                        <span class="vehicle-color-swatch" :style="getColorSwatchStyle(color)" />
-                        <span>{{ getColorLabel(color) }}</span>
-                      </div>
-                    </ElOption>
-                  </ElSelect>
-                </ElFormItem>
-
-                <ElFormItem :label="currentProductConfig.priceLabel">
-                  <ElInput :model-value="selectedProductPriceLabel" readonly>
-                    <template #prefix>
-                      <ElIcon><Money /></ElIcon>
-                    </template>
-                  </ElInput>
-                </ElFormItem>
-              </template>
-
-              <ElFormItem label="Ghi chú áp dụng" class="md:col-span-2">
-                <ElInput
-                  v-model="editForm.target"
-                  placeholder="Ví dụ: Áp dụng cho chiến dịch tháng 7..."
-                />
-              </ElFormItem>
-            </div>
-            <div class="mt-2 text-sm text-blue-600 bg-blue-50 p-2 rounded">
-              <ElIcon><InfoFilled /></ElIcon>
-              {{ recognitionConditionText }}
-            </div>
-          </ElCard>
-
-          <ElCard shadow="never" class="mb-6 bg-gray-50/50">
-            <template #header>
-              <div class="font-bold flex items-center gap-2 text-gray-800">
-                <span
-                  class="bg-blue-100 text-blue-600 w-6 h-6 rounded flex items-center justify-center text-sm"
-                  >2</span
-                >
-                Cấu hình công thức thưởng
-              </div>
-            </template>
-
-            <div v-if="editForm.department === 'vehicle_sales'">
-              <ElSwitch
-                v-model="enableTiers"
-                active-text="Bật cấu hình hoa hồng Bậc Thang (Lũy tiến)"
-                class="mb-4"
-              />
-
-              <div
-                v-if="enableTiers"
-                class="mb-3 rounded border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-700"
-              >
-                <span v-if="selectedRewardBasePrice > 0">
-                  Giá quy đổi: {{ formatCurrency(selectedRewardBasePrice) }} / xe
-                </span>
-                <span v-else> Chọn xe hoặc phiên bản xe để hệ thống quy đổi % ra số tiền. </span>
-              </div>
-
-              <div v-if="enableTiers" class="space-y-2">
-                <div
-                  v-for="(tier, index) in editForm.tiers"
-                  :key="index"
-                  class="flex items-start gap-4 p-3 bg-white border border-gray-200 rounded"
-                >
-                  <ElFormItem label="Bán từ (xe)" class="!mb-0 flex-1">
-                    <ElInputNumber
-                      v-model="tier.from"
-                      :min="1"
-                      class="!w-full"
-                      controls-position="right"
-                    />
-                  </ElFormItem>
-                  <ElFormItem label="Đến (xe)" class="!mb-0 flex-1">
-                    <ElInputNumber
-                      v-model="tier.to"
-                      :min="1"
-                      class="!w-full"
-                      controls-position="right"
-                      placeholder="Tối đa"
-                    />
-                  </ElFormItem>
-                  <ElFormItem label="Mức thưởng (%)" class="!mb-0 flex-1">
-                    <ElInput
-                      v-model="tier.bonusRate"
-                      inputmode="decimal"
-                      placeholder="Nhập tỷ lệ"
-                      @input="syncTierBonusAmounts"
-                    >
-                      <template #suffix>
-                        <span class="text-xs text-gray-400">%</span>
-                      </template>
-                    </ElInput>
-                    <div class="mt-1 text-xs leading-5 text-gray-500">
-                      <span v-if="selectedRewardBasePrice > 0">
-                        Quy ra {{ formatCurrency(getTierBonusAmount(tier)) }} / xe
-                      </span>
-                      <span v-else> Chưa có giá xe để quy đổi </span>
-                    </div>
-                  </ElFormItem>
-                  <ElButton
-                    v-if="isEditing"
-                    type="danger"
-                    :icon="Delete"
-                    plain
-                    class="mt-[30px]"
-                    @click="removeTier(index)"
-                  />
-                </div>
-                <ElButton
-                  v-if="isEditing"
-                  plain
-                  type="primary"
-                  class="w-full mt-2 border-dashed"
-                  @click="addTier"
-                >
-                  <ElIcon><Plus /></ElIcon> Thêm mốc mới
-                </ElButton>
-              </div>
-            </div>
-
-            <div v-else-if="editForm.department === 'parts_sales'">
-              <div class="resp-stats-2 grid grid-cols-1 md:grid-cols-2 gap-6">
-                <ElFormItem label="Điều kiện tính">
-                  <ElRadioGroup v-model="editForm.basis">
-                    <ElRadio value="revenue">Trên Doanh thu</ElRadio>
-                    <ElRadio value="profit">Trên Lợi nhuận gộp</ElRadio>
-                  </ElRadioGroup>
-                </ElFormItem>
-                <ElFormItem label="Tỷ lệ hoa hồng (%)">
-                  <ElInputNumber
-                    v-model="editForm.percentage"
-                    :min="0"
-                    :max="100"
-                    class="!w-full"
-                    controls-position="right"
-                  />
-                </ElFormItem>
-              </div>
-            </div>
-
-            <div v-else-if="editForm.department === 'mechanic'">
-              <div class="resp-stats-2 grid grid-cols-1 md:grid-cols-2 gap-6">
-                <ElFormItem label="Trích từ Tiền công (%)">
-                  <ElInputNumber
-                    v-model="editForm.laborPercentage"
-                    :min="0"
-                    :max="100"
-                    class="!w-full"
-                    controls-position="right"
-                  />
-                </ElFormItem>
-                <ElFormItem label="Trích từ Phụ tùng (%)">
-                  <ElInputNumber
-                    v-model="editForm.partsPercentage"
-                    :min="0"
-                    :max="100"
-                    class="!w-full"
-                    controls-position="right"
-                  />
-                </ElFormItem>
-              </div>
-            </div>
-          </ElCard>
-        </ElForm>
-
-        <ElCard shadow="never" class="mb-6 bg-blue-50/50 border-blue-100">
-          <template #header>
-            <div class="font-bold flex items-center gap-2 text-blue-800">
-              <span
-                class="bg-blue-600 text-white w-6 h-6 rounded flex items-center justify-center text-sm"
-                >3</span
-              >
-              Simulator: Giả lập dòng tiền
-            </div>
-          </template>
-
-          <div class="flex flex-col md:flex-row items-end gap-4">
-            <div class="flex-1 w-full" v-if="editForm.department === 'vehicle_sales'">
-              <label class="block text-sm text-gray-700 mb-2">Số lượng xe bán được</label>
-              <ElInputNumber
-                v-model="simInput"
-                :min="0"
-                class="!w-full"
-                controls-position="right"
-              />
-            </div>
-            <div class="flex-1 w-full" v-else-if="editForm.department === 'parts_sales'">
-              <label class="block text-sm text-gray-700 mb-2">
-                {{ editForm.basis === 'profit' ? 'Lợi nhuận gộp (VNĐ)' : 'Doanh thu (VNĐ)' }}
-              </label>
-              <ElInput
-                v-model="simInputVal"
-                data-testid="parts-commission-input"
-                inputmode="numeric"
-                placeholder="Ví dụ: 1.000.000"
-                clearable
-                @keyup.enter="runSimulation"
-              />
-            </div>
-            <div
-              class="flex-1 w-full grid grid-cols-2 gap-4"
-              v-else-if="editForm.department === 'mechanic'"
-            >
-              <div>
-                <label class="block text-sm text-gray-700 mb-2">Tiền công (VNĐ)</label>
-                <ElInput
-                  v-model="simLabor"
-                  data-testid="mechanic-labor-input"
-                  inputmode="numeric"
-                  placeholder="Ví dụ: 2.000.000"
-                  clearable
-                  @keyup.enter="runSimulation"
-                />
-              </div>
-              <div>
-                <label class="block text-sm text-gray-700 mb-2">Phụ tùng (VNĐ)</label>
-                <ElInput
-                  v-model="simParts"
-                  data-testid="mechanic-parts-input"
-                  inputmode="numeric"
-                  placeholder="Ví dụ: 1.000.000"
-                  clearable
-                  @keyup.enter="runSimulation"
-                />
-              </div>
-            </div>
-
-            <ElButton
-              type="primary"
-              data-testid="calculate-commission"
-              @click="runSimulation"
-              class="px-6"
-              >Tính toán</ElButton
-            >
-          </div>
-
-          <div v-if="simResult !== null" class="mt-4 p-4 bg-white border border-blue-200 rounded">
-            <div class="flex justify-between items-center">
-              <span class="text-gray-600">Hoa hồng dự kiến:</span>
-              <span class="text-2xl font-bold text-green-600">{{ formatCurrency(simResult) }}</span>
-            </div>
-            <div
-              v-if="simBreakdown"
-              class="mt-2 text-sm text-gray-500 border-t border-gray-100 pt-2"
-            >
-              Diễn giải: {{ simBreakdown }}
-            </div>
-          </div>
-        </ElCard>
-      </div>
-    </el-card>
-  </div>
-</template>
-
 <script setup lang="ts">
+import { formatDateOnly } from '@/common/utils/date';
+
 import { computed, ref, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
@@ -1057,7 +615,7 @@ const buildPolicyPayload = (): Partial<CommissionPolicyResponse> => {
     productId: editForm.value.productId ?? undefined,
     categoryId: editForm.value.categoryId ?? undefined,
     targetGroup: currentProductConfig.value.targetGroup,
-    effectiveDate: editForm.value.startDate || new Date().toISOString().split('T')[0],
+    effectiveDate: editForm.value.startDate || formatDateOnly(new Date()),
     notes: `${POLICY_UI_CONFIG_PREFIX}${JSON.stringify(uiConfiguration)}`,
     unit: currentProductConfig.value.unit,
     isActive: editForm.value.status !== 'expired',
@@ -1121,8 +679,7 @@ const deletePolicy = async () => {
     await commissionPolicyApi.delete(Number(editForm.value.id));
     ElMessage.success('Đã xóa chính sách');
     goBack();
-  } catch {
-  }
+  } catch {}
 };
 
 const duplicatePolicy = () => {
@@ -1262,6 +819,450 @@ const runSimulation = () => {
   }
 };
 </script>
+
+<template>
+  <div class="resp-page p-4">
+    <el-card shadow="never" class="border-none">
+      <template #header>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex min-w-0 items-center gap-3">
+            <ElButton @click="goBack" circle size="small"
+              ><ElIcon><Back /></ElIcon
+            ></ElButton>
+            <span class="font-bold uppercase text-gray-800 dark:text-gray-100 text-lg">
+              {{
+                isCreating
+                  ? 'Tạo Chính Sách Mới'
+                  : isEditing
+                    ? 'Chỉnh Sửa Chính Sách'
+                    : 'Chi Tiết Chính Sách'
+              }}
+            </span>
+            <ElTag
+              v-if="!isCreating"
+              :type="getStatusType(editForm.status || '')"
+              effect="dark"
+              round
+            >
+              {{ getStatusLabel(editForm.status || '') }}
+            </ElTag>
+          </div>
+
+          <div class="flex w-full gap-2 sm:w-auto sm:justify-end">
+            <template v-if="!isEditing">
+              <ElButton
+                v-if="editForm.status === 'pending'"
+                type="danger"
+                plain
+                @click="deletePolicy"
+              >
+                Xóa
+              </ElButton>
+              <ElButton v-if="editForm.status === 'expired'" plain @click="duplicatePolicy">
+                Nhân bản
+              </ElButton>
+              <ElButton v-if="editForm.status !== 'expired'" type="primary" @click="enableEdit">
+                Chỉnh sửa
+              </ElButton>
+            </template>
+            <template v-else>
+              <ElButton @click="cancelEdit">Hủy bỏ</ElButton>
+              <ElButton type="success" :loading="saving" @click="savePolicy">
+                {{ isCreating ? 'Kích hoạt' : 'Lưu thay đổi' }}
+              </ElButton>
+            </template>
+          </div>
+        </div>
+      </template>
+
+      <div class="policy-detail-content max-w-5xl mx-auto">
+        <ElAlert
+          v-if="isEditing && editForm.status === 'active' && !isCreating"
+          title="Lưu ý quan trọng: Chính sách đang có hiệu lực!"
+          type="warning"
+          description="Sự thay đổi sẽ chỉ áp dụng cho các đơn hàng phát sinh từ thời điểm bạn bấm Lưu. Các đơn cũ vẫn giữ nguyên mức hoa hồng cũ."
+          show-icon
+          class="mb-6"
+          :closable="false"
+        />
+
+        <ElAlert
+          v-if="!isEditing && editForm.status === 'expired'"
+          title="Chính sách đã đóng (Hết hạn)"
+          type="info"
+          description="Chính sách này được lưu lại dưới dạng lịch sử (Read-only)."
+          show-icon
+          class="mb-6"
+          :closable="false"
+        />
+
+        <ElForm :model="editForm" label-position="top" :disabled="!isEditing">
+          <ElCard shadow="never" class="mb-6 bg-gray-50/50">
+            <template #header>
+              <div class="font-bold flex items-center gap-2 text-gray-800">
+                <span
+                  class="bg-blue-100 text-blue-600 w-6 h-6 rounded flex items-center justify-center text-sm"
+                  >1</span
+                >
+                Thông tin chung
+              </div>
+            </template>
+
+            <ElFormItem v-if="isCreating" label="Tạo nhanh từ mẫu có sẵn">
+              <ElSelect
+                v-model="cloneFromId"
+                placeholder="-- Chọn một chính sách cũ --"
+                class="w-full"
+                clearable
+                @change="handleClonePolicy"
+              >
+                <ElOption
+                  v-for="p in allPolicies"
+                  :key="p.id"
+                  :label="`${p.name} (hiệu lực ${formatDate(p.startDate)})`"
+                  :value="Number(p.id)"
+                />
+              </ElSelect>
+            </ElFormItem>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8">
+              <ElFormItem label="Tên chính sách" class="md:col-span-2">
+                <ElInput v-model="editForm.name" placeholder="Nhập tên chính sách..." />
+              </ElFormItem>
+
+              <ElFormItem label="Ngày bắt đầu hiệu lực">
+                <ElDatePicker
+                  v-model="editForm.startDate"
+                  type="date"
+                  value-format="YYYY-MM-DD"
+                  format="DD/MM/YYYY"
+                  placeholder="Chọn ngày bắt đầu"
+                  class="!w-full"
+                />
+              </ElFormItem>
+
+              <ElFormItem label="Phân hệ áp dụng">
+                <ElSelect v-model="editForm.department" class="w-full" :disabled="!isCreating">
+                  <ElOption label="Sale Xe máy" value="vehicle_sales" />
+                  <ElOption label="Sale Phụ tùng / Online" value="parts_sales" />
+                  <ElOption label="Kỹ thuật viên" value="mechanic" />
+                </ElSelect>
+              </ElFormItem>
+
+              <template v-if="currentProductConfig">
+                <ElFormItem :label="currentProductConfig.productLabel">
+                  <ElSelect
+                    v-model="editForm.productId"
+                    filterable
+                    remote
+                    clearable
+                    reserve-keyword
+                    class="w-full"
+                    :placeholder="currentProductConfig.productPlaceholder"
+                    :loading="vehicleOptionsLoading"
+                    :remote-method="handleVehicleSearch"
+                    @change="handleVehicleChange"
+                    @clear="clearVehicleSelection"
+                  >
+                    <ElOption
+                      v-for="product in productOptions"
+                      :key="product.productId"
+                      :label="product.label"
+                      :value="product.productId"
+                    />
+                  </ElSelect>
+                </ElFormItem>
+
+                <ElFormItem :label="currentProductConfig.variantLabel">
+                  <ElSelect
+                    v-model="editForm.productVariantId"
+                    filterable
+                    clearable
+                    class="w-full"
+                    :placeholder="currentProductConfig.variantPlaceholder"
+                    :disabled="!editForm.productId"
+                    @change="handleVariantChange"
+                    @clear="clearVariantSelection"
+                  >
+                    <ElOption
+                      v-for="variant in variantOptions"
+                      :key="variant.id"
+                      :label="getVariantLabel(variant)"
+                      :value="variant.id"
+                    />
+                  </ElSelect>
+                </ElFormItem>
+
+                <ElFormItem :label="currentProductConfig.colorLabel">
+                  <ElSelect
+                    v-model="editForm.productVariantColorId"
+                    filterable
+                    clearable
+                    class="w-full"
+                    :placeholder="currentProductConfig.colorPlaceholder"
+                    :disabled="!editForm.productVariantId || colorOptions.length === 0"
+                    @change="handleColorChange"
+                    @clear="clearColorSelection"
+                  >
+                    <ElOption
+                      v-for="color in colorOptions"
+                      :key="color.id"
+                      :label="getColorLabel(color)"
+                      :value="color.id"
+                    >
+                      <div class="flex items-center gap-2">
+                        <span class="vehicle-color-swatch" :style="getColorSwatchStyle(color)" />
+                        <span>{{ getColorLabel(color) }}</span>
+                      </div>
+                    </ElOption>
+                  </ElSelect>
+                </ElFormItem>
+
+                <ElFormItem :label="currentProductConfig.priceLabel">
+                  <ElInput :model-value="selectedProductPriceLabel" readonly>
+                    <template #prefix>
+                      <ElIcon><Money /></ElIcon>
+                    </template>
+                  </ElInput>
+                </ElFormItem>
+              </template>
+
+              <ElFormItem label="Ghi chú áp dụng" class="md:col-span-2">
+                <ElInput
+                  v-model="editForm.target"
+                  placeholder="Ví dụ: Áp dụng cho chiến dịch tháng 7..."
+                />
+              </ElFormItem>
+            </div>
+            <div class="mt-2 text-sm text-blue-600 bg-blue-50 p-2 rounded">
+              <ElIcon><InfoFilled /></ElIcon>
+              {{ recognitionConditionText }}
+            </div>
+          </ElCard>
+
+          <ElCard shadow="never" class="mb-6 bg-gray-50/50">
+            <template #header>
+              <div class="font-bold flex items-center gap-2 text-gray-800">
+                <span
+                  class="bg-blue-100 text-blue-600 w-6 h-6 rounded flex items-center justify-center text-sm"
+                  >2</span
+                >
+                Cấu hình công thức thưởng
+              </div>
+            </template>
+
+            <div v-if="editForm.department === 'vehicle_sales'">
+              <ElSwitch
+                v-model="enableTiers"
+                active-text="Bật cấu hình hoa hồng Bậc Thang (Lũy tiến)"
+                class="mb-4"
+              />
+
+              <div
+                v-if="enableTiers"
+                class="mb-3 rounded border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-700"
+              >
+                <span v-if="selectedRewardBasePrice > 0">
+                  Giá quy đổi: {{ formatCurrency(selectedRewardBasePrice) }} / xe
+                </span>
+                <span v-else> Chọn xe hoặc phiên bản xe để hệ thống quy đổi % ra số tiền. </span>
+              </div>
+
+              <div v-if="enableTiers" class="space-y-2">
+                <div
+                  v-for="(tier, index) in editForm.tiers"
+                  :key="index"
+                  class="flex items-start gap-4 p-3 bg-white border border-gray-200 rounded"
+                >
+                  <ElFormItem label="Bán từ (xe)" class="!mb-0 flex-1">
+                    <ElInputNumber
+                      v-model="tier.from"
+                      :min="1"
+                      class="!w-full"
+                      controls-position="right"
+                    />
+                  </ElFormItem>
+                  <ElFormItem label="Đến (xe)" class="!mb-0 flex-1">
+                    <ElInputNumber
+                      v-model="tier.to"
+                      :min="1"
+                      class="!w-full"
+                      controls-position="right"
+                      placeholder="Tối đa"
+                    />
+                  </ElFormItem>
+                  <ElFormItem label="Mức thưởng (%)" class="!mb-0 flex-1">
+                    <ElInput
+                      v-model="tier.bonusRate"
+                      inputmode="decimal"
+                      placeholder="Nhập tỷ lệ"
+                      @input="syncTierBonusAmounts"
+                    >
+                      <template #suffix>
+                        <span class="text-xs text-gray-400">%</span>
+                      </template>
+                    </ElInput>
+                    <div class="mt-1 text-xs leading-5 text-gray-500">
+                      <span v-if="selectedRewardBasePrice > 0">
+                        Quy ra {{ formatCurrency(getTierBonusAmount(tier)) }} / xe
+                      </span>
+                      <span v-else> Chưa có giá xe để quy đổi </span>
+                    </div>
+                  </ElFormItem>
+                  <ElButton
+                    v-if="isEditing"
+                    type="danger"
+                    :icon="Delete"
+                    plain
+                    class="mt-[30px]"
+                    @click="removeTier(index)"
+                  />
+                </div>
+                <ElButton
+                  v-if="isEditing"
+                  plain
+                  type="primary"
+                  class="w-full mt-2 border-dashed"
+                  @click="addTier"
+                >
+                  <ElIcon><Plus /></ElIcon> Thêm mốc mới
+                </ElButton>
+              </div>
+            </div>
+
+            <div v-else-if="editForm.department === 'parts_sales'">
+              <div class="resp-stats-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <ElFormItem label="Điều kiện tính">
+                  <ElRadioGroup v-model="editForm.basis">
+                    <ElRadio value="revenue">Trên Doanh thu</ElRadio>
+                    <ElRadio value="profit">Trên Lợi nhuận gộp</ElRadio>
+                  </ElRadioGroup>
+                </ElFormItem>
+                <ElFormItem label="Tỷ lệ hoa hồng (%)">
+                  <ElInputNumber
+                    v-model="editForm.percentage"
+                    :min="0"
+                    :max="100"
+                    class="!w-full"
+                    controls-position="right"
+                  />
+                </ElFormItem>
+              </div>
+            </div>
+
+            <div v-else-if="editForm.department === 'mechanic'">
+              <div class="resp-stats-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <ElFormItem label="Trích từ Tiền công (%)">
+                  <ElInputNumber
+                    v-model="editForm.laborPercentage"
+                    :min="0"
+                    :max="100"
+                    class="!w-full"
+                    controls-position="right"
+                  />
+                </ElFormItem>
+                <ElFormItem label="Trích từ Phụ tùng (%)">
+                  <ElInputNumber
+                    v-model="editForm.partsPercentage"
+                    :min="0"
+                    :max="100"
+                    class="!w-full"
+                    controls-position="right"
+                  />
+                </ElFormItem>
+              </div>
+            </div>
+          </ElCard>
+        </ElForm>
+
+        <ElCard shadow="never" class="mb-6 bg-blue-50/50 border-blue-100">
+          <template #header>
+            <div class="font-bold flex items-center gap-2 text-blue-800">
+              <span
+                class="bg-blue-600 text-white w-6 h-6 rounded flex items-center justify-center text-sm"
+                >3</span
+              >
+              Simulator: Giả lập dòng tiền
+            </div>
+          </template>
+
+          <div class="flex flex-col md:flex-row items-end gap-4">
+            <div class="flex-1 w-full" v-if="editForm.department === 'vehicle_sales'">
+              <label class="block text-sm text-gray-700 mb-2">Số lượng xe bán được</label>
+              <ElInputNumber
+                v-model="simInput"
+                :min="0"
+                class="!w-full"
+                controls-position="right"
+              />
+            </div>
+            <div class="flex-1 w-full" v-else-if="editForm.department === 'parts_sales'">
+              <label class="block text-sm text-gray-700 mb-2">
+                {{ editForm.basis === 'profit' ? 'Lợi nhuận gộp (VNĐ)' : 'Doanh thu (VNĐ)' }}
+              </label>
+              <ElInput
+                v-model="simInputVal"
+                data-testid="parts-commission-input"
+                inputmode="numeric"
+                placeholder="Ví dụ: 1.000.000"
+                clearable
+                @keyup.enter="runSimulation"
+              />
+            </div>
+            <div
+              class="flex-1 w-full grid grid-cols-2 gap-4"
+              v-else-if="editForm.department === 'mechanic'"
+            >
+              <div>
+                <label class="block text-sm text-gray-700 mb-2">Tiền công (VNĐ)</label>
+                <ElInput
+                  v-model="simLabor"
+                  data-testid="mechanic-labor-input"
+                  inputmode="numeric"
+                  placeholder="Ví dụ: 2.000.000"
+                  clearable
+                  @keyup.enter="runSimulation"
+                />
+              </div>
+              <div>
+                <label class="block text-sm text-gray-700 mb-2">Phụ tùng (VNĐ)</label>
+                <ElInput
+                  v-model="simParts"
+                  data-testid="mechanic-parts-input"
+                  inputmode="numeric"
+                  placeholder="Ví dụ: 1.000.000"
+                  clearable
+                  @keyup.enter="runSimulation"
+                />
+              </div>
+            </div>
+
+            <ElButton
+              type="primary"
+              data-testid="calculate-commission"
+              @click="runSimulation"
+              class="px-6"
+              >Tính toán</ElButton
+            >
+          </div>
+
+          <div v-if="simResult !== null" class="mt-4 p-4 bg-white border border-blue-200 rounded">
+            <div class="flex justify-between items-center">
+              <span class="text-gray-600">Hoa hồng dự kiến:</span>
+              <span class="text-2xl font-bold text-green-600">{{ formatCurrency(simResult) }}</span>
+            </div>
+            <div
+              v-if="simBreakdown"
+              class="mt-2 text-sm text-gray-500 border-t border-gray-100 pt-2"
+            >
+              Diễn giải: {{ simBreakdown }}
+            </div>
+          </div>
+        </ElCard>
+      </div>
+    </el-card>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .policy-detail-page {

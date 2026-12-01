@@ -1,3 +1,408 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ElMessage, ElMessageBox } from 'element-plus';
+
+import { RepairOrderApi, type IssuePartsPayload, type RepairOrder } from '@/api/sales';
+import { EmployeeApi, type EmployeeResponse } from '@/api/operations';
+import { VehicleApi } from '@/api/vehicle/vehicle.api';
+import { useVoucher } from '@/common/composables/useVoucher';
+import { formatImageUrl } from '@/common/utils/image';
+
+defineOptions({ name: 'ServiceWorkshopRepairOrderForm' });
+
+const route = useRoute();
+const router = useRouter();
+
+const routeId = Array.isArray(route.params.id) ? route.params.id[0] : route.params.id;
+const orderId = Number(routeId);
+
+const loading = ref(false);
+const submitting = ref(false);
+const order = ref<RepairOrder | null>(null);
+const technicians = ref<EmployeeResponse[]>([]);
+const selectedTechId = ref<number | null>(null);
+const selectedVehicleId = ref<number | null>(null);
+const vehicleGallery = ref<string[]>([]);
+
+const form = reactive({
+  customerPhone: '',
+  licensePlate: '',
+  vehicleBrand: '',
+  vehicleColor: '',
+  vehicleYear: '',
+  mileage: 0,
+  description: '',
+});
+
+const steps = [
+  {
+    status: 'Pending',
+    title: 'Tiếp nhận xe',
+    description: 'Ghi nhận thông tin xe và yêu cầu sửa chữa ban đầu.',
+  },
+  {
+    status: 'InProgress',
+    title: 'Sửa chữa',
+    description: 'Phân công kỹ thuật viên và thực hiện sửa chữa.',
+  },
+  {
+    status: 'QcPending',
+    title: 'Kiểm định QC',
+    description: 'Kiểm tra chất lượng sau sửa chữa.',
+  },
+  {
+    status: 'Completed',
+    title: 'Hoàn tất',
+    description: 'Thanh toán và bàn giao xe.',
+  },
+];
+
+const statusOrder = ['Pending', 'InProgress', 'QcPending', 'Completed'];
+
+const syncForm = (value: RepairOrder) => {
+  form.customerPhone = value.customerPhone || '';
+  form.mileage = value.mileage || 0;
+  form.description = value.description || '';
+  selectedTechId.value = value.technicianId || null;
+  selectedVehicleId.value = value.vehicleId || null;
+};
+
+const repairOrderTotal = computed(() =>
+  Number(order.value?.totalAmount || order.value?.totalCost || 0)
+);
+const voucherOrderTotal = computed(() => repairOrderTotal.value);
+const voucherOrderId = computed(() => orderId || undefined);
+const {
+  voucherCode,
+  appliedVoucher,
+  applying: voucherApplying,
+  errorMsg: voucherError,
+  discountAmount: voucherDiscount,
+  handleApply: handleApplyVoucher,
+  handleRemove: removeVoucher,
+  reset: resetVoucher,
+} = useVoucher(
+  () => voucherOrderTotal.value,
+  () => voucherOrderId.value,
+  true
+);
+
+const loadOrder = async () => {
+  if (!Number.isFinite(orderId)) {
+    ElMessage.error('Mã phiếu sửa chữa không hợp lệ');
+    return;
+  }
+
+  loading.value = true;
+  try {
+    const res = await RepairOrderApi.getDetail(orderId);
+    order.value = res;
+    syncForm(res);
+  } catch (err: any) {
+    ElMessage.error(err?.message || 'Không thể tải thông tin phiếu sửa chữa');
+  } finally {
+    loading.value = false;
+  }
+};
+
+const loadTechnicians = async () => {
+  try {
+    technicians.value = await EmployeeApi.getList();
+  } catch (err) {
+    console.error('Failed to load technicians', err);
+  }
+};
+
+const buildIssuePartsPayload = (status: 'InProgress' | 'QcPending'): IssuePartsPayload => {
+  const details = order.value?.details || [];
+
+  return {
+    repairOrderId: orderId,
+    parts: details
+      .filter((detail) => detail.type === 'Part' && detail.productVariantId)
+      .map((detail) => ({
+        productVariantId: detail.productVariantId as number,
+        count: detail.count,
+        price: detail.price,
+        notes: detail.notes || undefined,
+      })),
+    services: details
+      .filter((detail) => detail.type === 'Service' && detail.serviceId)
+      .map((detail) => ({
+        serviceId: detail.serviceId as number,
+        laborCost: detail.laborCost,
+        notes: detail.notes || undefined,
+      })),
+    status,
+  };
+};
+
+const handleSubmitPending = async () => {
+  if (!selectedVehicleId.value && !order.value?.vehicleId) {
+    ElMessage.warning('Vui lòng tra cứu biển số xe trước khi lưu tiếp nhận');
+    return;
+  }
+
+  submitting.value = true;
+  try {
+    const vehicleId = selectedVehicleId.value || order.value?.vehicleId || 0;
+    await RepairOrderApi.update(orderId, {
+      id: orderId,
+      vehicleId,
+      maintenanceDate: new Date().toISOString(),
+      description: form.description,
+      mileage: form.mileage,
+      technicianId: selectedTechId.value,
+      partsCost: order.value?.partsCost || 0,
+      laborCost: order.value?.laborCost || 0,
+    });
+    ElMessage.success('Cập nhật thông tin tiếp nhận thành công!');
+    await loadOrder();
+  } catch (err: any) {
+    ElMessage.error(err?.message || 'Không thể cập nhật thông tin');
+  } finally {
+    submitting.value = false;
+  }
+};
+
+const handleStartRepair = async () => {
+  submitting.value = true;
+  try {
+    if (selectedTechId.value) {
+      await RepairOrderApi.assignTechnician({
+        repairOrderId: orderId,
+        technicianId: selectedTechId.value,
+      });
+    } else {
+      await RepairOrderApi.issueParts(buildIssuePartsPayload('InProgress'));
+    }
+
+    ElMessage.success('Đã chuyển phiếu sang trạng thái đang sửa chữa');
+    await loadOrder();
+  } catch (err: any) {
+    ElMessage.error(err?.message || 'Không thể bắt đầu sửa chữa');
+  } finally {
+    submitting.value = false;
+  }
+};
+
+const assignTechnician = async () => {
+  if (!selectedTechId.value) {
+    ElMessage.warning('Vui lòng chọn kỹ thuật viên');
+    return;
+  }
+
+  submitting.value = true;
+  try {
+    await RepairOrderApi.assignTechnician({
+      repairOrderId: orderId,
+      technicianId: selectedTechId.value,
+    });
+    ElMessage.success('Đã phân công kỹ thuật viên');
+    await loadOrder();
+  } catch (err: any) {
+    ElMessage.error(err?.message || 'Phân công kỹ thuật viên thất bại');
+  } finally {
+    submitting.value = false;
+  }
+};
+
+const handleComplete = async () => {
+  try {
+    await ElMessageBox.confirm(
+      'Xác nhận đóng phiếu sửa chữa? Phiếu sẽ chuyển sang trạng thái Hoàn tất.',
+      'Xác nhận hoàn tất',
+      {
+        confirmButtonText: 'Xác nhận',
+        cancelButtonText: 'Hủy',
+        type: 'warning',
+      }
+    );
+
+    submitting.value = true;
+    await RepairOrderApi.complete({
+      repairOrderId: orderId,
+      paymentMethod: 'None',
+      paymentStatus: 'Unpaid',
+    });
+    ElMessage.success('Đã hoàn tất phiếu sửa chữa!');
+    await loadOrder();
+  } catch (err: any) {
+    if (err !== 'cancel') {
+      ElMessage.error(err?.message || 'Không thể hoàn tất phiếu');
+    }
+  } finally {
+    submitting.value = false;
+  }
+};
+
+const openIssuePartsDialog = () => {
+  ElMessage.info('Vui lòng mở trang chi tiết phiếu để quản lý hạng mục phụ tùng / dịch vụ');
+};
+
+const openPrintReceipt = () => {
+  window.print();
+};
+
+const openImagePreview = (src: string) => {
+  window.open(src, '_blank');
+};
+
+const goBack = () => {
+  router.push('/factory/workshop/repair');
+};
+
+const formatCurrency = (value: number) => {
+  if (!value) return '0 đ';
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(value);
+};
+
+const voucherFinalTotal = computed(() =>
+  Math.max(0, repairOrderTotal.value - voucherDiscount.value)
+);
+
+const formatDate = (dateStr: string) => {
+  if (!dateStr) return '-';
+  return new Date(dateStr).toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+let phoneTimeout: any = null;
+function handlePhoneInput() {
+  if (phoneTimeout) clearTimeout(phoneTimeout);
+
+  const phone = form.customerPhone.trim();
+  if (/^\d{9,10}$/.test(phone)) {
+    phoneTimeout = setTimeout(async () => {
+      try {
+        const res = await VehicleApi.getPortfolio({
+          query: phone,
+          queryType: 'phone',
+          page: 1,
+          pageSize: 5,
+        });
+        if (res?.vehicle) {
+          applyVehicleData(res.vehicle);
+        }
+      } catch (err) {
+        console.error('Lỗi tra cứu SĐT:', err);
+      }
+    }, 400);
+  }
+}
+
+let plateTimeout: any = null;
+function handlePlateInput() {
+  if (plateTimeout) clearTimeout(plateTimeout);
+
+  const plate = form.licensePlate.trim();
+  if (plate.length >= 6) {
+    plateTimeout = setTimeout(async () => {
+      try {
+        const res = await VehicleApi.getPortfolio({
+          query: plate,
+          queryType: 'licensePlate',
+          page: 1,
+          pageSize: 5,
+        });
+        if (res?.vehicle) {
+          applyVehicleData(res.vehicle);
+        }
+      } catch (err) {
+        console.error('Lỗi tra cứu biển số:', err);
+      }
+    }, 400);
+  }
+}
+
+function applyVehicleData(vehicle: any) {
+  form.licensePlate = vehicle.licensePlate || '';
+  form.vehicleBrand = [vehicle.brandName, vehicle.variantName].filter(Boolean).join(' ') || 'N/A';
+  form.vehicleColor = vehicle.colorName || 'N/A';
+  form.vehicleYear = vehicle.productId ? String(vehicle.productId) : '';
+  selectedVehicleId.value = vehicle.id;
+  vehicleGallery.value = [];
+}
+
+const isStepActive = (status: string) => {
+  if (!order.value) return false;
+  return statusOrder.indexOf(status) <= statusOrder.indexOf(order.value.status);
+};
+
+const getStepDotClass = (status: string) => {
+  if (!order.value) return 'border-slate-200 bg-white text-slate-300';
+
+  const currentIndex = statusOrder.indexOf(order.value.status);
+  const stepIndex = statusOrder.indexOf(status);
+
+  if (stepIndex < currentIndex) return 'border-emerald-500 bg-emerald-500 text-white';
+  if (stepIndex === currentIndex) return 'border-blue-600 bg-white text-blue-600';
+  return 'border-slate-200 bg-white text-slate-300';
+};
+
+const getStepInnerDotClass = (status: string) => {
+  if (!order.value) return 'bg-slate-200';
+
+  const currentIndex = statusOrder.indexOf(order.value.status);
+  const stepIndex = statusOrder.indexOf(status);
+
+  if (stepIndex < currentIndex) return 'bg-white';
+  if (stepIndex === currentIndex) return 'bg-blue-600';
+  return 'bg-slate-200';
+};
+
+const getStatusBadgeClass = (status: string) => {
+  const base =
+    'px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider inline-block text-center w-28 ';
+
+  switch (status) {
+    case 'Pending':
+      return `${base}bg-purple-50 text-purple-600 border border-purple-200`;
+    case 'InProgress':
+      return `${base}bg-blue-50 text-blue-600 border border-blue-200`;
+    case 'QcPending':
+      return `${base}bg-amber-50 text-amber-600 border border-amber-200`;
+    case 'Completed':
+      return `${base}bg-emerald-50 text-emerald-600 border border-emerald-200`;
+    case 'Cancelled':
+      return `${base}bg-red-50 text-red-600 border border-red-200`;
+    default:
+      return `${base}bg-slate-50 text-slate-600 border border-slate-200`;
+  }
+};
+
+const getStatusText = (status: string) => {
+  switch (status) {
+    case 'Pending':
+      return 'Chờ tiếp nhận';
+    case 'InProgress':
+      return 'Đang sửa chữa';
+    case 'QcPending':
+      return 'Đang QC';
+    case 'Completed':
+      return 'Đã hoàn thành';
+    case 'Cancelled':
+      return 'Đã hủy';
+    default:
+      return status || '-';
+  }
+};
+
+onMounted(() => {
+  loadOrder();
+  loadTechnicians();
+});
+</script>
+
 <template>
   <div
     class="repair-order-form-page flex flex-col min-h-screen bg-[#F8FAFC] font-inter text-[#0F172A]"
@@ -428,411 +833,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { ElMessage, ElMessageBox } from 'element-plus';
-
-import { RepairOrderApi, type IssuePartsPayload, type RepairOrder } from '@/api/sales';
-import { EmployeeApi, type EmployeeResponse } from '@/api/operations';
-import { VehicleApi } from '@/api/vehicle/vehicle.api';
-import { useVoucher } from '@/common/composables/useVoucher';
-import { formatImageUrl } from '@/common/utils/image';
-
-defineOptions({ name: 'ServiceWorkshopRepairOrderForm' });
-
-const route = useRoute();
-const router = useRouter();
-
-const routeId = Array.isArray(route.params.id) ? route.params.id[0] : route.params.id;
-const orderId = Number(routeId);
-
-const loading = ref(false);
-const submitting = ref(false);
-const order = ref<RepairOrder | null>(null);
-const technicians = ref<EmployeeResponse[]>([]);
-const selectedTechId = ref<number | null>(null);
-const selectedVehicleId = ref<number | null>(null);
-const vehicleGallery = ref<string[]>([]);
-
-const form = reactive({
-  customerPhone: '',
-  licensePlate: '',
-  vehicleBrand: '',
-  vehicleColor: '',
-  vehicleYear: '',
-  mileage: 0,
-  description: '',
-});
-
-const steps = [
-  {
-    status: 'Pending',
-    title: 'Tiếp nhận xe',
-    description: 'Ghi nhận thông tin xe và yêu cầu sửa chữa ban đầu.',
-  },
-  {
-    status: 'InProgress',
-    title: 'Sửa chữa',
-    description: 'Phân công kỹ thuật viên và thực hiện sửa chữa.',
-  },
-  {
-    status: 'QcPending',
-    title: 'Kiểm định QC',
-    description: 'Kiểm tra chất lượng sau sửa chữa.',
-  },
-  {
-    status: 'Completed',
-    title: 'Hoàn tất',
-    description: 'Thanh toán và bàn giao xe.',
-  },
-];
-
-const statusOrder = ['Pending', 'InProgress', 'QcPending', 'Completed'];
-
-const syncForm = (value: RepairOrder) => {
-  form.customerPhone = value.customerPhone || '';
-  form.mileage = value.mileage || 0;
-  form.description = value.description || '';
-  selectedTechId.value = value.technicianId || null;
-  selectedVehicleId.value = value.vehicleId || null;
-};
-
-const repairOrderTotal = computed(() =>
-  Number(order.value?.totalAmount || order.value?.totalCost || 0)
-);
-const voucherOrderTotal = computed(() => repairOrderTotal.value);
-const voucherOrderId = computed(() => orderId || undefined);
-const {
-  voucherCode,
-  appliedVoucher,
-  applying: voucherApplying,
-  errorMsg: voucherError,
-  discountAmount: voucherDiscount,
-  handleApply: handleApplyVoucher,
-  handleRemove: removeVoucher,
-  reset: resetVoucher,
-} = useVoucher(
-  () => voucherOrderTotal.value,
-  () => voucherOrderId.value,
-  true
-);
-
-const loadOrder = async () => {
-  if (!Number.isFinite(orderId)) {
-    ElMessage.error('Mã phiếu sửa chữa không hợp lệ');
-    return;
-  }
-
-  loading.value = true;
-  try {
-    const res = await RepairOrderApi.getDetail(orderId);
-    order.value = res;
-    syncForm(res);
-  } catch (err: any) {
-    ElMessage.error(err?.message || 'Không thể tải thông tin phiếu sửa chữa');
-  } finally {
-    loading.value = false;
-  }
-};
-
-const loadTechnicians = async () => {
-  try {
-    technicians.value = await EmployeeApi.getList();
-  } catch (err) {
-    console.error('Failed to load technicians', err);
-  }
-};
-
-const buildIssuePartsPayload = (status: 'InProgress' | 'QcPending'): IssuePartsPayload => {
-  const details = order.value?.details || [];
-
-  return {
-    repairOrderId: orderId,
-    parts: details
-      .filter((detail) => detail.type === 'Part' && detail.productVariantId)
-      .map((detail) => ({
-        productVariantId: detail.productVariantId as number,
-        count: detail.count,
-        price: detail.price,
-        notes: detail.notes || undefined,
-      })),
-    services: details
-      .filter((detail) => detail.type === 'Service' && detail.serviceId)
-      .map((detail) => ({
-        serviceId: detail.serviceId as number,
-        laborCost: detail.laborCost,
-        notes: detail.notes || undefined,
-      })),
-    status,
-  };
-};
-
-const handleSubmitPending = async () => {
-  if (!selectedVehicleId.value && !order.value?.vehicleId) {
-    ElMessage.warning('Vui lòng tra cứu biển số xe trước khi lưu tiếp nhận');
-    return;
-  }
-
-  submitting.value = true;
-  try {
-    const vehicleId = selectedVehicleId.value || order.value?.vehicleId || 0;
-    await RepairOrderApi.update(orderId, {
-      id: orderId,
-      vehicleId,
-      maintenanceDate: new Date().toISOString(),
-      description: form.description,
-      mileage: form.mileage,
-      technicianId: selectedTechId.value,
-      partsCost: order.value?.partsCost || 0,
-      laborCost: order.value?.laborCost || 0,
-    });
-    ElMessage.success('Cập nhật thông tin tiếp nhận thành công!');
-    await loadOrder();
-  } catch (err: any) {
-    ElMessage.error(err?.message || 'Không thể cập nhật thông tin');
-  } finally {
-    submitting.value = false;
-  }
-};
-
-const handleStartRepair = async () => {
-  submitting.value = true;
-  try {
-    if (selectedTechId.value) {
-      await RepairOrderApi.assignTechnician({
-        repairOrderId: orderId,
-        technicianId: selectedTechId.value,
-      });
-    } else {
-      await RepairOrderApi.issueParts(buildIssuePartsPayload('InProgress'));
-    }
-
-    ElMessage.success('Đã chuyển phiếu sang trạng thái đang sửa chữa');
-    await loadOrder();
-  } catch (err: any) {
-    ElMessage.error(err?.message || 'Không thể bắt đầu sửa chữa');
-  } finally {
-    submitting.value = false;
-  }
-};
-
-const assignTechnician = async () => {
-  if (!selectedTechId.value) {
-    ElMessage.warning('Vui lòng chọn kỹ thuật viên');
-    return;
-  }
-
-  submitting.value = true;
-  try {
-    await RepairOrderApi.assignTechnician({
-      repairOrderId: orderId,
-      technicianId: selectedTechId.value,
-    });
-    ElMessage.success('Đã phân công kỹ thuật viên');
-    await loadOrder();
-  } catch (err: any) {
-    ElMessage.error(err?.message || 'Phân công kỹ thuật viên thất bại');
-  } finally {
-    submitting.value = false;
-  }
-};
-
-const handleComplete = async () => {
-  try {
-    await ElMessageBox.confirm(
-      'Xác nhận đóng phiếu sửa chữa? Phiếu sẽ chuyển sang trạng thái Hoàn tất.',
-      'Xác nhận hoàn tất',
-      {
-        confirmButtonText: 'Xác nhận',
-        cancelButtonText: 'Hủy',
-        type: 'warning',
-      }
-    );
-
-    submitting.value = true;
-    await RepairOrderApi.complete({
-      repairOrderId: orderId,
-      paymentMethod: 'None',
-      paymentStatus: 'Unpaid',
-    });
-    ElMessage.success('Đã hoàn tất phiếu sửa chữa!');
-    await loadOrder();
-  } catch (err: any) {
-    if (err !== 'cancel') {
-      ElMessage.error(err?.message || 'Không thể hoàn tất phiếu');
-    }
-  } finally {
-    submitting.value = false;
-  }
-};
-
-const openIssuePartsDialog = () => {
-  ElMessage.info('Vui lòng mở trang chi tiết phiếu để quản lý hạng mục phụ tùng / dịch vụ');
-};
-
-const openPrintReceipt = () => {
-  window.print();
-};
-
-const openImagePreview = (src: string) => {
-  window.open(src, '_blank');
-};
-
-const goBack = () => {
-  router.push('/factory/workshop/repair');
-};
-
-const formatCurrency = (value: number) => {
-  if (!value) return '0 đ';
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(value);
-};
-
-const voucherFinalTotal = computed(() =>
-  Math.max(0, repairOrderTotal.value - voucherDiscount.value)
-);
-
-const formatDate = (dateStr: string) => {
-  if (!dateStr) return '-';
-  return new Date(dateStr).toLocaleDateString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
-
-let phoneTimeout: any = null;
-function handlePhoneInput() {
-  if (phoneTimeout) clearTimeout(phoneTimeout);
-
-  const phone = form.customerPhone.trim();
-  if (/^\d{9,10}$/.test(phone)) {
-    phoneTimeout = setTimeout(async () => {
-      try {
-        const res = await VehicleApi.getPortfolio({
-          query: phone,
-          queryType: 'phone',
-          page: 1,
-          pageSize: 5,
-        });
-        if (res?.vehicle) {
-          applyVehicleData(res.vehicle);
-        }
-      } catch (err) {
-        console.error('Lỗi tra cứu SĐT:', err);
-      }
-    }, 400);
-  }
-}
-
-let plateTimeout: any = null;
-function handlePlateInput() {
-  if (plateTimeout) clearTimeout(plateTimeout);
-
-  const plate = form.licensePlate.trim();
-  if (plate.length >= 6) {
-    plateTimeout = setTimeout(async () => {
-      try {
-        const res = await VehicleApi.getPortfolio({
-          query: plate,
-          queryType: 'licensePlate',
-          page: 1,
-          pageSize: 5,
-        });
-        if (res?.vehicle) {
-          applyVehicleData(res.vehicle);
-        }
-      } catch (err) {
-        console.error('Lỗi tra cứu biển số:', err);
-      }
-    }, 400);
-  }
-}
-
-function applyVehicleData(vehicle: any) {
-  form.licensePlate = vehicle.licensePlate || '';
-  form.vehicleBrand = [vehicle.brandName, vehicle.variantName].filter(Boolean).join(' ') || 'N/A';
-  form.vehicleColor = vehicle.colorName || 'N/A';
-  form.vehicleYear = vehicle.productId ? String(vehicle.productId) : '';
-  selectedVehicleId.value = vehicle.id;
-  vehicleGallery.value = [];
-}
-
-const isStepActive = (status: string) => {
-  if (!order.value) return false;
-  return statusOrder.indexOf(status) <= statusOrder.indexOf(order.value.status);
-};
-
-const getStepDotClass = (status: string) => {
-  if (!order.value) return 'border-slate-200 bg-white text-slate-300';
-
-  const currentIndex = statusOrder.indexOf(order.value.status);
-  const stepIndex = statusOrder.indexOf(status);
-
-  if (stepIndex < currentIndex) return 'border-emerald-500 bg-emerald-500 text-white';
-  if (stepIndex === currentIndex) return 'border-blue-600 bg-white text-blue-600';
-  return 'border-slate-200 bg-white text-slate-300';
-};
-
-const getStepInnerDotClass = (status: string) => {
-  if (!order.value) return 'bg-slate-200';
-
-  const currentIndex = statusOrder.indexOf(order.value.status);
-  const stepIndex = statusOrder.indexOf(status);
-
-  if (stepIndex < currentIndex) return 'bg-white';
-  if (stepIndex === currentIndex) return 'bg-blue-600';
-  return 'bg-slate-200';
-};
-
-const getStatusBadgeClass = (status: string) => {
-  const base =
-    'px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider inline-block text-center w-28 ';
-
-  switch (status) {
-    case 'Pending':
-      return `${base}bg-purple-50 text-purple-600 border border-purple-200`;
-    case 'InProgress':
-      return `${base}bg-blue-50 text-blue-600 border border-blue-200`;
-    case 'QcPending':
-      return `${base}bg-amber-50 text-amber-600 border border-amber-200`;
-    case 'Completed':
-      return `${base}bg-emerald-50 text-emerald-600 border border-emerald-200`;
-    case 'Cancelled':
-      return `${base}bg-red-50 text-red-600 border border-red-200`;
-    default:
-      return `${base}bg-slate-50 text-slate-600 border border-slate-200`;
-  }
-};
-
-const getStatusText = (status: string) => {
-  switch (status) {
-    case 'Pending':
-      return 'Chờ tiếp nhận';
-    case 'InProgress':
-      return 'Đang sửa chữa';
-    case 'QcPending':
-      return 'Đang QC';
-    case 'Completed':
-      return 'Đã hoàn thành';
-    case 'Cancelled':
-      return 'Đã hủy';
-    default:
-      return status || '-';
-  }
-};
-
-onMounted(() => {
-  loadOrder();
-  loadTechnicians();
-});
-</script>
 
 <style scoped>
 .repair-order-form-page {

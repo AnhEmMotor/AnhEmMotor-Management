@@ -1,36 +1,3 @@
-<template>
-  <nav class="ml-2.5 max-lg:!hidden" aria-label="breadcrumb">
-    <ul class="flex-c h-full">
-      <li
-        v-for="(item, index) in breadcrumbItems"
-        :key="item.path"
-        class="box-border flex-c h-7 text-sm leading-7"
-      >
-        <div
-          :class="
-            isClickable(item, index)
-              ? 'c-p py-1 rounded tad-200 hover:bg-active-color hover:[&_span]:text-g-600'
-              : ''
-          "
-          @click="handleBreadcrumbClick(item, index)"
-        >
-          <span
-            class="block max-w-46 overflow-hidden text-ellipsis whitespace-nowrap px-1.5 text-sm text-g-600 dark:text-g-800"
-            >{{ formatMenuTitle(item.meta?.title as string) }}</span
-          >
-        </div>
-        <div
-          v-if="!isLastItem(index) && item.meta?.title"
-          class="mx-1 text-sm not-italic text-g-500"
-          aria-hidden="true"
-        >
-          /
-        </div>
-      </li>
-    </ul>
-  </nav>
-</template>
-
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
@@ -124,3 +91,36 @@ async function handleBreadcrumbClick(item: BreadcrumbItem, index: number): Promi
   }
 }
 </script>
+
+<template>
+  <nav class="ml-2.5 max-lg:!hidden" aria-label="breadcrumb">
+    <ul class="flex-c h-full">
+      <li
+        v-for="(item, index) in breadcrumbItems"
+        :key="item.path"
+        class="box-border flex-c h-7 text-sm leading-7"
+      >
+        <div
+          :class="
+            isClickable(item, index)
+              ? 'c-p py-1 rounded tad-200 hover:bg-active-color hover:[&_span]:text-g-600'
+              : ''
+          "
+          @click="handleBreadcrumbClick(item, index)"
+        >
+          <span
+            class="block max-w-46 overflow-hidden text-ellipsis whitespace-nowrap px-1.5 text-sm text-g-600 dark:text-g-800"
+            >{{ formatMenuTitle(item.meta?.title as string) }}</span
+          >
+        </div>
+        <div
+          v-if="!isLastItem(index) && item.meta?.title"
+          class="mx-1 text-sm not-italic text-g-500"
+          aria-hidden="true"
+        >
+          /
+        </div>
+      </li>
+    </ul>
+  </nav>
+</template>

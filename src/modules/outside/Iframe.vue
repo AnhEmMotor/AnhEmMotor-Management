@@ -1,15 +1,3 @@
-<template>
-  <div class="resp-page box-border w-full h-full" v-loading="isLoading">
-    <iframe
-      ref="iframeRef"
-      :src="iframeUrl"
-      frameborder="0"
-      class="w-full h-full min-h-[calc(100vh-120px)] border-none"
-      @load="handleIframeLoad"
-    ></iframe>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { IframeRouteManager } from '@/router/core';
 
@@ -32,3 +20,15 @@ const handleIframeLoad = (): void => {
   isLoading.value = false;
 };
 </script>
+
+<template>
+  <div class="resp-page box-border w-full h-full" v-loading="isLoading">
+    <iframe
+      ref="iframeRef"
+      :src="iframeUrl"
+      frameborder="0"
+      class="w-full h-full min-h-[calc(100vh-120px)] border-none"
+      @load="handleIframeLoad"
+    ></iframe>
+  </div>
+</template>

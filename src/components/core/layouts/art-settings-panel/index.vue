@@ -1,27 +1,3 @@
-<template>
-  <div class="layout-settings">
-    <SettingDrawer v-model="showDrawer" @open="handleOpen" @close="handleClose">
-      <SettingHeader @close="closeDrawer" />
-
-      <ThemeSettings />
-
-      <MenuLayoutSettings />
-
-      <MenuStyleSettings />
-
-      <ColorSettings />
-
-      <BoxStyleSettings />
-
-      <ContainerSettings />
-
-      <BasicSettings />
-
-      <SettingActions />
-    </SettingDrawer>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { useSettingsPanel } from './composables/useSettingsPanel';
 
@@ -60,6 +36,30 @@ onUnmounted(() => {
   cleanupSettings();
 });
 </script>
+
+<template>
+  <div class="layout-settings">
+    <SettingDrawer v-model="showDrawer" @open="handleOpen" @close="handleClose">
+      <SettingHeader @close="closeDrawer" />
+
+      <ThemeSettings />
+
+      <MenuLayoutSettings />
+
+      <MenuStyleSettings />
+
+      <ColorSettings />
+
+      <BoxStyleSettings />
+
+      <ContainerSettings />
+
+      <BasicSettings />
+
+      <SettingActions />
+    </SettingDrawer>
+  </div>
+</template>
 
 <style lang="scss">
 @use './style';

@@ -1,3 +1,4 @@
+import { formatDateOnly } from '@/common/utils/date';
 import { ref, onMounted, type Ref } from 'vue';
 import { useTable } from '@/common/composables/useTable';
 import { WarrantyTermApi } from '@/api/warranty';
@@ -415,7 +416,7 @@ export function useWarrantyCategoryTable() {
       durationKm: undefined,
       coverage: '',
       status: 'Active' as WarrantyTermStatus,
-      effectiveDate: new Date().toISOString().split('T')[0],
+      effectiveDate: formatDateOnly(new Date()),
       expirationDate: '',
       mediaUrl: '',
       termNameJson: '{"vi":""}',

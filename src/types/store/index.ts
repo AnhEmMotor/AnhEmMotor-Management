@@ -1,5 +1,5 @@
-import { MenuThemeEnum, SystemThemeEnum } from '@/common/enums/appEnum';
-import { LocationQueryRaw } from 'vue-router';
+import type { MenuThemeEnum, SystemThemeEnum } from '@/common/enums/appEnum';
+import type { LocationQueryRaw } from 'vue-router';
 
 export interface SystemThemeType {
   className: string;

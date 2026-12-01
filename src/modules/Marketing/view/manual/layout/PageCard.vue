@@ -1,46 +1,5 @@
-<template>
-  <div class="page-card">
-    <div class="page-header">
-      <h3 class="page-title">{{ page.title }}</h3>
-      <el-tag v-if="page.permission" type="info" size="small" effect="plain">
-        {{ page.permission }}
-      </el-tag>
-    </div>
-    <p class="page-desc">{{ page.description }}</p>
-    <div class="route-badge">
-      <el-icon><Location /></el-icon>
-      <code>{{ page.route }}</code>
-    </div>
-    <div class="steps-box">
-      <div v-for="(step, i) in page.steps" :key="i" class="step-row">
-        <span class="step-num">{{ i + 1 }}</span>
-        <div style="flex: 1; display: flex; flex-direction: column; align-items: flex-start">
-          <span class="step-text" v-html="processStepHtml(step)"></span>
-          <div v-if="isAdmin && getStepFileName(step)" style="margin-top: 10px; margin-left: 12px">
-            <el-upload
-              action="#"
-              :show-file-list="false"
-              :http-request="(options) => handleUpload(options, getStepFileName(step))"
-              accept="image/*"
-            >
-              <el-button size="small" type="primary" plain :icon="Upload">
-                Cập nhật ảnh minh họa
-              </el-button>
-            </el-upload>
-          </div>
-        </div>
-      </div>
-    </div>
-    <el-alert v-if="page.tips && page.tips.length" type="info" :closable="false" class="tips-box">
-      <template #title><strong>Mẹo hữu ích:</strong></template>
-      <ul class="tips-list">
-        <li v-for="(t, i) in page.tips" :key="i">{{ t }}</li>
-      </ul>
-    </el-alert>
-  </div>
-</template>
-
 <script setup lang="ts">
+import { sanitizeHtml } from '@/common/utils/html';
 import { ref, computed } from 'vue';
 import { Location, Upload } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
@@ -82,6 +41,48 @@ const handleUpload = async (options: any, targetFileName: string) => {
   }
 };
 </script>
+
+<template>
+  <div class="page-card">
+    <div class="page-header">
+      <h3 class="page-title">{{ page.title }}</h3>
+      <el-tag v-if="page.permission" type="info" size="small" effect="plain">
+        {{ page.permission }}
+      </el-tag>
+    </div>
+    <p class="page-desc">{{ page.description }}</p>
+    <div class="route-badge">
+      <el-icon><Location /></el-icon>
+      <code>{{ page.route }}</code>
+    </div>
+    <div class="steps-box">
+      <div v-for="(step, i) in page.steps" :key="i" class="step-row">
+        <span class="step-num">{{ i + 1 }}</span>
+        <div style="flex: 1; display: flex; flex-direction: column; align-items: flex-start">
+          <span class="step-text" v-html="sanitizeHtml(processStepHtml(step))"></span>
+          <div v-if="isAdmin && getStepFileName(step)" style="margin-top: 10px; margin-left: 12px">
+            <el-upload
+              action="#"
+              :show-file-list="false"
+              :http-request="(options) => handleUpload(options, getStepFileName(step))"
+              accept="image/*"
+            >
+              <el-button size="small" type="primary" plain :icon="Upload">
+                Cập nhật ảnh minh họa
+              </el-button>
+            </el-upload>
+          </div>
+        </div>
+      </div>
+    </div>
+    <el-alert v-if="page.tips && page.tips.length" type="info" :closable="false" class="tips-box">
+      <template #title><strong>Mẹo hữu ích:</strong></template>
+      <ul class="tips-list">
+        <li v-for="(t, i) in page.tips" :key="i">{{ t }}</li>
+      </ul>
+    </el-alert>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .page-card {

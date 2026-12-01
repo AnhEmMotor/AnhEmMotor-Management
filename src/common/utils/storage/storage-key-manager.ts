@@ -21,7 +21,6 @@ export class StorageKeyManager {
       const existingData = localStorage.getItem(fromKey);
       if (existingData) {
         localStorage.setItem(toKey, existingData);
-        console.info(`[Storage] ĐãdờiDiDữ liệu: ${fromKey} → ${toKey}`);
       }
     } catch (error) {
       console.warn(`[Storage] Dữ liệudờiDiThatBai: ${fromKey}`, error);

@@ -1,3 +1,434 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ElMessage, ElMessageBox, type UploadRequestOptions } from 'element-plus';
+import {
+  ArrowLeft,
+  Check,
+  CircleCheck,
+  Clock,
+  Document,
+  EditPen,
+  Goods,
+  OfficeBuilding,
+  Operation,
+  Paperclip,
+  Plus,
+  Printer,
+  Promotion,
+  Search,
+  UploadFilled,
+  Wallet,
+} from '@element-plus/icons-vue';
+import ReportPageHeader from '@/modules/Accountant/view/reporting/ReportPageHeader.vue';
+import type {
+  SupplierContractAuditLogDto,
+  SupplierContractDto,
+  SupplierContractMutation,
+  SupplierContractSkuItem,
+  SupplierContractStatus,
+} from '@/domain/supplier/contract.types';
+import { createSupplierContractUseCases } from '@/infrastructure/supplier/usecasesFactory';
+
+defineOptions({ name: 'ContractSupplierPreview' });
+
+const usecases = createSupplierContractUseCases();
+const route = useRoute();
+const router = useRouter();
+
+const contract = ref<SupplierContractDto>({
+  id: '',
+  contractNumber: '',
+  effectiveDate: '',
+  contractValue: 0,
+  status: 'Draft',
+});
+const auditLogs = ref<SupplierContractAuditLogDto[]>([]);
+const skuSearch = ref('');
+const loading = ref(false);
+const uploadingFile = ref(false);
+const savingContract = ref(false);
+const updatingStatus = ref(false);
+const approvingContract = ref(false);
+const showStatusDialog = ref(false);
+const newStatus = ref<SupplierContractStatus>();
+
+const lifecycleSteps = [
+  { status: 'Draft', label: 'Bản nháp', description: 'Hoàn thiện nội dung' },
+  {
+    status: 'PendingApproval',
+    label: 'Chờ duyệt',
+    description: 'Kiểm tra điều khoản',
+  },
+  { status: 'Active', label: 'Hiệu lực', description: 'Đang áp dụng' },
+  { status: 'Completed', label: 'Hoàn tất', description: 'Đã kết thúc' },
+] as const;
+
+const statusTransitions: Record<SupplierContractStatus, SupplierContractStatus[]> = {
+  Draft: ['PendingApproval', 'Terminated'],
+  PendingApproval: ['Draft', 'Active', 'Terminated'],
+  Active: ['Completed', 'Expired', 'Terminated'],
+  Expired: ['Completed', 'Terminated'],
+  Terminated: [],
+  Completed: [],
+};
+
+const activeStep = computed(() => {
+  if (contract.value.status === 'Draft') return 0;
+  if (contract.value.status === 'PendingApproval') return 1;
+  if (contract.value.status === 'Active') return 2;
+  return 3;
+});
+
+const contractStatusType = computed(() => {
+  if (contract.value.status === 'Active' || contract.value.status === 'Completed') {
+    return 'success';
+  }
+  if (contract.value.status === 'PendingApproval') return 'warning';
+  if (contract.value.status === 'Expired' || contract.value.status === 'Terminated') {
+    return 'danger';
+  }
+  return 'info';
+});
+
+const supplierName = computed(() => contract.value.supplierName?.trim() || 'Chưa xác định');
+
+const supplierContactInfo = computed(() => ({
+  name: contract.value.supplierContactName?.trim() || contract.value.supplierName?.trim() || '-',
+  phone: contract.value.supplierPhone?.trim() || '-',
+  email: contract.value.supplierEmail?.trim() || '-',
+}));
+
+const skuList = computed<SupplierContractSkuItem[]>(() => contract.value.skuPriceList ?? []);
+
+const filteredSkuList = computed(() => {
+  const keyword = skuSearch.value.trim().toLocaleLowerCase('vi-VN');
+  if (!keyword) return skuList.value;
+  return skuList.value.filter((item) =>
+    [item.skuCode, item.productName, item.category].some((value) =>
+      value?.toLocaleLowerCase('vi-VN').includes(keyword)
+    )
+  );
+});
+
+const daysUntilExpiry = computed<number | null>(() => {
+  if (!contract.value.expirationDate) return null;
+  const expiry = new Date(contract.value.expirationDate);
+  if (Number.isNaN(expiry.getTime())) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  expiry.setHours(0, 0, 0, 0);
+  return Math.ceil((expiry.getTime() - today.getTime()) / 86_400_000);
+});
+
+const showExpirationAlert = computed(
+  () => daysUntilExpiry.value != null && daysUntilExpiry.value <= 30
+);
+
+const expirationSummary = computed(() => {
+  if (daysUntilExpiry.value == null) return 'Không giới hạn ngày hết hạn';
+  if (daysUntilExpiry.value < 0) return `Quá hạn ${Math.abs(daysUntilExpiry.value)} ngày`;
+  if (daysUntilExpiry.value === 0) return 'Hết hạn hôm nay';
+  return `Còn ${daysUntilExpiry.value} ngày hiệu lực`;
+});
+
+const expirationAlertTitle = computed(() =>
+  daysUntilExpiry.value != null && daysUntilExpiry.value < 0
+    ? 'Hợp đồng đã hết hạn'
+    : 'Hợp đồng sắp hết hạn'
+);
+
+const expirationAlertDescription = computed(() => {
+  if (daysUntilExpiry.value == null) return '';
+  if (daysUntilExpiry.value < 0) {
+    return `Hợp đồng đã quá hạn ${Math.abs(daysUntilExpiry.value)} ngày. Hãy cập nhật trạng thái hoặc tạo phụ lục nếu tiếp tục hợp tác.`;
+  }
+  return `Còn ${daysUntilExpiry.value} ngày đến hạn. Hãy rà soát điều khoản và chuẩn bị phụ lục khi cần gia hạn.`;
+});
+
+const allowedStatusTransitions = computed(() => statusTransitions[contract.value.status] ?? []);
+const canEditStatus = computed(() => allowedStatusTransitions.value.length > 0);
+const canSoftDelete = computed(() => contract.value.status !== 'Active');
+const isContractLocked = computed(() => !['Draft', 'Active'].includes(contract.value.status));
+
+const contractFileInfo = computed(() => {
+  const path = contract.value.contractFilePath;
+  if (!path) return { name: '', url: '' };
+  const cleanPath = path.split('?')[0];
+  const encodedName = cleanPath.split('/').pop() || cleanPath.split('\\').pop();
+  let name = encodedName || 'hop-dong-nha-cung-cap';
+  try {
+    name = decodeURIComponent(name);
+  } catch {}
+  return { name, url: path };
+});
+
+const getStatusLabel = (status: string) => {
+  const labels: Record<string, string> = {
+    Draft: 'Nháp',
+    PendingApproval: 'Chờ phê duyệt',
+    Active: 'Đang hiệu lực',
+    Expired: 'Đã hết hạn',
+    Terminated: 'Đã thanh lý',
+    Completed: 'Đã hoàn thành',
+  };
+  return labels[status] || status;
+};
+
+const getAuditActionLabel = (action: string) => {
+  const labels: Record<string, string> = {
+    Create: 'Tạo hợp đồng',
+    Update: 'Cập nhật nội dung',
+    StatusChange: 'Đổi trạng thái',
+    Delete: 'Xóa hợp đồng',
+  };
+  return labels[action] || action;
+};
+
+const formatNumber = (value: number) => new Intl.NumberFormat('vi-VN').format(value);
+
+const formatCurrency = (value: number) =>
+  new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+    maximumFractionDigits: 0,
+  }).format(value ?? 0);
+
+const formatOptionalCurrency = (value?: number) => (value == null ? '-' : formatCurrency(value));
+
+const formatDate = (dateString?: string) => {
+  if (!dateString) return '-';
+  const date = new Date(dateString);
+  return Number.isNaN(date.getTime()) ? '-' : date.toLocaleDateString('vi-VN');
+};
+
+const formatDateTime = (dateString?: string) => {
+  if (!dateString) return '-';
+  const date = new Date(dateString);
+  return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString('vi-VN');
+};
+
+const validateContractFile = (file: File) => {
+  if (!/\.(pdf|doc|docx|jpg|jpeg|png)$/i.test(file.name)) {
+    ElMessage.error('Chỉ hỗ trợ PDF, Word, JPG, JPEG hoặc PNG.');
+    return false;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    ElMessage.error('File hợp đồng không được vượt quá 10MB.');
+    return false;
+  }
+  return true;
+};
+
+const createUploadError = (message: string) =>
+  Object.assign(new Error(message), {
+    status: 0,
+    method: 'POST',
+    url: '',
+  });
+
+const customUploadRequest = async (options: UploadRequestOptions) => {
+  if (!contract.value.id) {
+    options.onError(createUploadError('Thiếu mã hợp đồng'));
+    return;
+  }
+  uploadingFile.value = true;
+  try {
+    const response = await usecases.uploadContractFile.execute(
+      contract.value.id,
+      options.file as File
+    );
+    contract.value.contractFilePath = response.contractFilePath;
+    ElMessage.success('Đã lưu file hợp đồng.');
+    options.onSuccess(response);
+  } catch {
+    ElMessage.error('Không thể tải file hợp đồng lên.');
+    options.onError(createUploadError('Tải file hợp đồng thất bại'));
+  } finally {
+    uploadingFile.value = false;
+  }
+};
+
+const handleViewFile = () => {
+  if (contractFileInfo.value.url) {
+    window.open(contractFileInfo.value.url, '_blank', 'noopener,noreferrer');
+  }
+};
+
+const handleDownloadFile = () => {
+  if (!contractFileInfo.value.url) return;
+  const link = document.createElement('a');
+  link.href = contractFileInfo.value.url;
+  link.download = contractFileInfo.value.name;
+  link.rel = 'noopener';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+};
+
+const openStatusDialog = () => {
+  newStatus.value = undefined;
+  showStatusDialog.value = true;
+};
+
+const createMutationPayload = (): SupplierContractMutation => ({
+  supplierId: contract.value.supplierId,
+  contractNumber: contract.value.contractNumber,
+  effectiveDate: contract.value.effectiveDate,
+  expirationDate: contract.value.expirationDate || undefined,
+  contractValue: contract.value.contractValue,
+  status: contract.value.status,
+  terms: contract.value.terms,
+  note: contract.value.note,
+  creditLimit: contract.value.creditLimit,
+  paymentWindowDays: contract.value.paymentWindowDays,
+  bankName: contract.value.bankName,
+  bankAccountNumber: contract.value.bankAccountNumber,
+  minimumVolumePerMonth: contract.value.minimumVolumePerMonth,
+  discountRate: contract.value.discountRate,
+  parentContractId: contract.value.parentContractId,
+  contractFilePath: contract.value.contractFilePath,
+  contractItems: (contract.value.skuPriceList ?? []).map((item) => ({
+    productVariantId: item.productVariantId,
+    wholesalePrice: item.wholesalePrice,
+  })),
+});
+
+const handleSaveContract = async () => {
+  if (!contract.value.id || isContractLocked.value) return;
+  savingContract.value = true;
+  try {
+    contract.value = await usecases.update.execute(contract.value.id, createMutationPayload());
+    ElMessage.success('Đã lưu thông tin hợp đồng.');
+  } catch {
+    ElMessage.error('Không thể lưu thông tin hợp đồng.');
+  } finally {
+    savingContract.value = false;
+  }
+};
+
+const handleDirectStatusChange = async (status: SupplierContractStatus, actionLabel: string) => {
+  if (!contract.value.id) return;
+  try {
+    await ElMessageBox.confirm(
+      `Bạn có chắc chắn muốn ${actionLabel} hợp đồng "${contract.value.contractNumber}"?`,
+      'Xác nhận',
+      {
+        confirmButtonText: 'Đồng ý',
+        cancelButtonText: 'Hủy',
+        type: 'warning',
+      }
+    );
+    updatingStatus.value = true;
+    await usecases.updateStatus.execute(contract.value.id, status);
+    ElMessage.success(`Đã chuyển trạng thái sang ${getStatusLabel(status)}.`);
+    await fetchDetail();
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') {
+      ElMessage.error('Không thể cập nhật trạng thái hợp đồng.');
+    }
+  } finally {
+    updatingStatus.value = false;
+  }
+};
+
+const handleUpdateStatus = async () => {
+  if (!newStatus.value || !contract.value.id) return;
+  updatingStatus.value = true;
+  try {
+    await usecases.updateStatus.execute(contract.value.id, newStatus.value);
+    ElMessage.success('Đã cập nhật trạng thái hợp đồng.');
+    showStatusDialog.value = false;
+    await fetchDetail();
+  } catch {
+    ElMessage.error('Không thể cập nhật trạng thái hợp đồng.');
+  } finally {
+    updatingStatus.value = false;
+  }
+};
+
+const handleApproveContract = async () => {
+  if (!contract.value.id) return;
+  try {
+    await ElMessageBox.confirm(
+      `Bạn có chắc chắn muốn duyệt hợp đồng "${contract.value.contractNumber}"?`,
+      'Xác nhận duyệt',
+      {
+        confirmButtonText: 'Duyệt',
+        cancelButtonText: 'Hủy',
+        type: 'success',
+      }
+    );
+    approvingContract.value = true;
+    await usecases.updateStatus.execute(contract.value.id, 'Active');
+    ElMessage.success('Đã duyệt hợp đồng thành công.');
+    await fetchDetail();
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') {
+      ElMessage.error('Không thể duyệt hợp đồng.');
+    }
+  } finally {
+    approvingContract.value = false;
+  }
+};
+
+const handleSoftDelete = async () => {
+  if (!contract.value.id) return;
+  try {
+    await ElMessageBox.confirm(
+      `Bạn có chắc muốn xóa hợp đồng "${contract.value.contractNumber}"?`,
+      'Xác nhận xóa',
+      {
+        confirmButtonText: 'Xóa',
+        cancelButtonText: 'Hủy',
+        type: 'warning',
+      }
+    );
+    await usecases.delete.execute(contract.value.id);
+    ElMessage.success('Đã xóa hợp đồng.');
+    await router.push({ name: 'SupplierContract' });
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') {
+      ElMessage.error('Không thể xóa hợp đồng.');
+    }
+  }
+};
+
+const handleCreateAddendum = () => {
+  if (!contract.value.id) return;
+  router.push({
+    name: 'SupplierContract',
+    query: { parentContractId: contract.value.id },
+  });
+};
+
+const handlePrint = () => window.print();
+const goBack = () => router.push({ name: 'SupplierContract' });
+
+const fetchDetail = async () => {
+  const id = route.params.id;
+  if (typeof id !== 'string' || !id) {
+    ElMessage.error('Mã hợp đồng không hợp lệ.');
+    return;
+  }
+  loading.value = true;
+  try {
+    const [detail, logs] = await Promise.all([
+      usecases.getContractDetail.execute(id),
+      usecases.getAuditLogs.execute(id),
+    ]);
+    contract.value = detail;
+    auditLogs.value = logs.length ? logs : (detail.auditLogs ?? []);
+  } catch {
+    ElMessage.error('Không thể tải chi tiết hợp đồng nhà cung cấp.');
+  } finally {
+    loading.value = false;
+  }
+};
+
+onMounted(fetchDetail);
+</script>
+
 <template>
   <div v-loading="loading" class="resp-page contract-preview-container supplier-contract-detail">
     <ReportPageHeader
@@ -711,437 +1142,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { ElMessage, ElMessageBox, type UploadRequestOptions } from 'element-plus';
-import {
-  ArrowLeft,
-  Check,
-  CircleCheck,
-  Clock,
-  Document,
-  EditPen,
-  Goods,
-  OfficeBuilding,
-  Operation,
-  Paperclip,
-  Plus,
-  Printer,
-  Promotion,
-  Search,
-  UploadFilled,
-  Wallet,
-} from '@element-plus/icons-vue';
-import ReportPageHeader from '@/modules/Accountant/view/reporting/ReportPageHeader.vue';
-import type {
-  SupplierContractAuditLogDto,
-  SupplierContractDto,
-  SupplierContractMutation,
-  SupplierContractSkuItem,
-  SupplierContractStatus,
-} from '@/domain/supplier/contract.types';
-import { createSupplierContractUseCases } from '@/infrastructure/supplier/usecasesFactory';
-
-defineOptions({ name: 'ContractSupplierPreview' });
-
-const usecases = createSupplierContractUseCases();
-const route = useRoute();
-const router = useRouter();
-
-const contract = ref<SupplierContractDto>({
-  id: '',
-  contractNumber: '',
-  effectiveDate: '',
-  contractValue: 0,
-  status: 'Draft',
-});
-const auditLogs = ref<SupplierContractAuditLogDto[]>([]);
-const skuSearch = ref('');
-const loading = ref(false);
-const uploadingFile = ref(false);
-const savingContract = ref(false);
-const updatingStatus = ref(false);
-const approvingContract = ref(false);
-const showStatusDialog = ref(false);
-const newStatus = ref<SupplierContractStatus>();
-
-const lifecycleSteps = [
-  { status: 'Draft', label: 'Bản nháp', description: 'Hoàn thiện nội dung' },
-  {
-    status: 'PendingApproval',
-    label: 'Chờ duyệt',
-    description: 'Kiểm tra điều khoản',
-  },
-  { status: 'Active', label: 'Hiệu lực', description: 'Đang áp dụng' },
-  { status: 'Completed', label: 'Hoàn tất', description: 'Đã kết thúc' },
-] as const;
-
-const statusTransitions: Record<SupplierContractStatus, SupplierContractStatus[]> = {
-  Draft: ['PendingApproval', 'Terminated'],
-  PendingApproval: ['Draft', 'Active', 'Terminated'],
-  Active: ['Completed', 'Expired', 'Terminated'],
-  Expired: ['Completed', 'Terminated'],
-  Terminated: [],
-  Completed: [],
-};
-
-const activeStep = computed(() => {
-  if (contract.value.status === 'Draft') return 0;
-  if (contract.value.status === 'PendingApproval') return 1;
-  if (contract.value.status === 'Active') return 2;
-  return 3;
-});
-
-const contractStatusType = computed(() => {
-  if (contract.value.status === 'Active' || contract.value.status === 'Completed') {
-    return 'success';
-  }
-  if (contract.value.status === 'PendingApproval') return 'warning';
-  if (contract.value.status === 'Expired' || contract.value.status === 'Terminated') {
-    return 'danger';
-  }
-  return 'info';
-});
-
-const supplierName = computed(() => contract.value.supplierName?.trim() || 'Chưa xác định');
-
-const supplierContactInfo = computed(() => ({
-  name: contract.value.supplierContactName?.trim() || contract.value.supplierName?.trim() || '-',
-  phone: contract.value.supplierPhone?.trim() || '-',
-  email: contract.value.supplierEmail?.trim() || '-',
-}));
-
-const skuList = computed<SupplierContractSkuItem[]>(() => contract.value.skuPriceList ?? []);
-
-const filteredSkuList = computed(() => {
-  const keyword = skuSearch.value.trim().toLocaleLowerCase('vi-VN');
-  if (!keyword) return skuList.value;
-  return skuList.value.filter((item) =>
-    [item.skuCode, item.productName, item.category].some((value) =>
-      value?.toLocaleLowerCase('vi-VN').includes(keyword)
-    )
-  );
-});
-
-const daysUntilExpiry = computed<number | null>(() => {
-  if (!contract.value.expirationDate) return null;
-  const expiry = new Date(contract.value.expirationDate);
-  if (Number.isNaN(expiry.getTime())) return null;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  expiry.setHours(0, 0, 0, 0);
-  return Math.ceil((expiry.getTime() - today.getTime()) / 86_400_000);
-});
-
-const showExpirationAlert = computed(
-  () => daysUntilExpiry.value != null && daysUntilExpiry.value <= 30
-);
-
-const expirationSummary = computed(() => {
-  if (daysUntilExpiry.value == null) return 'Không giới hạn ngày hết hạn';
-  if (daysUntilExpiry.value < 0) return `Quá hạn ${Math.abs(daysUntilExpiry.value)} ngày`;
-  if (daysUntilExpiry.value === 0) return 'Hết hạn hôm nay';
-  return `Còn ${daysUntilExpiry.value} ngày hiệu lực`;
-});
-
-const expirationAlertTitle = computed(() =>
-  daysUntilExpiry.value != null && daysUntilExpiry.value < 0
-    ? 'Hợp đồng đã hết hạn'
-    : 'Hợp đồng sắp hết hạn'
-);
-
-const expirationAlertDescription = computed(() => {
-  if (daysUntilExpiry.value == null) return '';
-  if (daysUntilExpiry.value < 0) {
-    return `Hợp đồng đã quá hạn ${Math.abs(daysUntilExpiry.value)} ngày. Hãy cập nhật trạng thái hoặc tạo phụ lục nếu tiếp tục hợp tác.`;
-  }
-  return `Còn ${daysUntilExpiry.value} ngày đến hạn. Hãy rà soát điều khoản và chuẩn bị phụ lục khi cần gia hạn.`;
-});
-
-const allowedStatusTransitions = computed(() => statusTransitions[contract.value.status] ?? []);
-const canEditStatus = computed(() => allowedStatusTransitions.value.length > 0);
-const canSoftDelete = computed(() => contract.value.status !== 'Active');
-const isContractLocked = computed(() => !['Draft', 'Active'].includes(contract.value.status));
-
-const contractFileInfo = computed(() => {
-  const path = contract.value.contractFilePath;
-  if (!path) return { name: '', url: '' };
-  const cleanPath = path.split('?')[0];
-  const encodedName = cleanPath.split('/').pop() || cleanPath.split('\\').pop();
-  let name = encodedName || 'hop-dong-nha-cung-cap';
-  try {
-    name = decodeURIComponent(name);
-  } catch {}
-  return { name, url: path };
-});
-
-const getStatusLabel = (status: string) => {
-  const labels: Record<string, string> = {
-    Draft: 'Nháp',
-    PendingApproval: 'Chờ phê duyệt',
-    Active: 'Đang hiệu lực',
-    Expired: 'Đã hết hạn',
-    Terminated: 'Đã thanh lý',
-    Completed: 'Đã hoàn thành',
-  };
-  return labels[status] || status;
-};
-
-const getAuditActionLabel = (action: string) => {
-  const labels: Record<string, string> = {
-    Create: 'Tạo hợp đồng',
-    Update: 'Cập nhật nội dung',
-    StatusChange: 'Đổi trạng thái',
-    Delete: 'Xóa hợp đồng',
-  };
-  return labels[action] || action;
-};
-
-const formatNumber = (value: number) => new Intl.NumberFormat('vi-VN').format(value);
-
-const formatCurrency = (value: number) =>
-  new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(value ?? 0);
-
-const formatOptionalCurrency = (value?: number) => (value == null ? '-' : formatCurrency(value));
-
-const formatDate = (dateString?: string) => {
-  if (!dateString) return '-';
-  const date = new Date(dateString);
-  return Number.isNaN(date.getTime()) ? '-' : date.toLocaleDateString('vi-VN');
-};
-
-const formatDateTime = (dateString?: string) => {
-  if (!dateString) return '-';
-  const date = new Date(dateString);
-  return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString('vi-VN');
-};
-
-const validateContractFile = (file: File) => {
-  if (!/\.(pdf|doc|docx|jpg|jpeg|png)$/i.test(file.name)) {
-    ElMessage.error('Chỉ hỗ trợ PDF, Word, JPG, JPEG hoặc PNG.');
-    return false;
-  }
-  if (file.size > 10 * 1024 * 1024) {
-    ElMessage.error('File hợp đồng không được vượt quá 10MB.');
-    return false;
-  }
-  return true;
-};
-
-const createUploadError = (message: string) =>
-  Object.assign(new Error(message), {
-    status: 0,
-    method: 'POST',
-    url: '',
-  });
-
-const customUploadRequest = async (options: UploadRequestOptions) => {
-  if (!contract.value.id) {
-    options.onError(createUploadError('Thiếu mã hợp đồng'));
-    return;
-  }
-  uploadingFile.value = true;
-  try {
-    const response = await usecases.uploadContractFile.execute(
-      contract.value.id,
-      options.file as File
-    );
-    contract.value.contractFilePath = response.contractFilePath;
-    ElMessage.success('Đã lưu file hợp đồng.');
-    options.onSuccess(response);
-  } catch {
-    ElMessage.error('Không thể tải file hợp đồng lên.');
-    options.onError(createUploadError('Tải file hợp đồng thất bại'));
-  } finally {
-    uploadingFile.value = false;
-  }
-};
-
-const handleViewFile = () => {
-  if (contractFileInfo.value.url) {
-    window.open(contractFileInfo.value.url, '_blank', 'noopener,noreferrer');
-  }
-};
-
-const handleDownloadFile = () => {
-  if (!contractFileInfo.value.url) return;
-  const link = document.createElement('a');
-  link.href = contractFileInfo.value.url;
-  link.download = contractFileInfo.value.name;
-  link.rel = 'noopener';
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-};
-
-const openStatusDialog = () => {
-  newStatus.value = undefined;
-  showStatusDialog.value = true;
-};
-
-const createMutationPayload = (): SupplierContractMutation => ({
-  supplierId: contract.value.supplierId,
-  contractNumber: contract.value.contractNumber,
-  effectiveDate: contract.value.effectiveDate,
-  expirationDate: contract.value.expirationDate || undefined,
-  contractValue: contract.value.contractValue,
-  status: contract.value.status,
-  terms: contract.value.terms,
-  note: contract.value.note,
-  creditLimit: contract.value.creditLimit,
-  paymentWindowDays: contract.value.paymentWindowDays,
-  bankName: contract.value.bankName,
-  bankAccountNumber: contract.value.bankAccountNumber,
-  minimumVolumePerMonth: contract.value.minimumVolumePerMonth,
-  discountRate: contract.value.discountRate,
-  parentContractId: contract.value.parentContractId,
-  contractFilePath: contract.value.contractFilePath,
-  contractItems: (contract.value.skuPriceList ?? []).map((item) => ({
-    productVariantId: item.productVariantId,
-    wholesalePrice: item.wholesalePrice,
-  })),
-});
-
-const handleSaveContract = async () => {
-  if (!contract.value.id || isContractLocked.value) return;
-  savingContract.value = true;
-  try {
-    contract.value = await usecases.update.execute(contract.value.id, createMutationPayload());
-    ElMessage.success('Đã lưu thông tin hợp đồng.');
-  } catch {
-    ElMessage.error('Không thể lưu thông tin hợp đồng.');
-  } finally {
-    savingContract.value = false;
-  }
-};
-
-const handleDirectStatusChange = async (status: SupplierContractStatus, actionLabel: string) => {
-  if (!contract.value.id) return;
-  try {
-    await ElMessageBox.confirm(
-      `Bạn có chắc chắn muốn ${actionLabel} hợp đồng "${contract.value.contractNumber}"?`,
-      'Xác nhận',
-      {
-        confirmButtonText: 'Đồng ý',
-        cancelButtonText: 'Hủy',
-        type: 'warning',
-      }
-    );
-    updatingStatus.value = true;
-    await usecases.updateStatus.execute(contract.value.id, status);
-    ElMessage.success(`Đã chuyển trạng thái sang ${getStatusLabel(status)}.`);
-    await fetchDetail();
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') {
-      ElMessage.error('Không thể cập nhật trạng thái hợp đồng.');
-    }
-  } finally {
-    updatingStatus.value = false;
-  }
-};
-
-const handleUpdateStatus = async () => {
-  if (!newStatus.value || !contract.value.id) return;
-  updatingStatus.value = true;
-  try {
-    await usecases.updateStatus.execute(contract.value.id, newStatus.value);
-    ElMessage.success('Đã cập nhật trạng thái hợp đồng.');
-    showStatusDialog.value = false;
-    await fetchDetail();
-  } catch {
-    ElMessage.error('Không thể cập nhật trạng thái hợp đồng.');
-  } finally {
-    updatingStatus.value = false;
-  }
-};
-
-const handleApproveContract = async () => {
-  if (!contract.value.id) return;
-  try {
-    await ElMessageBox.confirm(
-      `Bạn có chắc chắn muốn duyệt hợp đồng "${contract.value.contractNumber}"?`,
-      'Xác nhận duyệt',
-      {
-        confirmButtonText: 'Duyệt',
-        cancelButtonText: 'Hủy',
-        type: 'success',
-      }
-    );
-    approvingContract.value = true;
-    await usecases.updateStatus.execute(contract.value.id, 'Active');
-    ElMessage.success('Đã duyệt hợp đồng thành công.');
-    await fetchDetail();
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') {
-      ElMessage.error('Không thể duyệt hợp đồng.');
-    }
-  } finally {
-    approvingContract.value = false;
-  }
-};
-
-const handleSoftDelete = async () => {
-  if (!contract.value.id) return;
-  try {
-    await ElMessageBox.confirm(
-      `Bạn có chắc muốn xóa hợp đồng "${contract.value.contractNumber}"?`,
-      'Xác nhận xóa',
-      {
-        confirmButtonText: 'Xóa',
-        cancelButtonText: 'Hủy',
-        type: 'warning',
-      }
-    );
-    await usecases.delete.execute(contract.value.id);
-    ElMessage.success('Đã xóa hợp đồng.');
-    await router.push({ name: 'SupplierContract' });
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') {
-      ElMessage.error('Không thể xóa hợp đồng.');
-    }
-  }
-};
-
-const handleCreateAddendum = () => {
-  if (!contract.value.id) return;
-  router.push({
-    name: 'SupplierContract',
-    query: { parentContractId: contract.value.id },
-  });
-};
-
-const handlePrint = () => window.print();
-const goBack = () => router.push({ name: 'SupplierContract' });
-
-const fetchDetail = async () => {
-  const id = route.params.id;
-  if (typeof id !== 'string' || !id) {
-    ElMessage.error('Mã hợp đồng không hợp lệ.');
-    return;
-  }
-  loading.value = true;
-  try {
-    const [detail, logs] = await Promise.all([
-      usecases.getContractDetail.execute(id),
-      usecases.getAuditLogs.execute(id),
-    ]);
-    contract.value = detail;
-    auditLogs.value = logs.length ? logs : (detail.auditLogs ?? []);
-  } catch {
-    ElMessage.error('Không thể tải chi tiết hợp đồng nhà cung cấp.');
-  } finally {
-    loading.value = false;
-  }
-};
-
-onMounted(fetchDetail);
-</script>
 
 <style scoped lang="scss">
 .supplier-contract-detail {

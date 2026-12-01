@@ -1,3 +1,749 @@
+<script setup lang="ts">
+import { Permissions } from '@/domain/constants/permissions';
+import { ref, computed, watch, nextTick } from 'vue';
+import {
+  Plus,
+  Delete,
+  Edit,
+  Search,
+  Refresh,
+  QuestionFilled,
+  ArrowDown,
+} from '@element-plus/icons-vue';
+import { ElMessageBox } from 'element-plus';
+import { useTable, CacheInvalidationStrategy } from '@/common/composables/useTable';
+import { fetchGetUserList } from '@/api/auth';
+import { ACCOUNT_TABLE_DATA } from '@/mock/temp/formData';
+import { getColumnKey } from '@/common/composables/useTableColumns';
+
+defineOptions({ name: 'AdvancedTableDemo' });
+
+type UserListItem = Api.SystemManage.UserListItem;
+
+const selectedRows = ref<UserListItem[]>([]);
+
+const tableRef = ref();
+
+const showDebugPanel = ref(false);
+const debugActiveNames = ref(['cache', 'request', 'logs']);
+
+const cacheDebugLogs = ref<string[]>([]);
+const requestParams = ref<any>({
+  current: 1,
+  size: 20,
+  name: '',
+  phone: '',
+  status: '',
+  department: '',
+  daterange: undefined,
+});
+
+const cacheKeys = ref<string[]>([]);
+
+const phoneSearch = ref('');
+
+const eventDemoEnabled = ref(false);
+const eventLogs = ref<Array<{ type: string; message: string; time: string }>>([]);
+
+const tableConfig = ref({
+  height: '100%',
+  fixedHeight: false,
+});
+
+const computedTableHeight = computed(() => {
+  return tableConfig.value.fixedHeight ? '500px' : '';
+});
+
+const searchBarRef = ref();
+
+const rules = {
+  name: [{ required: true, message: 'Vui lòng nhậpTên người dùng', trigger: 'blur' }],
+  phone: [
+    { required: true, message: 'Vui lòng nhậpSố điện thoại', trigger: 'blur' },
+    {
+      pattern: /^1[3456789]\d{9}$/,
+      message: 'Vui lòng nhậpđúngChínhcủaSố điện thoại',
+      trigger: 'blur',
+    },
+  ],
+};
+
+const searchFormState = ref({
+  name: '',
+  phone: '',
+  status: '1',
+  department: '',
+  daterange: ['2025-01-01', '2025-02-10'],
+});
+
+const USER_STATUS_CONFIG = {
+  '1': { type: 'success' as const, text: 'tạiđường' },
+  '2': { type: 'info' as const, text: 'Ngoạiđường' },
+  '3': { type: 'warning' as const, text: 'Bất thường' },
+  '4': { type: 'danger' as const, text: 'tâmtác' },
+} as const;
+
+const searchItems = computed(() => [
+  {
+    key: 'name',
+    label: 'Tên người dùng',
+    type: 'input',
+    props: {
+      placeholder: 'Vui lòng nhậpTên người dùng',
+    },
+  },
+  {
+    key: 'phone',
+    label: 'Số điện thoại',
+    type: 'input',
+    props: {
+      placeholder: 'Vui lòng nhậpSố điện thoại',
+      maxlength: '11',
+    },
+  },
+  {
+    key: 'status',
+    label: 'Trạng thái',
+    type: 'select',
+    options: [
+      { label: 'toànbộ', value: '' },
+      { label: 'tạiđường', value: '1' },
+      { label: 'Ngoạiđường', value: '2' },
+      { label: 'Bất thường', value: '3' },
+      { label: 'tâmtác', value: '4' },
+    ],
+  },
+  {
+    key: 'department',
+    label: 'bộcửa',
+    type: 'select',
+    options: [
+      { label: 'toànbộ', value: '' },
+      { label: 'kỹthuậtbộ', value: 'kỹthuậtbộ' },
+      { label: 'sinhsản phẩmbộ', value: 'sinhsản phẩmbộ' },
+      { label: 'vậndoanhbộ', value: 'vậndoanhbộ' },
+      { label: 'thịtrườngbộ', value: 'thịtrườngbộ' },
+      { label: 'thiếtkếbộ', value: 'thiếtkếbộ' },
+    ],
+  },
+  {
+    key: 'daterange',
+    label: 'Ngàyphạmvi',
+    type: 'daterange',
+    props: {
+      type: 'daterange',
+      startPlaceholder: 'Bắt đầuNgày',
+      endPlaceholder: 'KếtthúcNgày',
+      valueFormat: 'YYYY-MM-DD',
+    },
+  },
+]);
+
+const exportColumns = computed(() => ({
+  userName: { title: 'Tên người dùng', width: 15 },
+  userEmail: { title: 'Email', width: 20 },
+  userPhone: { title: 'Số điện thoại', width: 15 },
+  userGender: { title: 'GioiTinh', width: 10 },
+  department: { title: 'bộcửa', width: 15 },
+  status: {
+    title: 'Trạng thái',
+    width: 10,
+    formatter: (value: string) => getUserStatusConfig(value).text,
+  },
+}));
+
+const getUserStatusConfig = (status: string) => {
+  return (
+    USER_STATUS_CONFIG[status as keyof typeof USER_STATUS_CONFIG] || {
+      type: 'info' as const,
+      text: 'Chưabáo',
+    }
+  );
+};
+
+const buildSearchParams = (params: typeof searchFormState.value) => {
+  const { daterange, ...filtersParams } = params;
+  const [startTime, endTime] = Array.isArray(daterange) ? daterange : [null, null];
+
+  return {
+    ...filtersParams,
+    startTime,
+    endTime,
+  };
+};
+
+const {
+  data,
+  loading,
+  error,
+  hasData,
+
+  pagination,
+
+  handleSizeChange,
+  handleCurrentChange,
+
+  searchParams,
+  replaceSearchParams,
+  resetSearchParams,
+
+  getData,
+  getDataDebounced,
+  clearData,
+
+  refreshData,
+  refreshSoft,
+  refreshCreate,
+  refreshUpdate,
+  refreshRemove,
+
+  cacheInfo,
+  clearCache,
+
+  clearExpiredCache,
+
+  cancelRequest,
+
+  columns,
+  columnChecks,
+  addColumn,
+  removeColumn,
+  updateColumn,
+  toggleColumn,
+  resetColumns,
+  reorderColumns,
+  getColumnConfig,
+  getAllColumns,
+} = useTable({
+  core: {
+    apiFn: (params) => {
+      const requestKey = JSON.stringify(params);
+      addCacheLog(`🚀 API Vui lòngcầu: current=${params.current}, size=${params.size}`);
+      addCacheLog(`🔑 Vui lòngcầuphím: ${requestKey.substring(0, 100)}...`);
+
+      updateCacheKeys(requestKey);
+
+      return fetchGetUserList(params);
+    },
+    apiParams: {
+      current: 1,
+      size: 20,
+      ...searchFormState.value,
+    },
+
+    excludeParams: ['daterange'],
+
+    immediate: true,
+    columnsFactory: () => [
+      { type: 'selection', width: 50 },
+
+      { type: 'globalIndex', width: 60, label: 'thứsố' },
+      {
+        prop: 'avatar',
+        label: 'NguoiDungThongTin',
+        minWidth: 200,
+        useSlot: true,
+        useHeaderSlot: true,
+        sortable: false,
+      },
+      {
+        prop: 'userGender',
+        label: 'GioiTinh',
+        sortable: true,
+        formatter: (row) => row.userGender || 'Chưabáo',
+      },
+      {
+        prop: 'userPhone',
+        label: 'Số điện thoại',
+        useHeaderSlot: true,
+        sortable: true,
+      },
+      {
+        prop: 'department',
+        label: 'bộcửa',
+        sortable: true,
+      },
+      {
+        prop: 'score',
+        label: 'Đánh giá',
+        useSlot: true,
+        sortable: true,
+      },
+      {
+        prop: 'status',
+        label: 'Trạng thái',
+        useSlot: true,
+        sortable: true,
+      },
+      {
+        prop: 'operation',
+        label: 'HanhDong',
+        width: 190,
+        useSlot: true,
+        fixed: 'right',
+      },
+    ],
+  },
+
+  transform: {
+    dataTransformer: (records) => {
+      if (!Array.isArray(records)) return [];
+
+      return records.map((item, index: number) => ({
+        ...item,
+        avatar: ACCOUNT_TABLE_DATA[index % ACCOUNT_TABLE_DATA.length].avatar,
+        department: ['kỹthuậtbộ', 'sinhsản phẩmbộ', 'vậndoanhbộ', 'thịtrườngbộ', 'thiếtkếbộ'][
+          Math.floor(Math.random() * 5)
+        ],
+        score: Math.floor(Math.random() * 5) + 1,
+        status: ['1', '2', '3', '4'][Math.floor(Math.random() * 4)],
+      }));
+    },
+  },
+
+  performance: {
+    enableCache: true,
+    cacheTime: 5 * 60 * 1000,
+    debounceTime: 300,
+    maxCacheSize: 100,
+  },
+
+  hooks: {
+    onSuccess: (data, response) => {
+      addCacheLog(`✅ mạnglạcVui lòngcầuThanhCong: ${data.length} điềuDữ liệu`);
+      addCacheLog(
+        `📝 ứngThongTin: total=${response.total}, current=${response.current}, size=${response.size}`
+      );
+    },
+    onError: (error) => {
+      console.error('❌ Dữ liệuLoadingThatBai:', error);
+      addCacheLog(`❌ Có lỗi từ hệ thống: ${error.message}`);
+      ElMessage.error(error.message);
+    },
+    onCacheHit: (data, response) => {
+      addCacheLog(
+        `🎯 Cachemệnhtrong: ${data.length} điềuDữ liệu (current=${response.current}, size=${response.size})`
+      );
+      ElMessage.info('Dữ liệuđếntừCache');
+    },
+    resetFormCallback: () => {
+      addCacheLog('🔄 FormĐãĐặt lại');
+    },
+  },
+
+  debug: {
+    enableLog: true,
+    logLevel: 'info',
+  },
+});
+
+const handleSelectionChange = (selection: UserListItem[]) => {
+  selectedRows.value = selection;
+};
+
+const handleRowClick = (row: UserListItem) => {
+  logEvent('dòngNhấn', `NhấnrồiNguoiDung: ${row.userName}`);
+};
+
+const handleHeaderClick = (column: { label: string; property: string }) => {
+  logEvent('bảngđầuNhấn', `Nhấnrồi ${column.label} Danh sáchđầu`);
+};
+
+interface SortInfo {
+  prop: string;
+  order: 'ascending' | 'descending' | null;
+}
+
+const handleSortChange = (sortInfo: SortInfo) => {
+  logEvent('xếpthứbiếnhơn', `chữđoạn: ${sortInfo.prop}, phươnghướng: ${sortInfo.order}`);
+};
+
+const logEvent = (type: string, message: string) => {
+  if (!eventDemoEnabled.value) return;
+
+  const time = new Date().toLocaleTimeString();
+  eventLogs.value.unshift({ type, message, time });
+
+  if (eventLogs.value.length > 20) {
+    eventLogs.value = eventLogs.value.slice(0, 20);
+  }
+};
+
+const getEventType = (type: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
+  const typeMap: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
+    dòngNhấn: 'primary',
+    dòngđôichuột: 'success',
+    dòngphảiphím: 'warning',
+    đơnnguyêncáchNhấn: 'info',
+    đơnnguyêncáchđôichuột: 'success',
+    bảngđầuNhấn: 'primary',
+    Chọnbiếnhơn: 'warning',
+    xếpthứbiếnhơn: 'success',
+  };
+  return typeMap[type] || 'info';
+};
+
+const toggleEventDemo = () => {
+  eventDemoEnabled.value = !eventDemoEnabled.value;
+  if (eventDemoEnabled.value) {
+    ElMessage.success('SuKienLắng ngheĐãmởbật，Vui lòngvớiBảngnộpXemHiệu quả');
+  } else {
+    ElMessage.info('SuKienLắng ngheĐãđóngđóng');
+  }
+};
+
+const clearEventLogs = () => {
+  eventLogs.value = [];
+  ElMessage.info('SuKienNhatKyĐãxóakhông');
+};
+
+const handleScrollToTop = () => {
+  tableRef.value?.scrollToTop();
+};
+
+const handleScrollToPosition = () => {
+  tableRef.value?.elTableRef.setScrollTop(200);
+};
+
+const handleToggleSelection = () => {
+  if (selectedRows.value.length === 0) {
+    tableRef.value?.elTableRef.toggleAllSelection();
+    ElMessage.info('Đãtoànvị');
+  } else {
+    tableRef.value?.elTableRef.clearSelection();
+    ElMessage.info('ĐãHủytoànvị');
+  }
+};
+
+const handleGetTableInfo = () => {
+  const info = {
+    dataCount: data.value.length,
+    selectedCount: selectedRows.value.length,
+    columnCount: columns?.value?.length ?? 0,
+    currentPage: pagination.current,
+    pageSize: pagination.size,
+    totalCount: pagination.total,
+  };
+
+  ElMessage.info(`BảngThongTinĐãnhậprađếnBảng tổng quan，khitrước ${info.dataCount} điềuDữ liệu`);
+};
+
+const handleSearch = async () => {
+  await searchBarRef.value.validate();
+
+  replaceSearchParams(buildSearchParams(searchFormState.value));
+  getData();
+};
+
+const handleReset = () => {
+  addCacheLog('🔄 Đặt lạiTìm kiếm');
+
+  resetSearchParams();
+};
+
+const handlePhoneSearch = (value: string) => {
+  searchFormState.value.phone = value;
+  replaceSearchParams(buildSearchParams(searchFormState.value));
+  requestParams.value = { ...searchParams };
+  addCacheLog(`📱 Số điện thoạiTìm kiếm: ${value}`);
+  getDataDebounced();
+};
+
+const handleRefresh = () => {
+  addCacheLog('🔄 tayđộngLàm mới');
+  refreshData();
+};
+
+const handleAdd = () => {
+  ElMessage.success('Thêm mớiNguoiDungThanhCong');
+  refreshCreate();
+};
+
+const handleEdit = (row: UserListItem) => {
+  ElMessage.success(`Chỉnh sửaNguoiDung ${row.userName} ThanhCong`);
+  setTimeout(() => {
+    refreshUpdate();
+  }, 1000);
+};
+
+const handleDelete = async (row: UserListItem) => {
+  try {
+    await ElMessageBox.confirm(`Xác địnhcầnXóaNguoiDung ${row.userName} không？`, 'CanhBao', {
+      confirmButtonText: 'Xác định',
+      cancelButtonText: 'Hủy',
+      type: 'warning',
+    });
+
+    ElMessage.success('XóaThanhCong');
+    setTimeout(() => {
+      refreshRemove();
+    }, 1000);
+  } catch {
+    ElMessage.info('ĐãHủyXóa');
+  }
+};
+
+const handleView = (row: UserListItem) => {
+  ElMessage.info(`XemNguoiDung ${row.userName}`);
+};
+
+const handleBatchDelete = async () => {
+  try {
+    await ElMessageBox.confirm(
+      `Xác địnhcầnXóavịtrongcủa ${selectedRows.value.length} chiếcNguoiDungkhông？`,
+      'CanhBao',
+      {
+        confirmButtonText: 'Xác định',
+        cancelButtonText: 'Hủy',
+        type: 'warning',
+      }
+    );
+
+    ElMessage.success(`lôlượngXóa ${selectedRows.value.length} chiếcNguoiDungThanhCong`);
+    selectedRows.value = [];
+    setTimeout(() => {
+      refreshRemove();
+    }, 1000);
+  } catch {
+    ElMessage.info('ĐãHủyXóa');
+  }
+};
+
+const handleExportSuccess = (filename: string, count: number) => {
+  ElMessage.success(`Xuất file ${count} điềuDữ liệuThanhCong`);
+};
+
+const handleImportSuccess = (data: Record<string, any>[]) => {
+  ElMessage.success(`Nhập file ${data.length} điềuDữ liệuThanhCong`);
+  refreshCreate();
+};
+
+const handleImportError = (error: Error) => {
+  ElMessage.error(`Nhập fileThatBai：${error.message}`);
+};
+
+const handleClearCache = () => {
+  clearCache(CacheInvalidationStrategy.CLEAR_ALL, 'tayđộngxóakhông');
+  cacheKeys.value = [];
+  addCacheLog('🗑️ tayđộngxóakhôngnêncóCache');
+  ElMessage.success('CacheĐãxóakhông');
+};
+
+const handleCleanExpiredCache = () => {
+  const count = clearExpiredCache();
+  addCacheLog(`🧹 xóalýrồi ${count} điềuquakỳCache`);
+  ElMessage.info(`xóalýrồi ${count} điềuquakỳCache`);
+};
+
+const handleCancelRequest = () => {
+  cancelRequest();
+  addCacheLog('❌ HủykhitrướcVui lòngcầu');
+  ElMessage.info('Vui lòngcầuĐãHủy');
+};
+
+const handleClearData = () => {
+  clearData();
+  addCacheLog('🗑️ xóakhôngnêncóDữ liệu');
+  ElMessage.info('Dữ liệuĐãxóakhông');
+};
+
+const handleTestCache = () => {
+  const testPages = [1, 2, 3, 2, 1];
+
+  ElMessage.info('Bắt đầuCacheđonghiệm...');
+  addCacheLog('🧪 Bắt đầuCacheđothử');
+
+  let index = 0;
+  const testInterval = setInterval(() => {
+    if (index >= testPages.length) {
+      clearInterval(testInterval);
+      addCacheLog('✅ Cacheđothửhoànthành');
+      ElMessage.success('Cacheđothửhoànthành！quansátCachethốngkếcủabiếnhóa');
+      return;
+    }
+
+    const page = testPages[index];
+    addCacheLog(`📄 đothửChuyển đổiđếnthứ ${page} trang`);
+
+    requestParams.value = { ...requestParams.value, current: page };
+
+    handleCurrentChange(page);
+    index++;
+  }, 1000);
+};
+
+const addCacheLog = (message: string): void => {
+  const timestamp = new Date().toLocaleTimeString();
+  cacheDebugLogs.value.unshift(`[${timestamp}] ${message}`);
+  if (cacheDebugLogs.value.length > 20) {
+    cacheDebugLogs.value = cacheDebugLogs.value.slice(0, 20);
+  }
+};
+
+const updateCacheKeys = (key: string, operation: 'add' | 'remove' = 'add'): void => {
+  if (operation === 'add' && !cacheKeys.value.includes(key)) {
+    cacheKeys.value.push(key);
+    addCacheLog(`Thêm mớiCachephím: ${getCacheKeySummary(key)}`);
+  } else if (operation === 'remove') {
+    const index = cacheKeys.value.indexOf(key);
+    if (index > -1) {
+      cacheKeys.value.splice(index, 1);
+      addCacheLog(`DichiaCachephím: ${getCacheKeySummary(key)}`);
+    }
+  }
+};
+
+const getCacheKeySummary = (key: string): string => {
+  try {
+    const params = JSON.parse(key);
+    return `trangmã: ${params.current || 1}, Kích thước: ${params.size || 20}${params.name ? ', danhtên: ' + params.name : ''}${params.status ? ', Trạng thái: ' + params.status : ''}`;
+  } catch {
+    return 'vôhiệucủaCachephím';
+  }
+};
+
+const forceRefreshCacheInfo = (): void => {
+  const currentStats = cacheInfo.value;
+  addCacheLog(`CacheThongTinLàm mới: ${currentStats.total} điềuCache`);
+
+  if (currentStats.total === 0) {
+    cacheKeys.value = [];
+  }
+
+  nextTick(() => {});
+};
+
+watch(
+  () => [pagination.current, pagination.size, searchFormState.value],
+  ([current, size, search]) => {
+    requestParams.value = {
+      ...(search as any),
+      current,
+      size,
+    };
+  },
+  { deep: true, immediate: true }
+);
+
+const handleColumnCommand = (command: string): void => {
+  switch (command) {
+    case 'addColumn': {
+      addColumn?.({
+        prop: 'remark',
+        label: 'GhiChu',
+        width: 150,
+        formatter: () => h('span', { style: 'color: #999' }, 'TạmvôGhiChu'),
+      });
+      ElMessage.success('ĐãThêm mới"GhiChu"cột');
+      break;
+    }
+
+    case 'batchAddColumns': {
+      addColumn?.(
+        [
+          {
+            prop: 'remark',
+            label: 'GhiChu',
+            width: 150,
+            formatter: () => h('span', { style: 'color: #999' }, 'TạmvôGhiChu'),
+          },
+          {
+            prop: 'tags',
+            label: 'Tag',
+            width: 120,
+            formatter: () => h('span', { style: 'color: #67c23a' }, 'NguoiDung mới'),
+          },
+        ],
+        5
+      );
+      ElMessage.success('ĐãlôlượngThêm mới"GhiChu"và"Tag"cột');
+      break;
+    }
+
+    case 'toggleColumn': {
+      if (getColumnConfig?.('userPhone')) {
+        toggleColumn?.('userPhone');
+        ElMessage.success('ĐãChuyển đổiSố điện thoạicộtHiển thịTrạng thái');
+      }
+      break;
+    }
+
+    case 'batchToggleColumns': {
+      toggleColumn?.(['userGender', 'userPhone']);
+      ElMessage.success('ĐãlôlượngChuyển đổiGioiTinhvàSố điện thoạicộtHiển thịTrạng thái');
+      break;
+    }
+
+    case 'removeColumn': {
+      removeColumn?.('status');
+      ElMessage.success('ĐãXóaTrạng tháicột');
+      break;
+    }
+
+    case 'batchRemoveColumns': {
+      removeColumn?.(['status', 'score']);
+      ElMessage.success('ĐãlôlượngXóaTrạng tháivàĐánh giácột');
+      break;
+    }
+
+    case 'updateColumn': {
+      updateColumn?.('userPhone', {
+        label: 'liênhệđiệnlời',
+        width: 140,
+      });
+      ElMessage.success('Số điện thoạicộtĐãCập nhậtvì"liênhệđiệnlời"');
+      break;
+    }
+
+    case 'batchUpdateColumns': {
+      updateColumn?.([
+        {
+          prop: 'userGender',
+          updates: {
+            width: 200,
+            label: 'GioiTinh-ĐãCập nhật',
+            sortable: false,
+          },
+        },
+        {
+          prop: 'userPhone',
+          updates: {
+            width: 200,
+            label: 'Số điện thoại-ĐãCập nhật',
+            sortable: false,
+          },
+        },
+      ]);
+      ElMessage.success('ĐãlôlượngCập nhậtGioiTinhvàSố điện thoạicột');
+      break;
+    }
+
+    case 'reorderColumns': {
+      const allCols = getAllColumns?.();
+      if (allCols) {
+        const genderIndex = allCols.findIndex((col) => getColumnKey(col) === 'userGender');
+        const phoneIndex = allCols.findIndex((col) => getColumnKey(col) === 'userPhone');
+
+        if (genderIndex !== -1 && phoneIndex !== -1) {
+          reorderColumns?.(genderIndex, phoneIndex);
+          ElMessage.success('ĐãnộpđổiGioiTinhvàSố điện thoạicộtViTri');
+        }
+      }
+      break;
+    }
+
+    case 'resetColumns': {
+      resetColumns?.();
+      ElMessage.success('ĐãĐặt lạinêncócộtCauHinh');
+      break;
+    }
+
+    default:
+      console.warn('ChưabáocủacộtCauHinhmệnhlệnh:', command);
+  }
+};
+</script>
+
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
     <ElCard class="art-card-xs">
@@ -437,767 +1183,6 @@
     </ElCard>
   </div>
 </template>
-
-<script setup lang="ts">
-import { Permissions } from '@/domain/constants/permissions';
-import { ref, computed, watch, nextTick } from 'vue';
-import {
-  Plus,
-  Delete,
-  Edit,
-  Search,
-  Refresh,
-  QuestionFilled,
-  ArrowDown,
-} from '@element-plus/icons-vue';
-import { ElMessageBox } from 'element-plus';
-import { useTable, CacheInvalidationStrategy } from '@/common/composables/useTable';
-import { fetchGetUserList } from '@/api/auth';
-import { ACCOUNT_TABLE_DATA } from '@/mock/temp/formData';
-import { getColumnKey } from '@/common/composables/useTableColumns';
-
-defineOptions({ name: 'AdvancedTableDemo' });
-
-type UserListItem = Api.SystemManage.UserListItem;
-
-const selectedRows = ref<UserListItem[]>([]);
-
-const tableRef = ref();
-
-const showDebugPanel = ref(false);
-const debugActiveNames = ref(['cache', 'request', 'logs']);
-
-const cacheDebugLogs = ref<string[]>([]);
-const requestParams = ref<any>({
-  current: 1,
-  size: 20,
-  name: '',
-  phone: '',
-  status: '',
-  department: '',
-  daterange: undefined,
-});
-
-const cacheKeys = ref<string[]>([]);
-
-const phoneSearch = ref('');
-
-const eventDemoEnabled = ref(false);
-const eventLogs = ref<Array<{ type: string; message: string; time: string }>>([]);
-
-const tableConfig = ref({
-  height: '100%',
-  fixedHeight: false,
-});
-
-const computedTableHeight = computed(() => {
-  return tableConfig.value.fixedHeight ? '500px' : '';
-});
-
-const searchBarRef = ref();
-
-const rules = {
-  name: [{ required: true, message: 'Vui lòng nhậpTên người dùng', trigger: 'blur' }],
-  phone: [
-    { required: true, message: 'Vui lòng nhậpSố điện thoại', trigger: 'blur' },
-    {
-      pattern: /^1[3456789]\d{9}$/,
-      message: 'Vui lòng nhậpđúngChínhcủaSố điện thoại',
-      trigger: 'blur',
-    },
-  ],
-};
-
-const searchFormState = ref({
-  name: '',
-  phone: '',
-  status: '1',
-  department: '',
-  daterange: ['2025-01-01', '2025-02-10'],
-});
-
-const USER_STATUS_CONFIG = {
-  '1': { type: 'success' as const, text: 'tạiđường' },
-  '2': { type: 'info' as const, text: 'Ngoạiđường' },
-  '3': { type: 'warning' as const, text: 'Bất thường' },
-  '4': { type: 'danger' as const, text: 'tâmtác' },
-} as const;
-
-const searchItems = computed(() => [
-  {
-    key: 'name',
-    label: 'Tên người dùng',
-    type: 'input',
-    props: {
-      placeholder: 'Vui lòng nhậpTên người dùng',
-    },
-  },
-  {
-    key: 'phone',
-    label: 'Số điện thoại',
-    type: 'input',
-    props: {
-      placeholder: 'Vui lòng nhậpSố điện thoại',
-      maxlength: '11',
-    },
-  },
-  {
-    key: 'status',
-    label: 'Trạng thái',
-    type: 'select',
-    options: [
-      { label: 'toànbộ', value: '' },
-      { label: 'tạiđường', value: '1' },
-      { label: 'Ngoạiđường', value: '2' },
-      { label: 'Bất thường', value: '3' },
-      { label: 'tâmtác', value: '4' },
-    ],
-  },
-  {
-    key: 'department',
-    label: 'bộcửa',
-    type: 'select',
-    options: [
-      { label: 'toànbộ', value: '' },
-      { label: 'kỹthuậtbộ', value: 'kỹthuậtbộ' },
-      { label: 'sinhsản phẩmbộ', value: 'sinhsản phẩmbộ' },
-      { label: 'vậndoanhbộ', value: 'vậndoanhbộ' },
-      { label: 'thịtrườngbộ', value: 'thịtrườngbộ' },
-      { label: 'thiếtkếbộ', value: 'thiếtkếbộ' },
-    ],
-  },
-  {
-    key: 'daterange',
-    label: 'Ngàyphạmvi',
-    type: 'daterange',
-    props: {
-      type: 'daterange',
-      startPlaceholder: 'Bắt đầuNgày',
-      endPlaceholder: 'KếtthúcNgày',
-      valueFormat: 'YYYY-MM-DD',
-    },
-  },
-]);
-
-const exportColumns = computed(() => ({
-  userName: { title: 'Tên người dùng', width: 15 },
-  userEmail: { title: 'Email', width: 20 },
-  userPhone: { title: 'Số điện thoại', width: 15 },
-  userGender: { title: 'GioiTinh', width: 10 },
-  department: { title: 'bộcửa', width: 15 },
-  status: {
-    title: 'Trạng thái',
-    width: 10,
-    formatter: (value: string) => getUserStatusConfig(value).text,
-  },
-}));
-
-const getUserStatusConfig = (status: string) => {
-  return (
-    USER_STATUS_CONFIG[status as keyof typeof USER_STATUS_CONFIG] || {
-      type: 'info' as const,
-      text: 'Chưabáo',
-    }
-  );
-};
-
-const buildSearchParams = (params: typeof searchFormState.value) => {
-  const { daterange, ...filtersParams } = params;
-  const [startTime, endTime] = Array.isArray(daterange) ? daterange : [null, null];
-
-  return {
-    ...filtersParams,
-    startTime,
-    endTime,
-  };
-};
-
-const {
-  data,
-  loading,
-  error,
-  hasData,
-
-  pagination,
-
-  handleSizeChange,
-  handleCurrentChange,
-
-  searchParams,
-  replaceSearchParams,
-  resetSearchParams,
-
-  getData,
-  getDataDebounced,
-  clearData,
-
-  refreshData,
-  refreshSoft,
-  refreshCreate,
-  refreshUpdate,
-  refreshRemove,
-
-  cacheInfo,
-  clearCache,
-
-  clearExpiredCache,
-
-  cancelRequest,
-
-  columns,
-  columnChecks,
-  addColumn,
-  removeColumn,
-  updateColumn,
-  toggleColumn,
-  resetColumns,
-  reorderColumns,
-  getColumnConfig,
-  getAllColumns,
-} = useTable({
-  core: {
-    apiFn: (params) => {
-      const requestKey = JSON.stringify(params);
-      console.log('🚀 API Vui lòngcầuTham số:', params);
-      addCacheLog(`🚀 API Vui lòngcầu: current=${params.current}, size=${params.size}`);
-      addCacheLog(`🔑 Vui lòngcầuphím: ${requestKey.substring(0, 100)}...`);
-
-      updateCacheKeys(requestKey);
-
-      return fetchGetUserList(params);
-    },
-    apiParams: {
-      current: 1,
-      size: 20,
-      ...searchFormState.value,
-    },
-
-    excludeParams: ['daterange'],
-
-    immediate: true,
-    columnsFactory: () => [
-      { type: 'selection', width: 50 },
-
-      { type: 'globalIndex', width: 60, label: 'thứsố' },
-      {
-        prop: 'avatar',
-        label: 'NguoiDungThongTin',
-        minWidth: 200,
-        useSlot: true,
-        useHeaderSlot: true,
-        sortable: false,
-      },
-      {
-        prop: 'userGender',
-        label: 'GioiTinh',
-        sortable: true,
-        formatter: (row) => row.userGender || 'Chưabáo',
-      },
-      {
-        prop: 'userPhone',
-        label: 'Số điện thoại',
-        useHeaderSlot: true,
-        sortable: true,
-      },
-      {
-        prop: 'department',
-        label: 'bộcửa',
-        sortable: true,
-      },
-      {
-        prop: 'score',
-        label: 'Đánh giá',
-        useSlot: true,
-        sortable: true,
-      },
-      {
-        prop: 'status',
-        label: 'Trạng thái',
-        useSlot: true,
-        sortable: true,
-      },
-      {
-        prop: 'operation',
-        label: 'HanhDong',
-        width: 190,
-        useSlot: true,
-        fixed: 'right',
-      },
-    ],
-  },
-
-  transform: {
-    dataTransformer: (records) => {
-      if (!Array.isArray(records)) return [];
-
-      return records.map((item, index: number) => ({
-        ...item,
-        avatar: ACCOUNT_TABLE_DATA[index % ACCOUNT_TABLE_DATA.length].avatar,
-        department: ['kỹthuậtbộ', 'sinhsản phẩmbộ', 'vậndoanhbộ', 'thịtrườngbộ', 'thiếtkếbộ'][
-          Math.floor(Math.random() * 5)
-        ],
-        score: Math.floor(Math.random() * 5) + 1,
-        status: ['1', '2', '3', '4'][Math.floor(Math.random() * 4)],
-      }));
-    },
-  },
-
-  performance: {
-    enableCache: true,
-    cacheTime: 5 * 60 * 1000,
-    debounceTime: 300,
-    maxCacheSize: 100,
-  },
-
-  hooks: {
-    onSuccess: (data, response) => {
-      console.log('📊 ứngChiTiet:', response);
-      addCacheLog(`✅ mạnglạcVui lòngcầuThanhCong: ${data.length} điềuDữ liệu`);
-      addCacheLog(
-        `📝 ứngThongTin: total=${response.total}, current=${response.current}, size=${response.size}`
-      );
-    },
-    onError: (error) => {
-      console.error('❌ Dữ liệuLoadingThatBai:', error);
-      addCacheLog(`❌ Có lỗi từ hệ thống: ${error.message}`);
-      ElMessage.error(error.message);
-    },
-    onCacheHit: (data, response) => {
-      console.log('🎯 Cachemệnhtrong:', data.length, 'điều');
-      console.log('🔑 Cacheđếnnguồn:', response);
-      addCacheLog(
-        `🎯 Cachemệnhtrong: ${data.length} điềuDữ liệu (current=${response.current}, size=${response.size})`
-      );
-      ElMessage.info('Dữ liệuđếntừCache');
-    },
-    resetFormCallback: () => {
-      console.log('🔄 FormĐãĐặt lại');
-      addCacheLog('🔄 FormĐãĐặt lại');
-    },
-  },
-
-  debug: {
-    enableLog: true,
-    logLevel: 'info',
-  },
-});
-
-const handleSelectionChange = (selection: UserListItem[]) => {
-  selectedRows.value = selection;
-  console.log('Chọnbiếnhơn:', selection);
-};
-
-const handleRowClick = (row: UserListItem) => {
-  console.log('dòngNhấn:', row);
-  logEvent('dòngNhấn', `NhấnrồiNguoiDung: ${row.userName}`);
-};
-
-const handleHeaderClick = (column: { label: string; property: string }) => {
-  console.log('bảngđầuNhấn:', column);
-  logEvent('bảngđầuNhấn', `Nhấnrồi ${column.label} Danh sáchđầu`);
-};
-
-interface SortInfo {
-  prop: string;
-  order: 'ascending' | 'descending' | null;
-}
-
-const handleSortChange = (sortInfo: SortInfo) => {
-  console.log('xếpthứSuKien:', sortInfo);
-  console.log('xếpthứchữđoạn:', sortInfo.prop);
-  console.log('xếpthứphươnghướng:', sortInfo.order);
-  logEvent('xếpthứbiếnhơn', `chữđoạn: ${sortInfo.prop}, phươnghướng: ${sortInfo.order}`);
-};
-
-const logEvent = (type: string, message: string) => {
-  if (!eventDemoEnabled.value) return;
-
-  const time = new Date().toLocaleTimeString();
-  eventLogs.value.unshift({ type, message, time });
-
-  if (eventLogs.value.length > 20) {
-    eventLogs.value = eventLogs.value.slice(0, 20);
-  }
-};
-
-const getEventType = (type: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
-  const typeMap: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    dòngNhấn: 'primary',
-    dòngđôichuột: 'success',
-    dòngphảiphím: 'warning',
-    đơnnguyêncáchNhấn: 'info',
-    đơnnguyêncáchđôichuột: 'success',
-    bảngđầuNhấn: 'primary',
-    Chọnbiếnhơn: 'warning',
-    xếpthứbiếnhơn: 'success',
-  };
-  return typeMap[type] || 'info';
-};
-
-const toggleEventDemo = () => {
-  eventDemoEnabled.value = !eventDemoEnabled.value;
-  if (eventDemoEnabled.value) {
-    ElMessage.success('SuKienLắng ngheĐãmởbật，Vui lòngvớiBảngnộpXemHiệu quả');
-  } else {
-    ElMessage.info('SuKienLắng ngheĐãđóngđóng');
-  }
-};
-
-const clearEventLogs = () => {
-  eventLogs.value = [];
-  ElMessage.info('SuKienNhatKyĐãxóakhông');
-};
-
-const handleScrollToTop = () => {
-  tableRef.value?.scrollToTop();
-};
-
-const handleScrollToPosition = () => {
-  tableRef.value?.elTableRef.setScrollTop(200);
-};
-
-const handleToggleSelection = () => {
-  if (selectedRows.value.length === 0) {
-    tableRef.value?.elTableRef.toggleAllSelection();
-    ElMessage.info('Đãtoànvị');
-  } else {
-    tableRef.value?.elTableRef.clearSelection();
-    ElMessage.info('ĐãHủytoànvị');
-  }
-};
-
-const handleGetTableInfo = () => {
-  const info = {
-    dataCount: data.value.length,
-    selectedCount: selectedRows.value.length,
-    columnCount: columns?.value?.length ?? 0,
-    currentPage: pagination.current,
-    pageSize: pagination.size,
-    totalCount: pagination.total,
-  };
-
-  console.log('BảngThongTin:', info);
-  ElMessage.info(`BảngThongTinĐãnhậprađếnBảng tổng quan，khitrước ${info.dataCount} điềuDữ liệu`);
-};
-
-const handleSearch = async () => {
-  await searchBarRef.value.validate();
-
-  console.log('Tìm kiếmTham số:', searchFormState.value);
-  replaceSearchParams(buildSearchParams(searchFormState.value));
-  getData();
-};
-
-const handleReset = () => {
-  addCacheLog('🔄 Đặt lạiTìm kiếm');
-
-  resetSearchParams();
-};
-
-const handlePhoneSearch = (value: string) => {
-  searchFormState.value.phone = value;
-  replaceSearchParams(buildSearchParams(searchFormState.value));
-  requestParams.value = { ...searchParams };
-  addCacheLog(`📱 Số điện thoạiTìm kiếm: ${value}`);
-  getDataDebounced();
-};
-
-const handleRefresh = () => {
-  addCacheLog('🔄 tayđộngLàm mới');
-  refreshData();
-};
-
-const handleAdd = () => {
-  ElMessage.success('Thêm mớiNguoiDungThanhCong');
-  refreshCreate();
-};
-
-const handleEdit = (row: UserListItem) => {
-  ElMessage.success(`Chỉnh sửaNguoiDung ${row.userName} ThanhCong`);
-  setTimeout(() => {
-    refreshUpdate();
-  }, 1000);
-};
-
-const handleDelete = async (row: UserListItem) => {
-  try {
-    await ElMessageBox.confirm(`Xác địnhcầnXóaNguoiDung ${row.userName} không？`, 'CanhBao', {
-      confirmButtonText: 'Xác định',
-      cancelButtonText: 'Hủy',
-      type: 'warning',
-    });
-
-    ElMessage.success('XóaThanhCong');
-    setTimeout(() => {
-      refreshRemove();
-    }, 1000);
-  } catch {
-    ElMessage.info('ĐãHủyXóa');
-  }
-};
-
-const handleView = (row: UserListItem) => {
-  ElMessage.info(`XemNguoiDung ${row.userName}`);
-};
-
-const handleBatchDelete = async () => {
-  try {
-    await ElMessageBox.confirm(
-      `Xác địnhcầnXóavịtrongcủa ${selectedRows.value.length} chiếcNguoiDungkhông？`,
-      'CanhBao',
-      {
-        confirmButtonText: 'Xác định',
-        cancelButtonText: 'Hủy',
-        type: 'warning',
-      }
-    );
-
-    ElMessage.success(`lôlượngXóa ${selectedRows.value.length} chiếcNguoiDungThanhCong`);
-    selectedRows.value = [];
-    setTimeout(() => {
-      refreshRemove();
-    }, 1000);
-  } catch {
-    ElMessage.info('ĐãHủyXóa');
-  }
-};
-
-const handleExportSuccess = (filename: string, count: number) => {
-  ElMessage.success(`Xuất file ${count} điềuDữ liệuThanhCong`);
-};
-
-const handleImportSuccess = (data: Record<string, any>[]) => {
-  ElMessage.success(`Nhập file ${data.length} điềuDữ liệuThanhCong`);
-  refreshCreate();
-};
-
-const handleImportError = (error: Error) => {
-  ElMessage.error(`Nhập fileThatBai：${error.message}`);
-};
-
-const handleClearCache = () => {
-  clearCache(CacheInvalidationStrategy.CLEAR_ALL, 'tayđộngxóakhông');
-  cacheKeys.value = [];
-  addCacheLog('🗑️ tayđộngxóakhôngnêncóCache');
-  ElMessage.success('CacheĐãxóakhông');
-};
-
-const handleCleanExpiredCache = () => {
-  const count = clearExpiredCache();
-  addCacheLog(`🧹 xóalýrồi ${count} điềuquakỳCache`);
-  ElMessage.info(`xóalýrồi ${count} điềuquakỳCache`);
-};
-
-const handleCancelRequest = () => {
-  cancelRequest();
-  addCacheLog('❌ HủykhitrướcVui lòngcầu');
-  ElMessage.info('Vui lòngcầuĐãHủy');
-};
-
-const handleClearData = () => {
-  clearData();
-  addCacheLog('🗑️ xóakhôngnêncóDữ liệu');
-  ElMessage.info('Dữ liệuĐãxóakhông');
-};
-
-const handleTestCache = () => {
-  const testPages = [1, 2, 3, 2, 1];
-
-  ElMessage.info('Bắt đầuCacheđonghiệm...');
-  addCacheLog('🧪 Bắt đầuCacheđothử');
-
-  let index = 0;
-  const testInterval = setInterval(() => {
-    if (index >= testPages.length) {
-      clearInterval(testInterval);
-      addCacheLog('✅ Cacheđothửhoànthành');
-      ElMessage.success('Cacheđothửhoànthành！quansátCachethốngkếcủabiếnhóa');
-      return;
-    }
-
-    const page = testPages[index];
-    addCacheLog(`📄 đothửChuyển đổiđếnthứ ${page} trang`);
-
-    requestParams.value = { ...requestParams.value, current: page };
-
-    handleCurrentChange(page);
-    index++;
-  }, 1000);
-};
-
-const addCacheLog = (message: string): void => {
-  const timestamp = new Date().toLocaleTimeString();
-  cacheDebugLogs.value.unshift(`[${timestamp}] ${message}`);
-  if (cacheDebugLogs.value.length > 20) {
-    cacheDebugLogs.value = cacheDebugLogs.value.slice(0, 20);
-  }
-};
-
-const updateCacheKeys = (key: string, operation: 'add' | 'remove' = 'add'): void => {
-  if (operation === 'add' && !cacheKeys.value.includes(key)) {
-    cacheKeys.value.push(key);
-    addCacheLog(`Thêm mớiCachephím: ${getCacheKeySummary(key)}`);
-  } else if (operation === 'remove') {
-    const index = cacheKeys.value.indexOf(key);
-    if (index > -1) {
-      cacheKeys.value.splice(index, 1);
-      addCacheLog(`DichiaCachephím: ${getCacheKeySummary(key)}`);
-    }
-  }
-};
-
-const getCacheKeySummary = (key: string): string => {
-  try {
-    const params = JSON.parse(key);
-    return `trangmã: ${params.current || 1}, Kích thước: ${params.size || 20}${params.name ? ', danhtên: ' + params.name : ''}${params.status ? ', Trạng thái: ' + params.status : ''}`;
-  } catch {
-    return 'vôhiệucủaCachephím';
-  }
-};
-
-const forceRefreshCacheInfo = (): void => {
-  const currentStats = cacheInfo.value;
-  addCacheLog(`CacheThongTinLàm mới: ${currentStats.total} điềuCache`);
-
-  if (currentStats.total === 0) {
-    cacheKeys.value = [];
-  }
-
-  nextTick(() => {
-    console.log('khitrướcCachethốngkế:', cacheInfo.value);
-  });
-};
-
-watch(
-  () => [pagination.current, pagination.size, searchFormState.value],
-  ([current, size, search]) => {
-    requestParams.value = {
-      ...(search as any),
-      current,
-      size,
-    };
-  },
-  { deep: true, immediate: true }
-);
-
-const handleColumnCommand = (command: string): void => {
-  switch (command) {
-    case 'addColumn': {
-      addColumn?.({
-        prop: 'remark',
-        label: 'GhiChu',
-        width: 150,
-        formatter: () => h('span', { style: 'color: #999' }, 'TạmvôGhiChu'),
-      });
-      ElMessage.success('ĐãThêm mới"GhiChu"cột');
-      break;
-    }
-
-    case 'batchAddColumns': {
-      addColumn?.(
-        [
-          {
-            prop: 'remark',
-            label: 'GhiChu',
-            width: 150,
-            formatter: () => h('span', { style: 'color: #999' }, 'TạmvôGhiChu'),
-          },
-          {
-            prop: 'tags',
-            label: 'Tag',
-            width: 120,
-            formatter: () => h('span', { style: 'color: #67c23a' }, 'NguoiDung mới'),
-          },
-        ],
-        5
-      );
-      ElMessage.success('ĐãlôlượngThêm mới"GhiChu"và"Tag"cột');
-      break;
-    }
-
-    case 'toggleColumn': {
-      if (getColumnConfig?.('userPhone')) {
-        toggleColumn?.('userPhone');
-        ElMessage.success('ĐãChuyển đổiSố điện thoạicộtHiển thịTrạng thái');
-      }
-      break;
-    }
-
-    case 'batchToggleColumns': {
-      toggleColumn?.(['userGender', 'userPhone']);
-      ElMessage.success('ĐãlôlượngChuyển đổiGioiTinhvàSố điện thoạicộtHiển thịTrạng thái');
-      break;
-    }
-
-    case 'removeColumn': {
-      removeColumn?.('status');
-      ElMessage.success('ĐãXóaTrạng tháicột');
-      break;
-    }
-
-    case 'batchRemoveColumns': {
-      removeColumn?.(['status', 'score']);
-      ElMessage.success('ĐãlôlượngXóaTrạng tháivàĐánh giácột');
-      break;
-    }
-
-    case 'updateColumn': {
-      updateColumn?.('userPhone', {
-        label: 'liênhệđiệnlời',
-        width: 140,
-      });
-      ElMessage.success('Số điện thoạicộtĐãCập nhậtvì"liênhệđiệnlời"');
-      break;
-    }
-
-    case 'batchUpdateColumns': {
-      updateColumn?.([
-        {
-          prop: 'userGender',
-          updates: {
-            width: 200,
-            label: 'GioiTinh-ĐãCập nhật',
-            sortable: false,
-          },
-        },
-        {
-          prop: 'userPhone',
-          updates: {
-            width: 200,
-            label: 'Số điện thoại-ĐãCập nhật',
-            sortable: false,
-          },
-        },
-      ]);
-      ElMessage.success('ĐãlôlượngCập nhậtGioiTinhvàSố điện thoạicột');
-      break;
-    }
-
-    case 'reorderColumns': {
-      const allCols = getAllColumns?.();
-      if (allCols) {
-        const genderIndex = allCols.findIndex((col) => getColumnKey(col) === 'userGender');
-        const phoneIndex = allCols.findIndex((col) => getColumnKey(col) === 'userPhone');
-
-        if (genderIndex !== -1 && phoneIndex !== -1) {
-          reorderColumns?.(genderIndex, phoneIndex);
-          ElMessage.success('ĐãnộpđổiGioiTinhvàSố điện thoạicộtViTri');
-        }
-      }
-      break;
-    }
-
-    case 'resetColumns': {
-      resetColumns?.();
-      ElMessage.success('ĐãĐặt lạinêncócộtCauHinh');
-      break;
-    }
-
-    default:
-      console.warn('ChưabáocủacộtCauHinhmệnhlệnh:', command);
-  }
-};
-</script>
 
 <style scoped>
 .user-info .el-avatar {

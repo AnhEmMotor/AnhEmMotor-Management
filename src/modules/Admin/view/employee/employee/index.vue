@@ -1,236 +1,3 @@
-<template>
-  <div class="resp-page hr-employee-container flex h-full flex-col gap-4">
-    <div class="employee-page__header flex items-center justify-between gap-3">
-      <h1 class="employee-page__title text-2xl font-semibold">
-        {{ $t('menus.hr.employee') }}
-      </h1>
-      <ElButton
-        v-auth="Permissions.Admin.EmployeeManagement.Create"
-        v-ripple
-        type="primary"
-        @click="handleAdd"
-      >
-        <ElIcon class="mr-1"><Plus /></ElIcon> Thêm nhân viên
-      </ElButton>
-    </div>
-
-    <div class="resp-stats-3 grid grid-cols-1 gap-4 md:grid-cols-3">
-      <ArtStatsCard
-        title="Tổng hồ sơ"
-        :count="stats.total"
-        icon="ri:group-line"
-        iconStyle="bg-primary"
-      />
-      <ArtStatsCard
-        title="Kết quả đang lọc"
-        :count="stats.filtered"
-        icon="ri:filter-3-line"
-        iconStyle="bg-success"
-      />
-      <ArtStatsCard
-        title="Vị trí công việc"
-        :count="stats.positions"
-        icon="ri:briefcase-4-line"
-        iconStyle="bg-warning"
-      />
-    </div>
-
-    <ElCard class="flex-1 art-table-card flex flex-col" shadow="never">
-      <div class="mb-4">
-        <ArtSearchBar
-          v-model="searchForm"
-          :items="dynamicSearchItems"
-          :label-width="80"
-          :span="6"
-          @search="handleSearch"
-          @reset="handleReset"
-        />
-      </div>
-
-      <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="loadData" />
-
-      <ArtTable
-        ref="tableRef"
-        :loading="loading"
-        :data="paginatedEmployees"
-        :columns="columns"
-        :pagination="pagination"
-        @pagination:size-change="handleSizeChange"
-        @pagination:current-change="handleCurrentChange"
-      >
-        <template #fullName="{ row }">
-          <div class="employee-cell flex items-center gap-2">
-            <div
-              class="w-8 h-8 rounded-full bg-primary/10 flex-cc text-primary font-medium text-sm"
-            >
-              {{ getInitial(row.fullName) }}
-            </div>
-            <span class="employee-cell__name">{{ row.fullName }}</span>
-          </div>
-        </template>
-        <template #jobTitle="{ row }">
-          <ElTag type="info" size="small">{{ row.jobTitle }}</ElTag>
-        </template>
-        <template #baseSalary="{ row }">
-          <span class="employee-value employee-value--strong font-medium">{{
-            formatCurrency(row.baseSalary)
-          }}</span>
-        </template>
-        <template #contractDate="{ row }">
-          {{ formatDate(row.contractDate) }}
-        </template>
-        <template #operation="{ row }">
-          <div class="flex gap-2 justify-center">
-            <ArtButtonTable
-              type="view"
-              @click="handleView(row)"
-              v-auth="Permissions.Admin.EmployeeManagement.View"
-            />
-            <ArtButtonTable
-              type="edit"
-              @click="handleEdit(row)"
-              v-auth="Permissions.Admin.EmployeeManagement.Edit"
-            />
-            <ArtButtonTable
-              type="delete"
-              @click="handleDelete(row)"
-              v-auth="Permissions.Admin.EmployeeManagement.Delete"
-            />
-          </div>
-        </template>
-      </ArtTable>
-    </ElCard>
-
-    <ElDialog
-      v-model="detailVisible"
-      title="Hồ sơ chi tiết nhân viên"
-      width="600px"
-      class="resp-dialog employee-dialog"
-      destroy-on-close
-    >
-      <div
-        v-if="selectedEmployee"
-        v-loading="detailLoading"
-        class="employee-detail-content mx-auto max-w-md px-2"
-      >
-        <div class="employee-detail__header mb-6 flex items-center gap-4 border-b pb-4">
-          <div
-            class="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium text-2xl"
-          >
-            {{ getInitial(selectedEmployee.fullName) }}
-          </div>
-          <div>
-            <h3 class="employee-detail__name text-lg font-semibold">
-              {{ selectedEmployee.fullName }}
-            </h3>
-            <p class="employee-detail__role mt-1 text-sm">
-              {{ selectedEmployee.jobTitle }}
-            </p>
-          </div>
-        </div>
-
-        <ElForm label-width="140px" class="employee-detail-form" label-position="left">
-          <ElFormItem label="Họ và tên" class="!mb-2">
-            <span class="employee-value employee-value--strong font-medium">{{
-              selectedEmployee.fullName
-            }}</span>
-          </ElFormItem>
-          <ElFormItem label="Email" class="!mb-2">
-            <span class="employee-value">{{ selectedEmployee.email }}</span>
-          </ElFormItem>
-          <ElFormItem label="Vị trí / Chức vụ" class="!mb-2">
-            <ElTag size="small" type="info">{{ selectedEmployee.jobTitle }}</ElTag>
-          </ElFormItem>
-          <ElFormItem label="CMND / CCCD" class="!mb-2">
-            <span class="employee-value">{{ selectedEmployee.identityNumber || '---' }}</span>
-          </ElFormItem>
-          <ElFormItem label="Mức lương cơ bản" class="!mb-2">
-            <span class="employee-value--accent font-semibold">{{
-              formatCurrency(selectedEmployee.baseSalary)
-            }}</span>
-          </ElFormItem>
-          <ElFormItem label="Ngày bắt đầu" class="!mb-2">
-            <span class="employee-value">{{ formatDate(selectedEmployee.contractDate) }}</span>
-          </ElFormItem>
-          <ElFormItem label="Địa chỉ" class="!mb-2">
-            <span class="employee-value">{{ selectedEmployee.address || '---' }}</span>
-          </ElFormItem>
-          <ElFormItem label="Ngân hàng" class="!mb-2">
-            <span class="employee-value">{{ selectedEmployee.bankName || '---' }}</span>
-          </ElFormItem>
-          <ElFormItem label="Số tài khoản" class="!mb-2">
-            <span class="employee-value font-medium">{{
-              selectedEmployee.bankAccountNumber || '---'
-            }}</span>
-          </ElFormItem>
-        </ElForm>
-      </div>
-      <template #footer>
-        <span class="dialog-footer">
-          <ElButton @click="detailVisible = false">Đóng</ElButton>
-        </span>
-      </template>
-    </ElDialog>
-
-    <ElDialog
-      v-model="dialogVisible"
-      :title="dialogTitle"
-      width="600px"
-      class="resp-dialog employee-dialog"
-      destroy-on-close
-    >
-      <ElForm ref="formRef" :model="form" :rules="rules" label-width="140px" class="mt-4">
-        <ElFormItem label="Họ và tên" prop="fullName">
-          <ElInput v-model="form.fullName" placeholder="Nhập họ và tên" />
-        </ElFormItem>
-        <ElFormItem label="Email" prop="email">
-          <ElInput v-model="form.email" placeholder="Nhập địa chỉ email" />
-        </ElFormItem>
-        <ElFormItem label="Vị trí / Chức vụ" prop="jobTitle">
-          <ElInput v-model="form.jobTitle" placeholder="Nhập vị trí / chức vụ" />
-        </ElFormItem>
-        <ElFormItem label="Mức lương cơ bản" prop="baseSalary">
-          <ElInputNumber
-            v-model="form.baseSalary"
-            :min="0"
-            :step="1000000"
-            style="width: 100%"
-            placeholder="Nhập mức lương"
-          />
-        </ElFormItem>
-        <ElFormItem label="CMND / CCCD" prop="identityNumber">
-          <ElInput v-model="form.identityNumber" placeholder="Nhập số CMND/CCCD" />
-        </ElFormItem>
-        <ElFormItem label="Ngày bắt đầu" prop="contractDate">
-          <ElDatePicker
-            v-model="form.contractDate"
-            type="date"
-            placeholder="Chọn ngày bắt đầu"
-            format="DD/MM/YYYY"
-            value-format="YYYY-MM-DD"
-            style="width: 100%"
-          />
-        </ElFormItem>
-        <ElFormItem label="Địa chỉ" prop="address">
-          <ElInput v-model="form.address" placeholder="Nhập địa chỉ" />
-        </ElFormItem>
-        <ElFormItem label="Ngân hàng" prop="bankName">
-          <ElInput v-model="form.bankName" placeholder="Tên ngân hàng" />
-        </ElFormItem>
-        <ElFormItem label="Số tài khoản" prop="bankAccountNumber">
-          <ElInput v-model="form.bankAccountNumber" placeholder="Số tài khoản ngân hàng" />
-        </ElFormItem>
-      </ElForm>
-      <template #footer>
-        <span class="dialog-footer">
-          <ElButton @click="dialogVisible = false">Hủy</ElButton>
-          <ElButton type="primary" :loading="submitting" @click="handleSubmit"> Xác nhận </ElButton>
-        </span>
-      </template>
-    </ElDialog>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { Permissions } from '@/domain/constants/permissions';
 import { Plus } from '@element-plus/icons-vue';
@@ -491,6 +258,239 @@ onMounted(() => {
   loadData();
 });
 </script>
+
+<template>
+  <div class="resp-page hr-employee-container flex h-full flex-col gap-4">
+    <div class="employee-page__header flex items-center justify-between gap-3">
+      <h1 class="employee-page__title text-2xl font-semibold">
+        {{ $t('menus.hr.employee') }}
+      </h1>
+      <ElButton
+        v-auth="Permissions.Admin.EmployeeManagement.Create"
+        v-ripple
+        type="primary"
+        @click="handleAdd"
+      >
+        <ElIcon class="mr-1"><Plus /></ElIcon> Thêm nhân viên
+      </ElButton>
+    </div>
+
+    <div class="resp-stats-3 grid grid-cols-1 gap-4 md:grid-cols-3">
+      <ArtStatsCard
+        title="Tổng hồ sơ"
+        :count="stats.total"
+        icon="ri:group-line"
+        iconStyle="bg-primary"
+      />
+      <ArtStatsCard
+        title="Kết quả đang lọc"
+        :count="stats.filtered"
+        icon="ri:filter-3-line"
+        iconStyle="bg-success"
+      />
+      <ArtStatsCard
+        title="Vị trí công việc"
+        :count="stats.positions"
+        icon="ri:briefcase-4-line"
+        iconStyle="bg-warning"
+      />
+    </div>
+
+    <ElCard class="flex-1 art-table-card flex flex-col" shadow="never">
+      <div class="mb-4">
+        <ArtSearchBar
+          v-model="searchForm"
+          :items="dynamicSearchItems"
+          :label-width="80"
+          :span="6"
+          @search="handleSearch"
+          @reset="handleReset"
+        />
+      </div>
+
+      <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="loadData" />
+
+      <ArtTable
+        ref="tableRef"
+        :loading="loading"
+        :data="paginatedEmployees"
+        :columns="columns"
+        :pagination="pagination"
+        @pagination:size-change="handleSizeChange"
+        @pagination:current-change="handleCurrentChange"
+      >
+        <template #fullName="{ row }">
+          <div class="employee-cell flex items-center gap-2">
+            <div
+              class="w-8 h-8 rounded-full bg-primary/10 flex-cc text-primary font-medium text-sm"
+            >
+              {{ getInitial(row.fullName) }}
+            </div>
+            <span class="employee-cell__name">{{ row.fullName }}</span>
+          </div>
+        </template>
+        <template #jobTitle="{ row }">
+          <ElTag type="info" size="small">{{ row.jobTitle }}</ElTag>
+        </template>
+        <template #baseSalary="{ row }">
+          <span class="employee-value employee-value--strong font-medium">{{
+            formatCurrency(row.baseSalary)
+          }}</span>
+        </template>
+        <template #contractDate="{ row }">
+          {{ formatDate(row.contractDate) }}
+        </template>
+        <template #operation="{ row }">
+          <div class="flex gap-2 justify-center">
+            <ArtButtonTable
+              type="view"
+              @click="handleView(row)"
+              v-auth="Permissions.Admin.EmployeeManagement.View"
+            />
+            <ArtButtonTable
+              type="edit"
+              @click="handleEdit(row)"
+              v-auth="Permissions.Admin.EmployeeManagement.Edit"
+            />
+            <ArtButtonTable
+              type="delete"
+              @click="handleDelete(row)"
+              v-auth="Permissions.Admin.EmployeeManagement.Delete"
+            />
+          </div>
+        </template>
+      </ArtTable>
+    </ElCard>
+
+    <ElDialog
+      v-model="detailVisible"
+      title="Hồ sơ chi tiết nhân viên"
+      width="600px"
+      class="resp-dialog employee-dialog"
+      destroy-on-close
+    >
+      <div
+        v-if="selectedEmployee"
+        v-loading="detailLoading"
+        class="employee-detail-content mx-auto max-w-md px-2"
+      >
+        <div class="employee-detail__header mb-6 flex items-center gap-4 border-b pb-4">
+          <div
+            class="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium text-2xl"
+          >
+            {{ getInitial(selectedEmployee.fullName) }}
+          </div>
+          <div>
+            <h3 class="employee-detail__name text-lg font-semibold">
+              {{ selectedEmployee.fullName }}
+            </h3>
+            <p class="employee-detail__role mt-1 text-sm">
+              {{ selectedEmployee.jobTitle }}
+            </p>
+          </div>
+        </div>
+
+        <ElForm label-width="140px" class="employee-detail-form" label-position="left">
+          <ElFormItem label="Họ và tên" class="!mb-2">
+            <span class="employee-value employee-value--strong font-medium">{{
+              selectedEmployee.fullName
+            }}</span>
+          </ElFormItem>
+          <ElFormItem label="Email" class="!mb-2">
+            <span class="employee-value">{{ selectedEmployee.email }}</span>
+          </ElFormItem>
+          <ElFormItem label="Vị trí / Chức vụ" class="!mb-2">
+            <ElTag size="small" type="info">{{ selectedEmployee.jobTitle }}</ElTag>
+          </ElFormItem>
+          <ElFormItem label="CMND / CCCD" class="!mb-2">
+            <span class="employee-value">{{ selectedEmployee.identityNumber || '---' }}</span>
+          </ElFormItem>
+          <ElFormItem label="Mức lương cơ bản" class="!mb-2">
+            <span class="employee-value--accent font-semibold">{{
+              formatCurrency(selectedEmployee.baseSalary)
+            }}</span>
+          </ElFormItem>
+          <ElFormItem label="Ngày bắt đầu" class="!mb-2">
+            <span class="employee-value">{{ formatDate(selectedEmployee.contractDate) }}</span>
+          </ElFormItem>
+          <ElFormItem label="Địa chỉ" class="!mb-2">
+            <span class="employee-value">{{ selectedEmployee.address || '---' }}</span>
+          </ElFormItem>
+          <ElFormItem label="Ngân hàng" class="!mb-2">
+            <span class="employee-value">{{ selectedEmployee.bankName || '---' }}</span>
+          </ElFormItem>
+          <ElFormItem label="Số tài khoản" class="!mb-2">
+            <span class="employee-value font-medium">{{
+              selectedEmployee.bankAccountNumber || '---'
+            }}</span>
+          </ElFormItem>
+        </ElForm>
+      </div>
+      <template #footer>
+        <span class="dialog-footer">
+          <ElButton @click="detailVisible = false">Đóng</ElButton>
+        </span>
+      </template>
+    </ElDialog>
+
+    <ElDialog
+      v-model="dialogVisible"
+      :title="dialogTitle"
+      width="600px"
+      class="resp-dialog employee-dialog"
+      destroy-on-close
+    >
+      <ElForm ref="formRef" :model="form" :rules="rules" label-width="140px" class="mt-4">
+        <ElFormItem label="Họ và tên" prop="fullName">
+          <ElInput v-model="form.fullName" placeholder="Nhập họ và tên" />
+        </ElFormItem>
+        <ElFormItem label="Email" prop="email">
+          <ElInput v-model="form.email" placeholder="Nhập địa chỉ email" />
+        </ElFormItem>
+        <ElFormItem label="Vị trí / Chức vụ" prop="jobTitle">
+          <ElInput v-model="form.jobTitle" placeholder="Nhập vị trí / chức vụ" />
+        </ElFormItem>
+        <ElFormItem label="Mức lương cơ bản" prop="baseSalary">
+          <ElInputNumber
+            v-model="form.baseSalary"
+            :min="0"
+            :step="1000000"
+            style="width: 100%"
+            placeholder="Nhập mức lương"
+          />
+        </ElFormItem>
+        <ElFormItem label="CMND / CCCD" prop="identityNumber">
+          <ElInput v-model="form.identityNumber" placeholder="Nhập số CMND/CCCD" />
+        </ElFormItem>
+        <ElFormItem label="Ngày bắt đầu" prop="contractDate">
+          <ElDatePicker
+            v-model="form.contractDate"
+            type="date"
+            placeholder="Chọn ngày bắt đầu"
+            format="DD/MM/YYYY"
+            value-format="YYYY-MM-DD"
+            style="width: 100%"
+          />
+        </ElFormItem>
+        <ElFormItem label="Địa chỉ" prop="address">
+          <ElInput v-model="form.address" placeholder="Nhập địa chỉ" />
+        </ElFormItem>
+        <ElFormItem label="Ngân hàng" prop="bankName">
+          <ElInput v-model="form.bankName" placeholder="Tên ngân hàng" />
+        </ElFormItem>
+        <ElFormItem label="Số tài khoản" prop="bankAccountNumber">
+          <ElInput v-model="form.bankAccountNumber" placeholder="Số tài khoản ngân hàng" />
+        </ElFormItem>
+      </ElForm>
+      <template #footer>
+        <span class="dialog-footer">
+          <ElButton @click="dialogVisible = false">Hủy</ElButton>
+          <ElButton type="primary" :loading="submitting" @click="handleSubmit"> Xác nhận </ElButton>
+        </span>
+      </template>
+    </ElDialog>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .hr-employee-container {

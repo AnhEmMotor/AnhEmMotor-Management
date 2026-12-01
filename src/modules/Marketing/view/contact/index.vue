@@ -1,3 +1,309 @@
+<script setup lang="ts">
+import { API_BASE_URL } from '@/config/endpoints';
+
+import { ref, watch, computed, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
+import { ElMessage } from 'element-plus';
+import { storeToRefs } from 'pinia';
+import { useContactStore } from '@/application/store/contact';
+import { useSettingStore } from '@/application/store/setting';
+import { useUserStore } from '@/application/store/user';
+import { ContactApi } from '@/api/customer/contact.api';
+import {
+  SupportStatuses,
+  FeedbackStatuses,
+  CandidateStatuses,
+} from '@/infrastructure/api/contact.api';
+import { resolveContactId, type Contact } from '@/types';
+import SupportWorkflowPanel from './components/SupportWorkflowPanel.vue';
+
+defineOptions({ name: 'ContactManagement' });
+const route = useRoute();
+const contactStore = useContactStore();
+const userStore = useUserStore();
+const { isDark } = storeToRefs(useSettingStore());
+
+const requestedTab = String(route.query.tab ?? 'support');
+const activeTab = ref(
+  ['support', 'feedback', 'candidate'].includes(requestedTab) ? requestedTab : 'support'
+);
+const searchQuery = ref('');
+const statusFilter = ref('');
+const replyDraft = ref('');
+const noteDraft = ref('');
+const assignDialogVisible = ref(false);
+const assignedUser = ref('');
+const ratingSubmitting = ref(false);
+
+const userOptions = ref<{ id: string; name: string }[]>([]);
+const userOptionsLoading = ref(false);
+
+const fetchAssignableUsers = async () => {
+  userOptionsLoading.value = true;
+  try {
+    const users = await ContactApi.getAssignableUsers();
+    userOptions.value = (users || [])
+      .filter((user) => user.id)
+      .map((user) => ({
+        id: user.id,
+        name: user.fullName || user.email || user.id,
+      }));
+  } catch {
+    userOptions.value = [];
+    ElMessage.error('Không thể tải danh sách nhân viên');
+  } finally {
+    userOptionsLoading.value = false;
+  }
+};
+
+const tableHeaderStyle = computed(() => ({
+  background: isDark.value ? '#111827' : '#f8fafc',
+  color: isDark.value ? '#cbd5e1' : '#64748b',
+  fontSize: '11px',
+  fontWeight: 700,
+  textTransform: 'uppercase',
+  letterSpacing: '0.05em',
+  borderColor: isDark.value ? 'rgb(255 255 255 / 10%)' : '#f1f5f9',
+}));
+
+onMounted(async () => {
+  contactStore.setFilter(activeTab.value, statusFilter.value);
+  await Promise.all([contactStore.fetchList(), fetchAssignableUsers()]);
+});
+
+watch(activeTab, () => {
+  searchQuery.value = '';
+  statusFilter.value = '';
+  contactStore.setFilter(activeTab.value, statusFilter.value);
+  contactStore.fetchList();
+});
+
+const activeItem = computed(() => contactStore.activeItem as any);
+const activeSupportRequest = computed<Contact.SupportRequest | null>(() =>
+  activeTab.value === 'support' ? (contactStore.activeItem as Contact.SupportRequest | null) : null
+);
+const isAssignedToCurrentUser = computed(() => {
+  const assignedUserId = activeSupportRequest.value?.assignedUserId;
+  const currentUserId = userStore.getUserInfo.userId;
+  return Boolean(
+    assignedUserId &&
+    currentUserId &&
+    assignedUserId.toLowerCase() === String(currentUserId).toLowerCase()
+  );
+});
+
+watch(
+  activeItem,
+  (newVal) => {
+    if (newVal) {
+      noteDraft.value = (newVal as any).internalNote || '';
+    } else {
+      noteDraft.value = '';
+    }
+  },
+  { immediate: true }
+);
+
+const onTabChange = () => {
+  contactStore.clearActive();
+  replyDraft.value = '';
+};
+const onSearch = () => {
+  contactStore.fetchList();
+};
+const onFilterChange = () => {
+  contactStore.setFilter(activeTab.value, statusFilter.value);
+  contactStore.fetchList();
+};
+const selectItem = (row: Contact.ContactItem) => {
+  contactStore.selectItem(row);
+  replyDraft.value = '';
+};
+const closeDetail = () => {
+  contactStore.clearActive();
+  replyDraft.value = '';
+};
+
+const categoryStyle = (cat: string) => {
+  const m: Record<string, string> = {
+    Technical: 'bg-violet-600 text-white',
+    Billing: 'bg-teal-600 text-white',
+    Quality: 'bg-red-600 text-white',
+    Service: 'bg-orange-500 text-white',
+    Speed: 'bg-cyan-600 text-white',
+    Rating: 'bg-blue-600 text-white',
+    General: 'bg-slate-500 text-white',
+    Sales: 'bg-emerald-600 text-white',
+    AfterSales: 'bg-amber-500 text-white',
+    Maintenance: 'bg-yellow-600 text-white',
+    Order: 'bg-indigo-600 text-white',
+    Other: 'bg-gray-400 text-white',
+  };
+  return m[cat] || 'bg-slate-400 text-white';
+};
+
+const statusStyle = (status: string) => {
+  const m: Record<string, string> = {
+    New: 'bg-red-50 text-red-600 border-red-100',
+    Pending: 'bg-red-50 text-red-600 border-red-100',
+    InProgress: 'bg-blue-50 text-blue-600 border-blue-200',
+    Interview: 'bg-blue-50 text-blue-600 border-blue-200',
+    Read: 'bg-amber-50 text-amber-600 border-amber-100',
+    Closed: 'bg-slate-100 text-slate-600 border-slate-200',
+    Resolved: 'bg-emerald-50 text-emerald-600 border-emerald-100',
+    Offer: 'bg-emerald-50 text-emerald-600 border-emerald-100',
+    Rejected: 'bg-red-50 text-red-600 border-red-100',
+  };
+  return m[status] || 'bg-slate-100 text-slate-600 border-slate-200';
+};
+const cvFileUrl = computed(() => (activeItem.value as Contact.JobApplication)?.cvFileUrl ?? '');
+
+const isLegacyCv = computed(() => {
+  if (!cvFileUrl.value) return false;
+  return (
+    !cvFileUrl.value.startsWith('cv/') &&
+    !cvFileUrl.value.startsWith('http://') &&
+    !cvFileUrl.value.startsWith('https://')
+  );
+});
+const cvExtension = computed(() => cvFileUrl.value.split('.').pop()?.toLowerCase() ?? '');
+
+const isCvImage = computed(() => {
+  return ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(cvExtension.value);
+});
+
+const isCvPdf = computed(() => {
+  return cvExtension.value === 'pdf';
+});
+
+const isCvWord = computed(() => {
+  return ['doc', 'docx'].includes(cvExtension.value);
+});
+
+const cvFileName = computed(() => {
+  if (!cvFileUrl.value) return '';
+  return cvFileUrl.value.split('/').pop() ?? cvFileUrl.value;
+});
+
+const getFullCvUrl = (url: string | undefined) => {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  const baseUrl = API_BASE_URL;
+  return `${baseUrl}/api/v1/MediaFile/view-image/${url}`;
+};
+
+const handleReply = async () => {
+  if (!replyDraft.value.trim() || !contactStore.activeItem) return;
+  const contactId = resolveContactId(contactStore.activeItem);
+  if (contactId === null) {
+    ElMessage.error('Không tìm thấy mã liên hệ gốc. Vui lòng tải lại dữ liệu trước khi phản hồi.');
+    return;
+  }
+  try {
+    const sent = await contactStore.sendReply(
+      contactId,
+      replyDraft.value,
+      contactStore.activeItem.id,
+      activeTab.value
+    );
+    if (sent) replyDraft.value = '';
+  } catch {}
+};
+
+const tableData = computed(() => contactStore.records);
+const activeItemSubject = computed(
+  () => (activeItem.value as Contact.SupportRequest)?.subject ?? ''
+);
+const activeItemEmail = computed(
+  () => activeItem.value?.contact?.email ?? (activeItem.value as any)?.email ?? ''
+);
+const activeItemPhone = computed(
+  () => activeItem.value?.contact?.phoneNumber ?? (activeItem.value as any)?.phoneNumber ?? ''
+);
+const activeItemContent = computed(
+  () => activeItem.value?.contact?.content ?? (activeItem.value as any)?.content ?? ''
+);
+const activeItemOrderCode = computed(
+  () => (activeItem.value as Contact.SupportRequest)?.orderCode ?? ''
+);
+const activeItemCustomerName = computed(
+  () => (activeItem.value as Contact.CustomerFeedback)?.customerName ?? ''
+);
+const activeItemFeedbackArea = computed(
+  () => (activeItem.value as Contact.CustomerFeedback)?.feedbackArea ?? ''
+);
+const activeItemFullName = computed(
+  () => (activeItem.value as Contact.JobApplication)?.fullName ?? ''
+);
+const activeItemAppliedPosition = computed(
+  () => (activeItem.value as Contact.JobApplication)?.appliedPosition ?? ''
+);
+const activeItemCoverLetter = computed(
+  () => (activeItem.value as Contact.JobApplication)?.coverLetter ?? ''
+);
+
+const handleStatus = async (newStatus: string) => {
+  if (!contactStore.activeItem) return;
+  if (activeTab.value === 'support' && !isAssignedToCurrentUser.value) {
+    ElMessage.warning('Chỉ nhân viên được phân công mới có thể xử lý yêu cầu');
+    return;
+  }
+  await contactStore.updateStatus(contactStore.activeItem.id, activeTab.value, newStatus);
+};
+
+const handleRateCustomer = async (payload: { rating: number; comment: string }) => {
+  if (!activeSupportRequest.value) return;
+  if (!isAssignedToCurrentUser.value) {
+    ElMessage.warning('Chỉ nhân viên được phân công mới có thể đánh giá');
+    return;
+  }
+  ratingSubmitting.value = true;
+  try {
+    await contactStore.rateSupportCustomer(
+      activeSupportRequest.value.id,
+      payload.rating,
+      payload.comment
+    );
+  } finally {
+    ratingSubmitting.value = false;
+  }
+};
+
+const saveNote = async () => {
+  if (!contactStore.activeItem) return;
+  const contactId = resolveContactId(contactStore.activeItem);
+  if (contactId === null) {
+    ElMessage.error(
+      'Không tìm thấy mã liên hệ gốc. Vui lòng tải lại dữ liệu trước khi lưu ghi chú.'
+    );
+    return;
+  }
+  await contactStore.saveInternalNote(contactId, noteDraft.value);
+};
+
+const downloadCvUrl = (url: string) => {
+  if (url) window.open(url, '_blank');
+};
+const openAssignDialog = () => {
+  const currentAssignedUserId =
+    (contactStore.activeItem as Contact.SupportRequest | null)?.assignedUserId ?? '';
+  const isValidOption = userOptions.value.some((option) => option.id === currentAssignedUserId);
+  assignedUser.value = isValidOption ? currentAssignedUserId : '';
+  assignDialogVisible.value = true;
+};
+const handleAssign = async () => {
+  if (!contactStore.activeItem || activeTab.value !== 'support') {
+    ElMessage.warning('Chỉ yêu cầu hỗ trợ mới có thể phân công');
+    return;
+  }
+  const assigned = await contactStore.assignSupportRequest(
+    contactStore.activeItem.id,
+    assignedUser.value || null
+  );
+  if (assigned) assignDialogVisible.value = false;
+};
+</script>
+
 <template>
   <div class="resp-page contact-page min-h-full dark:text-slate-100 pb-6">
     <div
@@ -917,312 +1223,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { API_BASE_URL } from '@/config/endpoints';
-
-import { ref, watch, computed, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
-import { ElMessage } from 'element-plus';
-import { storeToRefs } from 'pinia';
-import { useContactStore } from '@/application/store/contact';
-import { useSettingStore } from '@/application/store/setting';
-import { useUserStore } from '@/application/store/user';
-import { ContactApi } from '@/api/customer/contact.api';
-import {
-  SupportStatuses,
-  FeedbackStatuses,
-  CandidateStatuses,
-} from '@/infrastructure/api/contact.api';
-import { resolveContactId, type Contact } from '@/types';
-import SupportWorkflowPanel from './components/SupportWorkflowPanel.vue';
-
-defineOptions({ name: 'ContactManagement' });
-const route = useRoute();
-const contactStore = useContactStore();
-const userStore = useUserStore();
-const { isDark } = storeToRefs(useSettingStore());
-
-const requestedTab = String(route.query.tab ?? 'support');
-const activeTab = ref(
-  ['support', 'feedback', 'candidate'].includes(requestedTab) ? requestedTab : 'support'
-);
-const searchQuery = ref('');
-const statusFilter = ref('');
-const replyDraft = ref('');
-const noteDraft = ref('');
-const assignDialogVisible = ref(false);
-const assignedUser = ref('');
-const ratingSubmitting = ref(false);
-
-const userOptions = ref<{ id: string; name: string }[]>([]);
-const userOptionsLoading = ref(false);
-
-const fetchAssignableUsers = async () => {
-  userOptionsLoading.value = true;
-  try {
-    const users = await ContactApi.getAssignableUsers();
-    userOptions.value = (users || [])
-      .filter((user) => user.id)
-      .map((user) => ({
-        id: user.id,
-        name: user.fullName || user.email || user.id,
-      }));
-  } catch {
-    userOptions.value = [];
-    ElMessage.error('Không thể tải danh sách nhân viên');
-  } finally {
-    userOptionsLoading.value = false;
-  }
-};
-
-const tableHeaderStyle = computed(() => ({
-  background: isDark.value ? '#111827' : '#f8fafc',
-  color: isDark.value ? '#cbd5e1' : '#64748b',
-  fontSize: '11px',
-  fontWeight: 700,
-  textTransform: 'uppercase',
-  letterSpacing: '0.05em',
-  borderColor: isDark.value ? 'rgb(255 255 255 / 10%)' : '#f1f5f9',
-}));
-
-onMounted(async () => {
-  contactStore.setFilter(activeTab.value, statusFilter.value);
-  await Promise.all([contactStore.fetchList(), fetchAssignableUsers()]);
-});
-
-watch(activeTab, () => {
-  searchQuery.value = '';
-  statusFilter.value = '';
-  contactStore.setFilter(activeTab.value, statusFilter.value);
-  contactStore.fetchList();
-});
-
-const activeItem = computed(() => contactStore.activeItem as any);
-const activeSupportRequest = computed<Contact.SupportRequest | null>(() =>
-  activeTab.value === 'support' ? (contactStore.activeItem as Contact.SupportRequest | null) : null
-);
-const isAssignedToCurrentUser = computed(() => {
-  const assignedUserId = activeSupportRequest.value?.assignedUserId;
-  const currentUserId = userStore.getUserInfo.userId;
-  return Boolean(
-    assignedUserId &&
-    currentUserId &&
-    assignedUserId.toLowerCase() === String(currentUserId).toLowerCase()
-  );
-});
-
-watch(
-  activeItem,
-  (newVal) => {
-    if (newVal) {
-      noteDraft.value = (newVal as any).internalNote || '';
-    } else {
-      noteDraft.value = '';
-    }
-  },
-  { immediate: true }
-);
-
-const onTabChange = () => {
-  contactStore.clearActive();
-  replyDraft.value = '';
-};
-const onSearch = () => {
-  contactStore.fetchList();
-};
-const onFilterChange = () => {
-  contactStore.setFilter(activeTab.value, statusFilter.value);
-  contactStore.fetchList();
-};
-const selectItem = (row: Contact.ContactItem) => {
-  contactStore.selectItem(row);
-  replyDraft.value = '';
-};
-const closeDetail = () => {
-  contactStore.clearActive();
-  replyDraft.value = '';
-};
-
-const categoryStyle = (cat: string) => {
-  const m: Record<string, string> = {
-    Technical: 'bg-violet-600 text-white',
-    Billing: 'bg-teal-600 text-white',
-    Quality: 'bg-red-600 text-white',
-    Service: 'bg-orange-500 text-white',
-    Speed: 'bg-cyan-600 text-white',
-    Rating: 'bg-blue-600 text-white',
-    General: 'bg-slate-500 text-white',
-    Sales: 'bg-emerald-600 text-white',
-    AfterSales: 'bg-amber-500 text-white',
-    Maintenance: 'bg-yellow-600 text-white',
-    Order: 'bg-indigo-600 text-white',
-    Other: 'bg-gray-400 text-white',
-  };
-  return m[cat] || 'bg-slate-400 text-white';
-};
-
-const statusStyle = (status: string) => {
-  const m: Record<string, string> = {
-    New: 'bg-red-50 text-red-600 border-red-100',
-    Pending: 'bg-red-50 text-red-600 border-red-100',
-    InProgress: 'bg-blue-50 text-blue-600 border-blue-200',
-    Interview: 'bg-blue-50 text-blue-600 border-blue-200',
-    Read: 'bg-amber-50 text-amber-600 border-amber-100',
-    Closed: 'bg-slate-100 text-slate-600 border-slate-200',
-    Resolved: 'bg-emerald-50 text-emerald-600 border-emerald-100',
-    Offer: 'bg-emerald-50 text-emerald-600 border-emerald-100',
-    Rejected: 'bg-red-50 text-red-600 border-red-100',
-  };
-  return m[status] || 'bg-slate-100 text-slate-600 border-slate-200';
-};
-const cvFileUrl = computed(() => (activeItem.value as Contact.JobApplication)?.cvFileUrl ?? '');
-
-const isLegacyCv = computed(() => {
-  if (!cvFileUrl.value) return false;
-  return (
-    !cvFileUrl.value.startsWith('cv/') &&
-    !cvFileUrl.value.startsWith('http://') &&
-    !cvFileUrl.value.startsWith('https://')
-  );
-});
-const cvExtension = computed(() => cvFileUrl.value.split('.').pop()?.toLowerCase() ?? '');
-
-const isCvImage = computed(() => {
-  return ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(cvExtension.value);
-});
-
-const isCvPdf = computed(() => {
-  return cvExtension.value === 'pdf';
-});
-
-const isCvWord = computed(() => {
-  return ['doc', 'docx'].includes(cvExtension.value);
-});
-
-const cvFileName = computed(() => {
-  if (!cvFileUrl.value) return '';
-  return cvFileUrl.value.split('/').pop() ?? cvFileUrl.value;
-});
-
-const getFullCvUrl = (url: string | undefined) => {
-  if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  const baseUrl = API_BASE_URL;
-  return `${baseUrl}/api/v1/MediaFile/view-image/${url}`;
-};
-
-const handleReply = async () => {
-  if (!replyDraft.value.trim() || !contactStore.activeItem) return;
-  const contactId = resolveContactId(contactStore.activeItem);
-  if (contactId === null) {
-    ElMessage.error('Không tìm thấy mã liên hệ gốc. Vui lòng tải lại dữ liệu trước khi phản hồi.');
-    return;
-  }
-  try {
-    const sent = await contactStore.sendReply(
-      contactId,
-      replyDraft.value,
-      contactStore.activeItem.id,
-      activeTab.value
-    );
-    if (sent) replyDraft.value = '';
-  } catch {}
-};
-
-const tableData = computed(() => contactStore.records);
-const activeItemSubject = computed(
-  () => (activeItem.value as Contact.SupportRequest)?.subject ?? ''
-);
-const activeItemEmail = computed(
-  () => activeItem.value?.contact?.email ?? (activeItem.value as any)?.email ?? ''
-);
-const activeItemPhone = computed(
-  () => activeItem.value?.contact?.phoneNumber ?? (activeItem.value as any)?.phoneNumber ?? ''
-);
-const activeItemContent = computed(
-  () => activeItem.value?.contact?.content ?? (activeItem.value as any)?.content ?? ''
-);
-const activeItemOrderCode = computed(
-  () => (activeItem.value as Contact.SupportRequest)?.orderCode ?? ''
-);
-const activeItemCustomerName = computed(
-  () => (activeItem.value as Contact.CustomerFeedback)?.customerName ?? ''
-);
-const activeItemFeedbackArea = computed(
-  () => (activeItem.value as Contact.CustomerFeedback)?.feedbackArea ?? ''
-);
-const activeItemFullName = computed(
-  () => (activeItem.value as Contact.JobApplication)?.fullName ?? ''
-);
-const activeItemAppliedPosition = computed(
-  () => (activeItem.value as Contact.JobApplication)?.appliedPosition ?? ''
-);
-const activeItemCoverLetter = computed(
-  () => (activeItem.value as Contact.JobApplication)?.coverLetter ?? ''
-);
-
-const handleStatus = async (newStatus: string) => {
-  if (!contactStore.activeItem) return;
-  if (activeTab.value === 'support' && !isAssignedToCurrentUser.value) {
-    ElMessage.warning('Chỉ nhân viên được phân công mới có thể xử lý yêu cầu');
-    return;
-  }
-  await contactStore.updateStatus(contactStore.activeItem.id, activeTab.value, newStatus);
-};
-
-const handleRateCustomer = async (payload: { rating: number; comment: string }) => {
-  if (!activeSupportRequest.value) return;
-  if (!isAssignedToCurrentUser.value) {
-    ElMessage.warning('Chỉ nhân viên được phân công mới có thể đánh giá');
-    return;
-  }
-  ratingSubmitting.value = true;
-  try {
-    await contactStore.rateSupportCustomer(
-      activeSupportRequest.value.id,
-      payload.rating,
-      payload.comment
-    );
-  } finally {
-    ratingSubmitting.value = false;
-  }
-};
-
-const saveNote = async () => {
-  if (!contactStore.activeItem) return;
-  const contactId = resolveContactId(contactStore.activeItem);
-  if (contactId === null) {
-    ElMessage.error(
-      'Không tìm thấy mã liên hệ gốc. Vui lòng tải lại dữ liệu trước khi lưu ghi chú.'
-    );
-    return;
-  }
-  await contactStore.saveInternalNote(contactId, noteDraft.value);
-};
-
-const downloadCvUrl = (url: string) => {
-  if (url) window.open(url, '_blank');
-};
-const openAssignDialog = () => {
-  const currentAssignedUserId =
-    (contactStore.activeItem as Contact.SupportRequest | null)?.assignedUserId ?? '';
-  const isValidOption = userOptions.value.some((option) => option.id === currentAssignedUserId);
-  assignedUser.value = isValidOption ? currentAssignedUserId : '';
-  assignDialogVisible.value = true;
-};
-const handleAssign = async () => {
-  if (!contactStore.activeItem || activeTab.value !== 'support') {
-    ElMessage.warning('Chỉ yêu cầu hỗ trợ mới có thể phân công');
-    return;
-  }
-  const assigned = await contactStore.assignSupportRequest(
-    contactStore.activeItem.id,
-    assignedUser.value || null
-  );
-  if (assigned) assignDialogVisible.value = false;
-};
-</script>
 
 <style lang="scss" scoped>
 .contact-page {

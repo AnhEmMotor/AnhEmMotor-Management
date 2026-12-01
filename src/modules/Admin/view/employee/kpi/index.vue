@@ -1,384 +1,3 @@
-<template>
-  <div class="kpi-page">
-    <header class="kpi-page__header">
-      <div class="kpi-page__header-copy">
-        <span class="kpi-page__eyebrow">
-          <ElIcon><TrendCharts /></ElIcon>
-          {{ t('menus.hr.kpiManagement.eyebrow') }}
-        </span>
-        <h1>{{ t('menus.hr.kpiManagement.title') }}</h1>
-        <p>{{ t('menus.hr.kpiManagement.subtitle') }}</p>
-      </div>
-      <div class="kpi-page__header-actions">
-        <ElButton :loading="loading" @click="loadData">
-          <ElIcon><Refresh /></ElIcon>
-          {{ t('menus.hr.kpiManagement.refresh') }}
-        </ElButton>
-        <ElButton type="primary" @click="handleAdd">
-          <ElIcon><Plus /></ElIcon>
-          {{ t('menus.hr.kpiManagement.add') }}
-        </ElButton>
-      </div>
-    </header>
-
-    <section class="kpi-summary-grid" aria-label="KPI summary">
-      <template v-if="loading && !rows.length">
-        <div v-for="index in 4" :key="index" class="kpi-summary-card">
-          <ElSkeleton :rows="2" animated />
-        </div>
-      </template>
-      <template v-else>
-        <article class="kpi-summary-card kpi-summary-card--featured">
-          <div class="kpi-summary-card__icon">
-            <ElIcon><DataAnalysis /></ElIcon>
-          </div>
-          <div>
-            <span>{{ t('menus.hr.kpiManagement.summary.total') }}</span>
-            <strong>{{ summary.total }}</strong>
-          </div>
-        </article>
-        <article class="kpi-summary-card">
-          <div class="kpi-summary-card__icon kpi-summary-card__icon--success">
-            <ElIcon><CircleCheckFilled /></ElIcon>
-          </div>
-          <div>
-            <span>{{ t('menus.hr.kpiManagement.summary.met') }}</span>
-            <strong>{{ summary.met }}</strong>
-          </div>
-        </article>
-        <article class="kpi-summary-card">
-          <div class="kpi-summary-card__icon kpi-summary-card__icon--warning">
-            <ElIcon><WarningFilled /></ElIcon>
-          </div>
-          <div>
-            <span>{{ t('menus.hr.kpiManagement.summary.near') }}</span>
-            <strong>{{ summary.near }}</strong>
-          </div>
-        </article>
-        <article class="kpi-summary-card">
-          <div class="kpi-summary-card__icon">
-            <ElIcon><Aim /></ElIcon>
-          </div>
-          <div>
-            <span>{{ t('menus.hr.kpiManagement.summary.average') }}</span>
-            <strong>{{ formatPercent(summary.average) }}</strong>
-          </div>
-        </article>
-      </template>
-    </section>
-
-    <ElCard class="kpi-filter-card" shadow="never">
-      <div class="kpi-filter-grid">
-        <ElInput
-          v-model="filters.keyword"
-          clearable
-          :prefix-icon="Search"
-          :placeholder="t('menus.hr.kpiManagement.filter.keyword')"
-          @input="resetPage"
-        />
-        <ElSelect
-          v-model="filters.employeeId"
-          clearable
-          filterable
-          :placeholder="t('menus.hr.kpiManagement.filter.employee')"
-          @change="resetPage"
-        >
-          <ElOption
-            v-for="employee in employees"
-            :key="employee.id"
-            :label="`${employee.fullName} · ${employee.jobTitle}`"
-            :value="employee.id"
-          />
-        </ElSelect>
-        <ElSelect
-          v-model="filters.status"
-          clearable
-          :placeholder="t('menus.hr.kpiManagement.filter.status')"
-          @change="resetPage"
-        >
-          <ElOption :label="t('menus.hr.kpiManagement.status.met')" value="met" />
-          <ElOption :label="t('menus.hr.kpiManagement.status.near')" value="near" />
-          <ElOption :label="t('menus.hr.kpiManagement.status.behind')" value="behind" />
-        </ElSelect>
-        <ElDatePicker
-          v-model="filters.period"
-          type="daterange"
-          value-format="YYYY-MM-DD"
-          range-separator="—"
-          class="w-full"
-          :start-placeholder="t('menus.hr.kpiManagement.form.periodStart')"
-          :end-placeholder="t('menus.hr.kpiManagement.form.periodEnd')"
-          @change="resetPage"
-        />
-        <ElButton class="kpi-filter-card__reset" @click="handleReset">
-          {{ t('menus.hr.kpiManagement.filter.reset') }}
-        </ElButton>
-      </div>
-    </ElCard>
-
-    <ElAlert v-if="loadError" class="kpi-page__alert" type="error" :closable="false" show-icon>
-      <template #title>
-        <div class="kpi-page__alert-title">
-          <span>{{ loadError }}</span>
-          <ElButton link type="primary" @click="loadData">
-            {{ t('menus.hr.kpiManagement.refresh') }}
-          </ElButton>
-        </div>
-      </template>
-    </ElAlert>
-
-    <ElCard class="kpi-table-card" shadow="never">
-      <div class="kpi-table-card__header">
-        <div>
-          <h2>{{ t('menus.hr.kpiManagement.title') }}</h2>
-          <span>{{ filteredRows.length }} KPI</span>
-        </div>
-      </div>
-
-      <div v-if="filteredRows.length || loading" class="kpi-table-scroll">
-        <ElTable v-loading="loading" :data="pagedRows" row-key="id" class="kpi-table">
-          <ElTableColumn :label="t('menus.hr.kpiManagement.table.employee')" min-width="230">
-            <template #default="{ row }">
-              <div class="employee-cell">
-                <span class="employee-cell__avatar">
-                  {{ getInitials(row.employeeName) }}
-                </span>
-                <div>
-                  <strong>{{ row.employeeName }}</strong>
-                  <span>{{ row.jobTitle || '—' }}</span>
-                </div>
-              </div>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn :label="t('menus.hr.kpiManagement.table.metric')" min-width="230">
-            <template #default="{ row }">
-              <div class="metric-cell">
-                <strong>{{ row.kpiName }}</strong>
-                <span>{{ row.description || '—' }}</span>
-              </div>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn :label="t('menus.hr.kpiManagement.table.period')" width="190">
-            <template #default="{ row }">
-              <div class="period-cell">
-                <ElIcon><Calendar /></ElIcon>
-                <span>
-                  {{ formatDate(row.periodStart) }}<br />
-                  {{ formatDate(row.periodEnd) }}
-                </span>
-              </div>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn :label="t('menus.hr.kpiManagement.table.progress')" min-width="260">
-            <template #default="{ row }">
-              <div class="progress-cell">
-                <div class="progress-cell__values">
-                  <span>
-                    {{ t('menus.hr.kpiManagement.table.actual') }}
-                    <strong>{{ formatNumber(row.actualValue) }}</strong>
-                  </span>
-                  <span>
-                    {{ t('menus.hr.kpiManagement.table.target') }}
-                    <strong>{{ formatNumber(row.targetValue) }}</strong>
-                  </span>
-                </div>
-                <ElProgress
-                  :percentage="getProgressPercentage(row.score)"
-                  :stroke-width="8"
-                  :show-text="false"
-                  :color="getProgressColor(row.score)"
-                />
-              </div>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn
-            :label="t('menus.hr.kpiManagement.table.score')"
-            width="130"
-            align="center"
-          >
-            <template #default="{ row }">
-              <ElTag :type="getStatusType(row.score)" effect="light" round>
-                {{ formatPercent(row.score) }}
-              </ElTag>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn
-            :label="t('menus.hr.kpiManagement.table.actions')"
-            width="152"
-            fixed="right"
-            align="center"
-          >
-            <template #default="{ row }">
-              <div class="kpi-actions">
-                <ElTooltip :content="t('menus.hr.kpiManagement.action.view')">
-                  <ElButton circle text @click="handleView(row)">
-                    <ElIcon><View /></ElIcon>
-                  </ElButton>
-                </ElTooltip>
-                <ElTooltip :content="t('menus.hr.kpiManagement.action.edit')">
-                  <ElButton circle text type="primary" @click="handleEdit(row)">
-                    <ElIcon><EditPen /></ElIcon>
-                  </ElButton>
-                </ElTooltip>
-                <ElTooltip :content="t('menus.hr.kpiManagement.action.delete')">
-                  <ElButton
-                    circle
-                    text
-                    type="danger"
-                    :loading="deletingId === row.id"
-                    @click="handleDelete(row)"
-                  >
-                    <ElIcon><Delete /></ElIcon>
-                  </ElButton>
-                </ElTooltip>
-              </div>
-            </template>
-          </ElTableColumn>
-        </ElTable>
-      </div>
-
-      <div v-else class="kpi-empty-state">
-        <ElIcon><Document /></ElIcon>
-        <strong>{{ t('menus.hr.kpiManagement.empty.title') }}</strong>
-        <p>{{ t('menus.hr.kpiManagement.empty.description') }}</p>
-        <ElButton type="primary" @click="handleAdd">
-          <ElIcon><Plus /></ElIcon>
-          {{ t('menus.hr.kpiManagement.add') }}
-        </ElButton>
-      </div>
-
-      <div v-if="filteredRows.length" class="kpi-pagination">
-        <ElPagination
-          v-model:current-page="pagination.current"
-          v-model:page-size="pagination.size"
-          :page-sizes="[10, 20, 50]"
-          :total="filteredRows.length"
-          layout="total, sizes, prev, pager, next"
-          background
-        />
-      </div>
-    </ElCard>
-
-    <ElDialog
-      v-model="dialogVisible"
-      :title="dialogTitle"
-      width="min(720px, calc(100vw - 24px))"
-      append-to-body
-      destroy-on-close
-      class="kpi-dialog"
-      @closed="handleDialogClosed"
-    >
-      <ElForm
-        ref="formRef"
-        :model="form"
-        :rules="formRules"
-        label-position="top"
-        :disabled="isViewMode"
-      >
-        <div class="kpi-form-grid">
-          <ElFormItem
-            class="kpi-form-grid__full"
-            :label="t('menus.hr.kpiManagement.form.employee')"
-            prop="employeeProfileId"
-          >
-            <ElSelect
-              v-model="form.employeeProfileId"
-              filterable
-              class="w-full"
-              :placeholder="t('menus.hr.kpiManagement.form.employeePlaceholder')"
-            >
-              <ElOption
-                v-for="employee in employees"
-                :key="employee.id"
-                :label="`${employee.fullName} · ${employee.jobTitle}`"
-                :value="employee.id"
-              />
-            </ElSelect>
-          </ElFormItem>
-          <ElFormItem
-            class="kpi-form-grid__full"
-            :label="t('menus.hr.kpiManagement.form.metric')"
-            prop="metricName"
-          >
-            <ElInput
-              v-model="form.metricName"
-              maxlength="100"
-              show-word-limit
-              :placeholder="t('menus.hr.kpiManagement.form.metricPlaceholder')"
-            />
-          </ElFormItem>
-          <ElFormItem :label="t('menus.hr.kpiManagement.form.periodStart')" prop="periodStart">
-            <ElDatePicker
-              v-model="form.periodStart"
-              type="date"
-              value-format="YYYY-MM-DD"
-              class="w-full"
-            />
-          </ElFormItem>
-          <ElFormItem :label="t('menus.hr.kpiManagement.form.periodEnd')" prop="periodEnd">
-            <ElDatePicker
-              v-model="form.periodEnd"
-              type="date"
-              value-format="YYYY-MM-DD"
-              class="w-full"
-            />
-          </ElFormItem>
-          <ElFormItem :label="t('menus.hr.kpiManagement.form.target')" prop="targetValue">
-            <ElInputNumber
-              v-model="form.targetValue"
-              :min="0"
-              :precision="2"
-              :controls="false"
-              class="w-full"
-            />
-          </ElFormItem>
-          <ElFormItem :label="t('menus.hr.kpiManagement.form.actual')" prop="actualValue">
-            <ElInputNumber
-              v-model="form.actualValue"
-              :min="0"
-              :precision="2"
-              :controls="false"
-              class="w-full"
-            />
-          </ElFormItem>
-          <ElFormItem
-            class="kpi-form-grid__full"
-            :label="t('menus.hr.kpiManagement.form.description')"
-            prop="description"
-          >
-            <ElInput
-              v-model="form.description"
-              type="textarea"
-              :rows="4"
-              maxlength="2000"
-              show-word-limit
-              :placeholder="t('menus.hr.kpiManagement.form.descriptionPlaceholder')"
-            />
-          </ElFormItem>
-        </div>
-      </ElForm>
-      <template #footer>
-        <div class="kpi-dialog__footer">
-          <ElButton @click="dialogVisible = false">
-            {{
-              isViewMode
-                ? t('menus.hr.kpiManagement.action.close')
-                : t('menus.hr.kpiManagement.action.cancel')
-            }}
-          </ElButton>
-          <ElButton v-if="!isViewMode" type="primary" :loading="saving" @click="handleSubmit">
-            {{
-              dialogMode === 'create'
-                ? t('menus.hr.kpiManagement.action.save')
-                : t('menus.hr.kpiManagement.action.update')
-            }}
-          </ElButton>
-        </div>
-      </template>
-    </ElDialog>
-  </div>
-</template>
-
 <script setup lang="ts">
 import {
   Aim,
@@ -773,6 +392,387 @@ onMounted(async () => {
   await Promise.all([loadData(), loadEmployees()]);
 });
 </script>
+
+<template>
+  <div class="kpi-page">
+    <header class="kpi-page__header">
+      <div class="kpi-page__header-copy">
+        <span class="kpi-page__eyebrow">
+          <ElIcon><TrendCharts /></ElIcon>
+          {{ t('menus.hr.kpiManagement.eyebrow') }}
+        </span>
+        <h1>{{ t('menus.hr.kpiManagement.title') }}</h1>
+        <p>{{ t('menus.hr.kpiManagement.subtitle') }}</p>
+      </div>
+      <div class="kpi-page__header-actions">
+        <ElButton :loading="loading" @click="loadData">
+          <ElIcon><Refresh /></ElIcon>
+          {{ t('menus.hr.kpiManagement.refresh') }}
+        </ElButton>
+        <ElButton type="primary" @click="handleAdd">
+          <ElIcon><Plus /></ElIcon>
+          {{ t('menus.hr.kpiManagement.add') }}
+        </ElButton>
+      </div>
+    </header>
+
+    <section class="kpi-summary-grid" aria-label="KPI summary">
+      <template v-if="loading && !rows.length">
+        <div v-for="index in 4" :key="index" class="kpi-summary-card">
+          <ElSkeleton :rows="2" animated />
+        </div>
+      </template>
+      <template v-else>
+        <article class="kpi-summary-card kpi-summary-card--featured">
+          <div class="kpi-summary-card__icon">
+            <ElIcon><DataAnalysis /></ElIcon>
+          </div>
+          <div>
+            <span>{{ t('menus.hr.kpiManagement.summary.total') }}</span>
+            <strong>{{ summary.total }}</strong>
+          </div>
+        </article>
+        <article class="kpi-summary-card">
+          <div class="kpi-summary-card__icon kpi-summary-card__icon--success">
+            <ElIcon><CircleCheckFilled /></ElIcon>
+          </div>
+          <div>
+            <span>{{ t('menus.hr.kpiManagement.summary.met') }}</span>
+            <strong>{{ summary.met }}</strong>
+          </div>
+        </article>
+        <article class="kpi-summary-card">
+          <div class="kpi-summary-card__icon kpi-summary-card__icon--warning">
+            <ElIcon><WarningFilled /></ElIcon>
+          </div>
+          <div>
+            <span>{{ t('menus.hr.kpiManagement.summary.near') }}</span>
+            <strong>{{ summary.near }}</strong>
+          </div>
+        </article>
+        <article class="kpi-summary-card">
+          <div class="kpi-summary-card__icon">
+            <ElIcon><Aim /></ElIcon>
+          </div>
+          <div>
+            <span>{{ t('menus.hr.kpiManagement.summary.average') }}</span>
+            <strong>{{ formatPercent(summary.average) }}</strong>
+          </div>
+        </article>
+      </template>
+    </section>
+
+    <ElCard class="kpi-filter-card" shadow="never">
+      <div class="kpi-filter-grid">
+        <ElInput
+          v-model="filters.keyword"
+          clearable
+          :prefix-icon="Search"
+          :placeholder="t('menus.hr.kpiManagement.filter.keyword')"
+          @input="resetPage"
+        />
+        <ElSelect
+          v-model="filters.employeeId"
+          clearable
+          filterable
+          :placeholder="t('menus.hr.kpiManagement.filter.employee')"
+          @change="resetPage"
+        >
+          <ElOption
+            v-for="employee in employees"
+            :key="employee.id"
+            :label="`${employee.fullName} · ${employee.jobTitle}`"
+            :value="employee.id"
+          />
+        </ElSelect>
+        <ElSelect
+          v-model="filters.status"
+          clearable
+          :placeholder="t('menus.hr.kpiManagement.filter.status')"
+          @change="resetPage"
+        >
+          <ElOption :label="t('menus.hr.kpiManagement.status.met')" value="met" />
+          <ElOption :label="t('menus.hr.kpiManagement.status.near')" value="near" />
+          <ElOption :label="t('menus.hr.kpiManagement.status.behind')" value="behind" />
+        </ElSelect>
+        <ElDatePicker
+          v-model="filters.period"
+          type="daterange"
+          value-format="YYYY-MM-DD"
+          range-separator="—"
+          class="w-full"
+          :start-placeholder="t('menus.hr.kpiManagement.form.periodStart')"
+          :end-placeholder="t('menus.hr.kpiManagement.form.periodEnd')"
+          @change="resetPage"
+        />
+        <ElButton class="kpi-filter-card__reset" @click="handleReset">
+          {{ t('menus.hr.kpiManagement.filter.reset') }}
+        </ElButton>
+      </div>
+    </ElCard>
+
+    <ElAlert v-if="loadError" class="kpi-page__alert" type="error" :closable="false" show-icon>
+      <template #title>
+        <div class="kpi-page__alert-title">
+          <span>{{ loadError }}</span>
+          <ElButton link type="primary" @click="loadData">
+            {{ t('menus.hr.kpiManagement.refresh') }}
+          </ElButton>
+        </div>
+      </template>
+    </ElAlert>
+
+    <ElCard class="kpi-table-card" shadow="never">
+      <div class="kpi-table-card__header">
+        <div>
+          <h2>{{ t('menus.hr.kpiManagement.title') }}</h2>
+          <span>{{ filteredRows.length }} KPI</span>
+        </div>
+      </div>
+
+      <div v-if="filteredRows.length || loading" class="kpi-table-scroll">
+        <ElTable v-loading="loading" :data="pagedRows" row-key="id" class="kpi-table">
+          <ElTableColumn :label="t('menus.hr.kpiManagement.table.employee')" min-width="230">
+            <template #default="{ row }">
+              <div class="employee-cell">
+                <span class="employee-cell__avatar">
+                  {{ getInitials(row.employeeName) }}
+                </span>
+                <div>
+                  <strong>{{ row.employeeName }}</strong>
+                  <span>{{ row.jobTitle || '—' }}</span>
+                </div>
+              </div>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn :label="t('menus.hr.kpiManagement.table.metric')" min-width="230">
+            <template #default="{ row }">
+              <div class="metric-cell">
+                <strong>{{ row.kpiName }}</strong>
+                <span>{{ row.description || '—' }}</span>
+              </div>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn :label="t('menus.hr.kpiManagement.table.period')" width="190">
+            <template #default="{ row }">
+              <div class="period-cell">
+                <ElIcon><Calendar /></ElIcon>
+                <span>
+                  {{ formatDate(row.periodStart) }}<br />
+                  {{ formatDate(row.periodEnd) }}
+                </span>
+              </div>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn :label="t('menus.hr.kpiManagement.table.progress')" min-width="260">
+            <template #default="{ row }">
+              <div class="progress-cell">
+                <div class="progress-cell__values">
+                  <span>
+                    {{ t('menus.hr.kpiManagement.table.actual') }}
+                    <strong>{{ formatNumber(row.actualValue) }}</strong>
+                  </span>
+                  <span>
+                    {{ t('menus.hr.kpiManagement.table.target') }}
+                    <strong>{{ formatNumber(row.targetValue) }}</strong>
+                  </span>
+                </div>
+                <ElProgress
+                  :percentage="getProgressPercentage(row.score)"
+                  :stroke-width="8"
+                  :show-text="false"
+                  :color="getProgressColor(row.score)"
+                />
+              </div>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn
+            :label="t('menus.hr.kpiManagement.table.score')"
+            width="130"
+            align="center"
+          >
+            <template #default="{ row }">
+              <ElTag :type="getStatusType(row.score)" effect="light" round>
+                {{ formatPercent(row.score) }}
+              </ElTag>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn
+            :label="t('menus.hr.kpiManagement.table.actions')"
+            width="152"
+            fixed="right"
+            align="center"
+          >
+            <template #default="{ row }">
+              <div class="kpi-actions">
+                <ElTooltip :content="t('menus.hr.kpiManagement.action.view')">
+                  <ElButton circle text @click="handleView(row)">
+                    <ElIcon><View /></ElIcon>
+                  </ElButton>
+                </ElTooltip>
+                <ElTooltip :content="t('menus.hr.kpiManagement.action.edit')">
+                  <ElButton circle text type="primary" @click="handleEdit(row)">
+                    <ElIcon><EditPen /></ElIcon>
+                  </ElButton>
+                </ElTooltip>
+                <ElTooltip :content="t('menus.hr.kpiManagement.action.delete')">
+                  <ElButton
+                    circle
+                    text
+                    type="danger"
+                    :loading="deletingId === row.id"
+                    @click="handleDelete(row)"
+                  >
+                    <ElIcon><Delete /></ElIcon>
+                  </ElButton>
+                </ElTooltip>
+              </div>
+            </template>
+          </ElTableColumn>
+        </ElTable>
+      </div>
+
+      <div v-else class="kpi-empty-state">
+        <ElIcon><Document /></ElIcon>
+        <strong>{{ t('menus.hr.kpiManagement.empty.title') }}</strong>
+        <p>{{ t('menus.hr.kpiManagement.empty.description') }}</p>
+        <ElButton type="primary" @click="handleAdd">
+          <ElIcon><Plus /></ElIcon>
+          {{ t('menus.hr.kpiManagement.add') }}
+        </ElButton>
+      </div>
+
+      <div v-if="filteredRows.length" class="kpi-pagination">
+        <ElPagination
+          v-model:current-page="pagination.current"
+          v-model:page-size="pagination.size"
+          :page-sizes="[10, 20, 50]"
+          :total="filteredRows.length"
+          layout="total, sizes, prev, pager, next"
+          background
+        />
+      </div>
+    </ElCard>
+
+    <ElDialog
+      v-model="dialogVisible"
+      :title="dialogTitle"
+      width="min(720px, calc(100vw - 24px))"
+      append-to-body
+      destroy-on-close
+      class="kpi-dialog"
+      @closed="handleDialogClosed"
+    >
+      <ElForm
+        ref="formRef"
+        :model="form"
+        :rules="formRules"
+        label-position="top"
+        :disabled="isViewMode"
+      >
+        <div class="kpi-form-grid">
+          <ElFormItem
+            class="kpi-form-grid__full"
+            :label="t('menus.hr.kpiManagement.form.employee')"
+            prop="employeeProfileId"
+          >
+            <ElSelect
+              v-model="form.employeeProfileId"
+              filterable
+              class="w-full"
+              :placeholder="t('menus.hr.kpiManagement.form.employeePlaceholder')"
+            >
+              <ElOption
+                v-for="employee in employees"
+                :key="employee.id"
+                :label="`${employee.fullName} · ${employee.jobTitle}`"
+                :value="employee.id"
+              />
+            </ElSelect>
+          </ElFormItem>
+          <ElFormItem
+            class="kpi-form-grid__full"
+            :label="t('menus.hr.kpiManagement.form.metric')"
+            prop="metricName"
+          >
+            <ElInput
+              v-model="form.metricName"
+              maxlength="100"
+              show-word-limit
+              :placeholder="t('menus.hr.kpiManagement.form.metricPlaceholder')"
+            />
+          </ElFormItem>
+          <ElFormItem :label="t('menus.hr.kpiManagement.form.periodStart')" prop="periodStart">
+            <ElDatePicker
+              v-model="form.periodStart"
+              type="date"
+              value-format="YYYY-MM-DD"
+              class="w-full"
+            />
+          </ElFormItem>
+          <ElFormItem :label="t('menus.hr.kpiManagement.form.periodEnd')" prop="periodEnd">
+            <ElDatePicker
+              v-model="form.periodEnd"
+              type="date"
+              value-format="YYYY-MM-DD"
+              class="w-full"
+            />
+          </ElFormItem>
+          <ElFormItem :label="t('menus.hr.kpiManagement.form.target')" prop="targetValue">
+            <ElInputNumber
+              v-model="form.targetValue"
+              :min="0"
+              :precision="2"
+              :controls="false"
+              class="w-full"
+            />
+          </ElFormItem>
+          <ElFormItem :label="t('menus.hr.kpiManagement.form.actual')" prop="actualValue">
+            <ElInputNumber
+              v-model="form.actualValue"
+              :min="0"
+              :precision="2"
+              :controls="false"
+              class="w-full"
+            />
+          </ElFormItem>
+          <ElFormItem
+            class="kpi-form-grid__full"
+            :label="t('menus.hr.kpiManagement.form.description')"
+            prop="description"
+          >
+            <ElInput
+              v-model="form.description"
+              type="textarea"
+              :rows="4"
+              maxlength="2000"
+              show-word-limit
+              :placeholder="t('menus.hr.kpiManagement.form.descriptionPlaceholder')"
+            />
+          </ElFormItem>
+        </div>
+      </ElForm>
+      <template #footer>
+        <div class="kpi-dialog__footer">
+          <ElButton @click="dialogVisible = false">
+            {{
+              isViewMode
+                ? t('menus.hr.kpiManagement.action.close')
+                : t('menus.hr.kpiManagement.action.cancel')
+            }}
+          </ElButton>
+          <ElButton v-if="!isViewMode" type="primary" :loading="saving" @click="handleSubmit">
+            {{
+              dialogMode === 'create'
+                ? t('menus.hr.kpiManagement.action.save')
+                : t('menus.hr.kpiManagement.action.update')
+            }}
+          </ElButton>
+        </div>
+      </template>
+    </ElDialog>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .kpi-page {

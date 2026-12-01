@@ -25,7 +25,7 @@ export function useVoucher(
   const finalTotal = computed(() => Math.max(0, getTotal() - discountAmount.value));
 
   const validateMinSpend = (voucher: VoucherItem): boolean => {
-    if (isMock) return true; 
+    if (isMock) return true;
     if (voucher.minOrderValue > 0 && getTotal() < voucher.minOrderValue) {
       return false;
     }
@@ -88,14 +88,14 @@ export function useVoucher(
       if (!isMock) {
         const oid = getId();
         if (!oid) {
-          errorMsg.value = "Vui lòng lưu đơn hàng trước khi áp dụng voucher";
+          errorMsg.value = 'Vui lòng lưu đơn hàng trước khi áp dụng voucher';
           appliedVoucher.value = null;
           return;
         }
 
         const validated = await VoucherApi.validate(voucher.id, oid, total);
         if (!validated.isValid) {
-          errorMsg.value = validated.message || "Voucher không hợp lệ";
+          errorMsg.value = validated.message || 'Voucher không hợp lệ';
           appliedVoucher.value = null;
           return;
         }

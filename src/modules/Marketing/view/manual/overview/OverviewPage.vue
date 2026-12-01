@@ -1,3 +1,29 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { ArrowRight } from '@element-plus/icons-vue';
+import { guideSections } from '../data/guideSections';
+
+const router = useRouter();
+const sections = ref(guideSections);
+
+function cardStyle(item: any, idx: number) {
+  return {
+    cursor: 'pointer',
+    transition: 'all .22s ease',
+    borderRadius: '16px',
+    border: '1px solid ' + item.color + '22',
+    background: 'var(--el-bg-color-overlay)',
+    animationDelay: idx * 50 + 'ms',
+    animation: 'cardIn .35s ease both',
+  };
+}
+
+function goTo(id: string) {
+  router.push(`/Marketing/manual/${id}`);
+}
+</script>
+
 <template>
   <div class="admin-guide">
     <div class="guide-hero">
@@ -28,32 +54,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
-import { ArrowRight } from '@element-plus/icons-vue';
-import { guideSections } from '../data/guideSections';
-
-const router = useRouter();
-const sections = ref(guideSections);
-
-function cardStyle(item: any, idx: number) {
-  return {
-    cursor: 'pointer',
-    transition: 'all .22s ease',
-    borderRadius: '16px',
-    border: '1px solid ' + item.color + '22',
-    background: 'var(--el-bg-color-overlay)',
-    animationDelay: idx * 50 + 'ms',
-    animation: 'cardIn .35s ease both',
-  };
-}
-
-function goTo(id: string) {
-  router.push(`/Marketing/manual/${id}`);
-}
-</script>
 
 <style scoped lang="scss">
 .admin-guide {

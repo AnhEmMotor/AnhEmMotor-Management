@@ -1,3 +1,56 @@
+<script setup lang="ts">
+import { commentList } from '@/mock/temp/commentList';
+
+defineOptions({ name: 'ArticleComment' });
+
+interface CommentItem {
+  id: number;
+  date: string;
+  content: string;
+  collection: number;
+  comment: number;
+  userName: string;
+  color?: string;
+}
+
+const COLOR_LIST = ['#D8F8FF', '#FDDFD9', '#FCE6F0', '#D3F8F0', '#FFEABC', '#F5E1FF', '#E1E6FE'];
+
+const showDrawer = ref(false);
+const clickItem = ref<CommentItem>({
+  id: 1,
+  date: '2024-9-3',
+  content: 'thêmdầu！họchảoNode từmìnhviếtchiếctiểuDemo',
+  collection: 5,
+  comment: 8,
+  userName: 'ẩndanh',
+  color: COLOR_LIST[0],
+});
+
+const commentsWithColors = computed(() => {
+  let lastColorIndex = -1;
+
+  return commentList.map((item) => {
+    let newIndex: number;
+
+    do {
+      newIndex = Math.floor(Math.random() * COLOR_LIST.length);
+    } while (newIndex === lastColorIndex && COLOR_LIST.length > 1);
+
+    lastColorIndex = newIndex;
+
+    return {
+      ...item,
+      color: COLOR_LIST[newIndex],
+    };
+  });
+});
+
+const openDrawer = (item: CommentItem) => {
+  showDrawer.value = true;
+  clickItem.value = item;
+};
+</script>
+
 <template>
   <div class="resp-page">
     <h1 class="text-4xl font-medium mt-5">{{ $t('admin.t21') }}</h1>
@@ -61,56 +114,3 @@
     </ElDrawer>
   </div>
 </template>
-
-<script setup lang="ts">
-import { commentList } from '@/mock/temp/commentList';
-
-defineOptions({ name: 'ArticleComment' });
-
-interface CommentItem {
-  id: number;
-  date: string;
-  content: string;
-  collection: number;
-  comment: number;
-  userName: string;
-  color?: string;
-}
-
-const COLOR_LIST = ['#D8F8FF', '#FDDFD9', '#FCE6F0', '#D3F8F0', '#FFEABC', '#F5E1FF', '#E1E6FE'];
-
-const showDrawer = ref(false);
-const clickItem = ref<CommentItem>({
-  id: 1,
-  date: '2024-9-3',
-  content: 'thêmdầu！họchảoNode từmìnhviếtchiếctiểuDemo',
-  collection: 5,
-  comment: 8,
-  userName: 'ẩndanh',
-  color: COLOR_LIST[0],
-});
-
-const commentsWithColors = computed(() => {
-  let lastColorIndex = -1;
-
-  return commentList.map((item) => {
-    let newIndex: number;
-
-    do {
-      newIndex = Math.floor(Math.random() * COLOR_LIST.length);
-    } while (newIndex === lastColorIndex && COLOR_LIST.length > 1);
-
-    lastColorIndex = newIndex;
-
-    return {
-      ...item,
-      color: COLOR_LIST[newIndex],
-    };
-  });
-});
-
-const openDrawer = (item: CommentItem) => {
-  showDrawer.value = true;
-  clickItem.value = item;
-};
-</script>

@@ -1,3 +1,96 @@
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import { ElMessage } from 'element-plus';
+import { SettingApi } from '@/api/setting.api';
+import { CategoryApi } from '@/api/product';
+import { buildTree } from '@/common/utils';
+
+defineOptions({ name: 'SalesInventorySettings' });
+
+const DEFAULT_INVENTORY_ALERT_LEVEL = 5;
+
+const loadingSettings = ref(false);
+const loadingCategories = ref(false);
+const saving = ref(false);
+
+const settings = reactive({
+  inventoryAlertLevel: DEFAULT_INVENTORY_ALERT_LEVEL,
+});
+
+const categoryList = ref<any[]>([]);
+
+const toNumber = (value: string | null | undefined, fallback: number) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+};
+
+const loadSettings = async () => {
+  loadingSettings.value = true;
+  try {
+    const data = await SettingApi.getAll();
+    settings.inventoryAlertLevel = toNumber(
+      data.Inventory_alert_level,
+      DEFAULT_INVENTORY_ALERT_LEVEL
+    );
+  } finally {
+    loadingSettings.value = false;
+  }
+};
+
+const computeRecursiveStock = (nodes: any[]): number => {
+  let total = 0;
+  nodes.forEach((node) => {
+    let nodeStock = node.inventoryQty || 0;
+    if (node.children && node.children.length > 0) {
+      nodeStock += computeRecursiveStock(node.children);
+    }
+    node.inventoryQty = nodeStock;
+    total += nodeStock;
+  });
+  return total;
+};
+
+const loadCategories = async () => {
+  loadingCategories.value = true;
+  try {
+    const res = await CategoryApi.getList({ current: 1, size: 1000 });
+    if (res && res.items) {
+      const tree = buildTree(res.items);
+      computeRecursiveStock(tree);
+      categoryList.value = tree;
+    }
+  } catch (err) {
+    console.error('Failed to load categories', err);
+  } finally {
+    loadingCategories.value = false;
+  }
+};
+
+const getManagementTypeLabel = (val?: string) => {
+  if (val === 'vin') return 'Quản lý theo số VIN';
+  return 'Quản lý theo SKU';
+};
+
+const handleSave = async () => {
+  saving.value = true;
+  try {
+    await SettingApi.update({
+      Inventory_alert_level: String(Math.round(settings.inventoryAlertLevel)),
+    });
+    ElMessage.success('Đã lưu cài đặt tồn kho');
+    await loadSettings();
+    await loadCategories();
+  } finally {
+    saving.value = false;
+  }
+};
+
+onMounted(async () => {
+  await loadSettings();
+  await loadCategories();
+});
+</script>
+
 <template>
   <div class="sales-setting-page flex flex-col gap-4 pb-5">
     <ElCard class="setting-card" shadow="never">
@@ -99,99 +192,6 @@
     </ElCard>
   </div>
 </template>
-
-<script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue';
-import { ElMessage } from 'element-plus';
-import { SettingApi } from '@/api/setting.api';
-import { CategoryApi } from '@/api/product';
-import { buildTree } from '@/common/utils';
-
-defineOptions({ name: 'SalesInventorySettings' });
-
-const DEFAULT_INVENTORY_ALERT_LEVEL = 5;
-
-const loadingSettings = ref(false);
-const loadingCategories = ref(false);
-const saving = ref(false);
-
-const settings = reactive({
-  inventoryAlertLevel: DEFAULT_INVENTORY_ALERT_LEVEL,
-});
-
-const categoryList = ref<any[]>([]);
-
-const toNumber = (value: string | null | undefined, fallback: number) => {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-};
-
-const loadSettings = async () => {
-  loadingSettings.value = true;
-  try {
-    const data = await SettingApi.getAll();
-    settings.inventoryAlertLevel = toNumber(
-      data.Inventory_alert_level,
-      DEFAULT_INVENTORY_ALERT_LEVEL
-    );
-  } finally {
-    loadingSettings.value = false;
-  }
-};
-
-const computeRecursiveStock = (nodes: any[]): number => {
-  let total = 0;
-  nodes.forEach((node) => {
-    let nodeStock = node.inventoryQty || 0;
-    if (node.children && node.children.length > 0) {
-      nodeStock += computeRecursiveStock(node.children);
-    }
-    node.inventoryQty = nodeStock;
-    total += nodeStock;
-  });
-  return total;
-};
-
-const loadCategories = async () => {
-  loadingCategories.value = true;
-  try {
-    const res = await CategoryApi.getList({ current: 1, size: 1000 });
-    if (res && res.items) {
-      const tree = buildTree(res.items);
-      computeRecursiveStock(tree);
-      categoryList.value = tree;
-    }
-  } catch (err) {
-    console.error('Failed to load categories', err);
-  } finally {
-    loadingCategories.value = false;
-  }
-};
-
-const getManagementTypeLabel = (val?: string) => {
-  if (val === 'vin') return 'Quản lý theo số VIN';
-  return 'Quản lý theo SKU';
-};
-
-const handleSave = async () => {
-  saving.value = true;
-  try {
-    await SettingApi.update({
-      Inventory_alert_level: String(Math.round(settings.inventoryAlertLevel)),
-    });
-    ElMessage.success('Đã lưu cài đặt tồn kho');
-    await loadSettings();
-    await loadCategories();
-  } finally {
-    saving.value = false;
-  }
-};
-
-onMounted(async () => {
-  await loadSettings();
-  await loadCategories();
-});
-</script>
 
 <style scoped lang="scss">
 .sales-setting-page {

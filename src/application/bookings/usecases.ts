@@ -1,4 +1,4 @@
-import { BookingEventVM, BookingFormVM } from '@/domain/bookings/types';
+import type { BookingEventVM, BookingFormVM } from '@/domain/bookings/types';
 
 import { BookingApi, type Booking as BookingDTO } from '@/api/sales';
 

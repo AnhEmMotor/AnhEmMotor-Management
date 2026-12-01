@@ -2,7 +2,8 @@
 
 ### 1. Code Convention
 
-- **Tuyệt đối không** để lại **comment** (`//`, `/* */`, `<!-- -->`) và **logs** (`console.log`, `alert`, etc.) trong code khi hoàn tất tính năng.
+- Quy chuẩn chi tiết: [Handbook Vue 3 / TypeScript](./QUY_CHUAN_CODING_SOURCE_UI_VUE3_TYPESCRIPT.md). Khi có khác biệt, ưu tiên yêu cầu trực tiếp của người dùng, contract API và handbook này.
+- Chỉ giữ comment giải thích lý do nghiệp vụ, ràng buộc hoặc workaround có căn cứ; không để dead code, log debug hoặc dữ liệu nhạy cảm trong source.
 - Tên biến, hàm bắt buộc phải sử dụng **tiếng Anh** mang ý nghĩa rõ ràng.
 
 ### 2. Quy trình GIT & Branching
@@ -38,9 +39,12 @@
 
 ### 3. Kiểm tra Biên dịch (Build Check)
 
-- Trước khi hoàn tất hoặc đẩy code, **bắt buộc** phải chạy các lệnh sau để đảm bảo không có lỗi:
+- Trước khi hoàn tất hoặc đẩy code, chạy các kiểm tra không sinh bundle:
   ```bash
   npm run lint
-  npm run build
+  npm run type-check
+  npm run lint:style
+  npm run format:check
   ```
 - **Mục tiêu:** Đảm bảo không còn lỗi biên dịch (Compile errors), lỗi biến chưa sử dụng (Unused variables), hay lỗi syntax thừa.
+- Không chạy build sau mỗi lần chỉnh sửa theo yêu cầu của chủ dự án. Chỉ chạy build khi được yêu cầu trực tiếp; quy trình build trên CI vẫn giữ nguyên.

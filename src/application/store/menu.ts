@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { AppRouteRecord } from '@/types/router';
+import type { AppRouteRecord } from '@/types/router';
 import { getFirstMenuPath } from '@/common/utils';
 import { HOME_PAGE_PATH } from '@/router';
 

@@ -1,3 +1,43 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue';
+import { useCustomerProfile } from '@/modules/Marketing/logic/useCustomerProfile';
+import type { Lead } from '@/api/customer/lead.api';
+
+const props = defineProps<{
+  lead: Lead;
+}>();
+
+const {
+  isVerified,
+  customerInfo,
+  wardsInBienHoa,
+  timelineEvents,
+  handleVerify,
+  addNote,
+  loadFromLead,
+  vehicles,
+  error,
+} = useCustomerProfile();
+
+watch(
+  () => props.lead,
+  (newLead) => {
+    if (newLead) {
+      loadFromLead(newLead);
+    }
+  },
+  { immediate: true }
+);
+
+const newNote = ref('');
+
+const handleNoteSubmit = () => {
+  if (!newNote.value.trim()) return;
+  addNote(newNote.value);
+  newNote.value = '';
+};
+</script>
+
 <template>
   <div
     class="resp-page lead-detail-expansion bg-gray-50/50 dark:bg-slate-950 p-6 border-t border-gray-100 dark:border-slate-700 shadow-inner"
@@ -268,46 +308,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, watch } from 'vue';
-import { useCustomerProfile } from '@/modules/Marketing/logic/useCustomerProfile';
-import type { Lead } from '@/api/customer/lead.api';
-
-const props = defineProps<{
-  lead: Lead;
-}>();
-
-const {
-  isVerified,
-  customerInfo,
-  wardsInBienHoa,
-  timelineEvents,
-  handleVerify,
-  addNote,
-  loadFromLead,
-  vehicles,
-  error,
-} = useCustomerProfile();
-
-watch(
-  () => props.lead,
-  (newLead) => {
-    if (newLead) {
-      loadFromLead(newLead);
-    }
-  },
-  { immediate: true }
-);
-
-const newNote = ref('');
-
-const handleNoteSubmit = () => {
-  if (!newNote.value.trim()) return;
-  addNote(newNote.value);
-  newNote.value = '';
-};
-</script>
 
 <style lang="scss" scoped>
 .lead-detail-expansion {

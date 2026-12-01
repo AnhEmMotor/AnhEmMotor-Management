@@ -1,162 +1,3 @@
-<template>
-  <div class="resp-page reporting-page">
-    <ReportPageHeader
-      title="Báo cáo hợp đồng"
-      description="Quản lý và theo dõi hợp đồng mua bán xe và hợp đồng với nhà cung cấp."
-      icon="ri:file-list-line"
-    >
-      <template #actions>
-        <div class="reporting-actions">
-          <ReportPeriodSwitcher
-            v-model="currentPeriod"
-            :start-date="periodStart"
-            :end-date="periodEnd"
-            @update:modelValue="onPeriodChange"
-            @update:start-date="onStartDateChange"
-            @update:end-date="onEndDateChange"
-          />
-          <ElButton type="primary" :disabled="isLoading" @click="exportContractExcel">
-            <ArtSvgIcon icon="ri:file-excel-2-line" />
-            Xuất Excel
-          </ElButton>
-        </div>
-      </template>
-    </ReportPageHeader>
-
-    <div class="reporting-kpi-grid">
-      <ArtStatsCard
-        title="Tổng số HĐ Bán xe"
-        :count="formatNumber(summaryData.totalSalesCount)"
-        description="Trong kỳ"
-        icon="ri:file-paper-2-line"
-        icon-style="bg-report-blue"
-      />
-      <ArtStatsCard
-        title="Giá trị HĐ Bán xe"
-        :count="formatShortCurrency(summaryData.totalSalesValue)"
-        description="Doanh thu dự kiến"
-        icon="ri:money-dollar-circle-line"
-        icon-style="bg-report-green"
-      />
-      <ArtStatsCard
-        title="Tổng số HĐ Nhà Cung Cấp"
-        :count="formatNumber(summaryData.totalSupplierCount)"
-        description="Trong kỳ"
-        icon="ri:truck-line"
-        icon-style="bg-report-orange"
-      />
-      <ArtStatsCard
-        title="Giá trị HĐ Nhà Cung Cấp"
-        :count="formatShortCurrency(summaryData.totalSupplierValue)"
-        description="Chi phí/Nhập hàng"
-        icon="ri:wallet-3-line"
-        icon-style="bg-report-red"
-      />
-    </div>
-
-    <ElAlert
-      v-if="errorMessage"
-      :title="errorMessage"
-      type="error"
-      :closable="false"
-      show-icon
-      class="mt-4"
-    />
-
-    <ElCard v-loading="isLoading" class="reporting-card mt-4">
-      <template #header>Trạng thái hợp đồng</template>
-      <div ref="trendChartRef" class="reporting-chart"></div>
-    </ElCard>
-
-    <div class="reporting-section-grid two-columns mt-4">
-      <ElCard class="reporting-card">
-        <template #header>Hợp đồng mua bán</template>
-        <div ref="statusChartRef" class="reporting-chart"></div>
-      </ElCard>
-      <ElCard class="reporting-card">
-        <template #header>Hợp đồng nhà cung cấp</template>
-        <div ref="topSuppliersChartRef" class="reporting-chart"></div>
-      </ElCard>
-    </div>
-
-    <ElCard class="reporting-card mt-4">
-      <template #header>
-        <div class="contract-list-header">
-          <div class="contract-list-title-group">
-            <span>Danh sách chi tiết hợp đồng</span>
-            <div class="contract-list-count">
-              Hiển thị {{ filteredContracts.length }}/{{ contractsData.length }}
-              hợp đồng
-            </div>
-          </div>
-          <div class="contract-filter-bar">
-            <ElSelect v-model="typeFilter" placeholder="Loại hợp đồng" clearable>
-              <ElOption label="Bán xe" value="Bán xe" />
-              <ElOption label="Nhà cung cấp" value="Nhà cung cấp" />
-            </ElSelect>
-            <ElSelect v-model="statusFilter" placeholder="Trạng thái" clearable>
-              <ElOption
-                v-for="status in availableStatuses"
-                :key="status"
-                :label="status"
-                :value="status"
-              />
-            </ElSelect>
-            <ElInput v-model="searchQuery" placeholder="Tìm mã HĐ, tên đối tác..." clearable>
-              <template #prefix>
-                <div class="i-ri-search-line"></div>
-              </template>
-            </ElInput>
-            <ElButton v-if="hasActiveFilters" @click="resetContractFilters"> Xóa lọc </ElButton>
-          </div>
-        </div>
-      </template>
-
-      <ElTable
-        :data="paginatedContracts"
-        class="reporting-table"
-        empty-text="Không có dữ liệu hợp đồng"
-      >
-        <ElTableColumn prop="contractNumber" label="Số hợp đồng" min-width="150" />
-        <ElTableColumn prop="date" label="Ngày lập" min-width="130" />
-        <ElTableColumn prop="type" label="Phân loại" min-width="130">
-          <template #default="{ row }">
-            <ElTag :type="row.type === 'Bán xe' ? 'success' : 'warning'" round>
-              {{ row.type }}
-            </ElTag>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="partnerName" label="Đối tác (KH/NCC)" min-width="200" />
-        <ElTableColumn prop="value" label="Giá trị HĐ" min-width="150" align="right">
-          <template #default="{ row }">
-            <span
-              class="font-semibold"
-              :class="row.type === 'Bán xe' ? 'text-emerald-600' : 'text-rose-600'"
-            >
-              {{ formatCurrency(row.value) }}
-            </span>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="status" label="Trạng thái" min-width="150">
-          <template #default="{ row }">
-            <ElTag type="info" round effect="plain">{{ row.status }}</ElTag>
-          </template>
-        </ElTableColumn>
-      </ElTable>
-      <div class="flex justify-end mt-4">
-        <ElPagination
-          v-model:current-page="currentPage"
-          v-model:page-size="pageSize"
-          :page-sizes="[10, 20, 50, 100]"
-          :total="filteredContracts.length"
-          layout="total, sizes, prev, pager, next, jumper"
-          background
-        />
-      </div>
-    </ElCard>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import * as echarts from 'echarts';
@@ -616,6 +457,165 @@ function formatNumber(val: number) {
   return new Intl.NumberFormat('vi-VN').format(val || 0);
 }
 </script>
+
+<template>
+  <div class="resp-page reporting-page">
+    <ReportPageHeader
+      title="Báo cáo hợp đồng"
+      description="Quản lý và theo dõi hợp đồng mua bán xe và hợp đồng với nhà cung cấp."
+      icon="ri:file-list-line"
+    >
+      <template #actions>
+        <div class="reporting-actions">
+          <ReportPeriodSwitcher
+            v-model="currentPeriod"
+            :start-date="periodStart"
+            :end-date="periodEnd"
+            @update:modelValue="onPeriodChange"
+            @update:start-date="onStartDateChange"
+            @update:end-date="onEndDateChange"
+          />
+          <ElButton type="primary" :disabled="isLoading" @click="exportContractExcel">
+            <ArtSvgIcon icon="ri:file-excel-2-line" />
+            Xuất Excel
+          </ElButton>
+        </div>
+      </template>
+    </ReportPageHeader>
+
+    <div class="reporting-kpi-grid">
+      <ArtStatsCard
+        title="Tổng số HĐ Bán xe"
+        :count="formatNumber(summaryData.totalSalesCount)"
+        description="Trong kỳ"
+        icon="ri:file-paper-2-line"
+        icon-style="bg-report-blue"
+      />
+      <ArtStatsCard
+        title="Giá trị HĐ Bán xe"
+        :count="formatShortCurrency(summaryData.totalSalesValue)"
+        description="Doanh thu dự kiến"
+        icon="ri:money-dollar-circle-line"
+        icon-style="bg-report-green"
+      />
+      <ArtStatsCard
+        title="Tổng số HĐ Nhà Cung Cấp"
+        :count="formatNumber(summaryData.totalSupplierCount)"
+        description="Trong kỳ"
+        icon="ri:truck-line"
+        icon-style="bg-report-orange"
+      />
+      <ArtStatsCard
+        title="Giá trị HĐ Nhà Cung Cấp"
+        :count="formatShortCurrency(summaryData.totalSupplierValue)"
+        description="Chi phí/Nhập hàng"
+        icon="ri:wallet-3-line"
+        icon-style="bg-report-red"
+      />
+    </div>
+
+    <ElAlert
+      v-if="errorMessage"
+      :title="errorMessage"
+      type="error"
+      :closable="false"
+      show-icon
+      class="mt-4"
+    />
+
+    <ElCard v-loading="isLoading" class="reporting-card mt-4">
+      <template #header>Trạng thái hợp đồng</template>
+      <div ref="trendChartRef" class="reporting-chart"></div>
+    </ElCard>
+
+    <div class="reporting-section-grid two-columns mt-4">
+      <ElCard class="reporting-card">
+        <template #header>Hợp đồng mua bán</template>
+        <div ref="statusChartRef" class="reporting-chart"></div>
+      </ElCard>
+      <ElCard class="reporting-card">
+        <template #header>Hợp đồng nhà cung cấp</template>
+        <div ref="topSuppliersChartRef" class="reporting-chart"></div>
+      </ElCard>
+    </div>
+
+    <ElCard class="reporting-card mt-4">
+      <template #header>
+        <div class="contract-list-header">
+          <div class="contract-list-title-group">
+            <span>Danh sách chi tiết hợp đồng</span>
+            <div class="contract-list-count">
+              Hiển thị {{ filteredContracts.length }}/{{ contractsData.length }}
+              hợp đồng
+            </div>
+          </div>
+          <div class="contract-filter-bar">
+            <ElSelect v-model="typeFilter" placeholder="Loại hợp đồng" clearable>
+              <ElOption label="Bán xe" value="Bán xe" />
+              <ElOption label="Nhà cung cấp" value="Nhà cung cấp" />
+            </ElSelect>
+            <ElSelect v-model="statusFilter" placeholder="Trạng thái" clearable>
+              <ElOption
+                v-for="status in availableStatuses"
+                :key="status"
+                :label="status"
+                :value="status"
+              />
+            </ElSelect>
+            <ElInput v-model="searchQuery" placeholder="Tìm mã HĐ, tên đối tác..." clearable>
+              <template #prefix>
+                <div class="i-ri-search-line"></div>
+              </template>
+            </ElInput>
+            <ElButton v-if="hasActiveFilters" @click="resetContractFilters"> Xóa lọc </ElButton>
+          </div>
+        </div>
+      </template>
+
+      <ElTable
+        :data="paginatedContracts"
+        class="reporting-table"
+        empty-text="Không có dữ liệu hợp đồng"
+      >
+        <ElTableColumn prop="contractNumber" label="Số hợp đồng" min-width="150" />
+        <ElTableColumn prop="date" label="Ngày lập" min-width="130" />
+        <ElTableColumn prop="type" label="Phân loại" min-width="130">
+          <template #default="{ row }">
+            <ElTag :type="row.type === 'Bán xe' ? 'success' : 'warning'" round>
+              {{ row.type }}
+            </ElTag>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="partnerName" label="Đối tác (KH/NCC)" min-width="200" />
+        <ElTableColumn prop="value" label="Giá trị HĐ" min-width="150" align="right">
+          <template #default="{ row }">
+            <span
+              class="font-semibold"
+              :class="row.type === 'Bán xe' ? 'text-emerald-600' : 'text-rose-600'"
+            >
+              {{ formatCurrency(row.value) }}
+            </span>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="status" label="Trạng thái" min-width="150">
+          <template #default="{ row }">
+            <ElTag type="info" round effect="plain">{{ row.status }}</ElTag>
+          </template>
+        </ElTableColumn>
+      </ElTable>
+      <div class="flex justify-end mt-4">
+        <ElPagination
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
+          :page-sizes="[10, 20, 50, 100]"
+          :total="filteredContracts.length"
+          layout="total, sizes, prev, pager, next, jumper"
+          background
+        />
+      </div>
+    </ElCard>
+  </div>
+</template>
 
 <style scoped>
 @reference '@styles/core/tailwind.css';

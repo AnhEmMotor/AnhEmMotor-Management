@@ -87,9 +87,6 @@ export function setupBeforeEachGuard(router: Router): void {
           return;
         }
         const hasAccess = RoutePermissionValidator.hasPermission(currentRoute.path, menuList);
-        console.log(
-          `[RouteGuard Debug] auth:permissions-changed target: ${currentRoute.path}, hasAccess: ${hasAccess}`
-        );
         if (!hasAccess) {
           console.warn(
             `[RouteGuard Debug] auth:permissions-changed Redirecting to /workspace for ${currentRoute.path}`
@@ -163,9 +160,6 @@ async function handleRouteGuard(
       const menuStore = useMenuStore();
       if (menuStore.menuList && menuStore.menuList.length > 0) {
         const hasAccess = RoutePermissionValidator.hasPermission(to.path, menuStore.menuList);
-        console.log(
-          `[RouteGuard Debug] handleRouteGuard to: ${to.path}, matched.length: ${to.matched.length}, hasAccess: ${hasAccess}`
-        );
         if (!hasAccess) {
           console.warn(
             `[RouteGuard Debug] Redirecting to /workspace because hasAccess is false for ${to.path}`
@@ -339,9 +333,6 @@ async function handleDynamicRoutes(
       homePath.value || '/'
     );
 
-    console.log(
-      `[RouteGuard Debug] handleDynamicRoutes to: ${to.path}, hasPermission: ${hasPermission}, validatedPath: ${validatedPath}`
-    );
     routeInitInProgress = false;
 
     if (!hasPermission) {

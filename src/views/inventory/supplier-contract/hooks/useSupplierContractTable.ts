@@ -1,11 +1,11 @@
 import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { SupplierContractApi } from '@/api/supplier/supplier-contract.api';
-import type { 
-  SupplierContractDto, 
-  SupplierContractStatisticsResponse, 
-  SupplierContractMutation, 
-  SupplierContractStatus 
+import type {
+  SupplierContractDto,
+  SupplierContractStatisticsResponse,
+  SupplierContractMutation,
+  SupplierContractStatus,
 } from '@/domain/supplier/contract.types';
 
 export function useSupplierContractTable() {
@@ -14,7 +14,7 @@ export function useSupplierContractTable() {
   const dialogTitle = ref('Thêm hợp đồng');
   const submitting = ref(false);
   const suppliers = ref<{ id: number; name: string }[]>([]);
-  
+
   const stats = ref<SupplierContractStatisticsResponse>({
     totalContracts: 0,
     activeContracts: 0,
@@ -96,7 +96,6 @@ export function useSupplierContractTable() {
       };
 
       const res = await SupplierContractApi.getList(params);
-      console.log('API Response items:', res.items);
       data.value = res.items || [];
       pagination.total = res.totalCount || 0;
     } catch (error) {
@@ -148,7 +147,7 @@ export function useSupplierContractTable() {
 
   const handleEdit = (row: SupplierContractDto) => {
     dialogTitle.value = 'Cập nhật hợp đồng';
-    formData.value = { 
+    formData.value = {
       id: row.id,
       supplierId: row.supplierId,
       contractNumber: row.contractNumber,
@@ -185,7 +184,11 @@ export function useSupplierContractTable() {
   };
 
   const submitForm = async () => {
-    if (!formData.value.contractNumber || !formData.value.supplierId || !formData.value.effectiveDate) {
+    if (
+      !formData.value.contractNumber ||
+      !formData.value.supplierId ||
+      !formData.value.effectiveDate
+    ) {
       ElMessage.warning('Vui lòng điền đầy đủ thông tin bắt buộc');
       return;
     }
@@ -254,7 +257,7 @@ export function useSupplierContractTable() {
       ElMessage.warning('Vui lòng chọn ít nhất một hợp đồng để khôi phục');
       return;
     }
-    
+
     // There is no restoreMany in the API, so we have to loop through them or just restore one by one.
     // Let's implement it for multiple using Promise.all
     ElMessageBox.confirm(
@@ -268,7 +271,7 @@ export function useSupplierContractTable() {
     ).then(async () => {
       try {
         const ids = selectedDeletedContracts.value.map((item) => item.id);
-        await Promise.all(ids.map(id => SupplierContractApi.restore(id)));
+        await Promise.all(ids.map((id) => SupplierContractApi.restore(id)));
         ElMessage.success('Khôi phục thành công');
         restoreDialogVisible.value = false;
         refreshAll();

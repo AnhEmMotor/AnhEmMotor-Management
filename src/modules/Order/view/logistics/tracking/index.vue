@@ -1,3 +1,286 @@
+<script setup lang="ts">
+import { shallowRef, ref, onMounted, onUnmounted, computed, nextTick } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { formatImageUrl } from '@/common/utils/image';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import type { TrackingResponse, TrackingMilestone } from '@/api/logistics/tracking';
+import { getShipmentTracking, getActiveShipments } from '@/api/logistics/tracking';
+import type { ActiveShipmentItem } from '@/domain/logistics/active-shipment.types';
+import {
+  Search,
+  MapLocation,
+  Phone,
+  WarningFilled,
+  ArrowLeft,
+  Timer,
+  CircleCheckFilled,
+  User,
+  Location,
+  Box,
+  Picture,
+} from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
+import dayjs from 'dayjs';
+
+import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
+
+delete (L.Icon.Default.prototype as any)._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: markerIcon2x,
+  iconUrl: markerIcon,
+  shadowUrl: markerShadow,
+});
+
+const { t } = useI18n();
+
+const mapContainer = ref<HTMLElement | null>(null);
+const map = shallowRef<L.Map | null>(null);
+const markersLayer = shallowRef<L.LayerGroup | null>(null);
+const polylineLayer = shallowRef<L.LayerGroup | null>(null);
+
+const searchQuery = ref('');
+const loadingList = ref(false);
+const loadingDetails = ref(false);
+
+const inTransitOrders = ref<ActiveShipmentItem[]>([]);
+const selectedOrder = ref<ActiveShipmentItem | string | null>(null);
+const trackingData = ref<TrackingResponse | null>(null);
+
+const filteredOrders = computed(() => {
+  if (!searchQuery.value) return inTransitOrders.value;
+  const q = searchQuery.value.toLowerCase();
+  return inTransitOrders.value.filter(
+    (o) =>
+      o.trackingNumber.toLowerCase().includes(q) ||
+      o.customerPhone.includes(q) ||
+      o.customerName.toLowerCase().includes(q)
+  );
+});
+
+const sortedMilestones = computed(() => {
+  if (!trackingData.value?.milestones) return [];
+  return [...trackingData.value.milestones].sort(
+    (a, b) => dayjs(b.timestamp).valueOf() - dayjs(a.timestamp).valueOf()
+  );
+});
+
+onMounted(() => {
+  initMap();
+  fetchActiveShipments();
+});
+
+onUnmounted(() => {
+  if (map.value) {
+    map.value.remove();
+  }
+});
+
+function initMap() {
+  if (!mapContainer.value) return;
+  const instance = L.map(mapContainer.value, {
+    zoomControl: false,
+  }).setView([10.9576, 106.8427], 9);
+
+  L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+    maxZoom: 20,
+    subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+    attribution: '© Google Maps',
+  }).addTo(instance);
+
+  L.control.zoom({ position: 'bottomright' }).addTo(instance);
+
+  const mLayer = L.layerGroup().addTo(instance);
+  const pLayer = L.layerGroup().addTo(instance);
+
+  map.value = instance;
+  markersLayer.value = mLayer;
+  polylineLayer.value = pLayer;
+}
+
+async function fetchActiveShipments() {
+  loadingList.value = true;
+  try {
+    const res = await getActiveShipments();
+    inTransitOrders.value = Array.isArray(res) ? res : (res as any).data || [];
+  } catch (error) {
+    console.error('Failed to fetch active shipments', error);
+    ElMessage.error('Không thể tải danh sách đơn hàng đang vận chuyển.');
+  } finally {
+    loadingList.value = false;
+  }
+}
+
+async function searchShipment() {
+  const query = searchQuery.value.trim();
+  if (!query) {
+    ElMessage.warning('Vui lòng nhập mã vận đơn, mã đơn hàng hoặc số điện thoại khách hàng.');
+    return;
+  }
+
+  await loadTracking(query, 'Không tìm thấy thông tin vận chuyển phù hợp.');
+}
+
+async function selectOrder(order: ActiveShipmentItem) {
+  await loadTracking(order.trackingNumber, 'Không tải được hành trình chi tiết của kiện hàng này.');
+}
+
+async function loadTracking(query: string, errorMessage: string) {
+  selectedOrder.value = query;
+  loadingDetails.value = true;
+
+  try {
+    trackingData.value = await getShipmentTracking(query);
+    await nextTick();
+    await drawTrackingData();
+  } catch (error) {
+    console.error(error);
+    ElMessage.error(errorMessage);
+    selectedOrder.value = null;
+    trackingData.value = null;
+    clearMap();
+  } finally {
+    loadingDetails.value = false;
+  }
+}
+
+function deselectOrder() {
+  selectedOrder.value = null;
+  trackingData.value = null;
+  clearMap();
+  if (map.value) map.value.setView([10.9576, 106.8427], 9, { animate: true });
+}
+
+function clearMap() {
+  if (markersLayer.value) markersLayer.value.clearLayers();
+  if (polylineLayer.value) polylineLayer.value.clearLayers();
+}
+
+async function fetchRoadRoute(
+  from: [number, number],
+  to: [number, number]
+): Promise<[number, number][] | null> {
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${from[1]},${from[0]};${to[1]},${to[0]}?overview=full&geometries=geojson`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data?.code !== 'Ok') return null;
+
+    const coords = data?.routes?.[0]?.geometry?.coordinates as number[][] | undefined;
+    if (!coords?.length) return null;
+    return coords.map(([lng, lat]) => [lat, lng]);
+  } catch (error) {
+    console.error('OSRM route fetch failed, falling back to straight line', error);
+    return null;
+  }
+}
+
+async function drawTrackingData() {
+  clearMap();
+  if (!trackingData.value || !map.value || !markersLayer.value || !polylineLayer.value) return;
+
+  const startCoords: any = [
+    trackingData.value.originLatitude || 10.9576,
+    trackingData.value.originLongitude || 106.8427,
+  ];
+
+  const destCoords: any = [
+    trackingData.value.destinationLatitude || startCoords[0] + 0.05,
+    trackingData.value.destinationLongitude || startCoords[1] + 0.05,
+  ];
+
+  const requestedTrackingNumber = trackingData.value.trackingNumber;
+  const fullPath = await fetchRoadRoute(startCoords, destCoords);
+
+  if (
+    !map.value ||
+    !polylineLayer.value ||
+    trackingData.value?.trackingNumber !== requestedTrackingNumber
+  )
+    return;
+
+  L.polyline(fullPath || [startCoords, destCoords], {
+    color: '#3b82f6',
+    weight: 5,
+    opacity: 0.9,
+    lineJoin: 'round',
+  }).addTo(polylineLayer.value as any);
+
+  const isReturn =
+    (trackingData.value as any).shipmentType === 'ReturnDelivery' ||
+    (trackingData.value as any).type === 'ReturnDelivery';
+
+  const startTooltip = isReturn
+    ? (trackingData.value as any).originAddress || 'Địa chỉ khách hàng (Gửi hoàn)'
+    : (trackingData.value as any).originAddress || 'Kho / Showroom AnhEmMotor Biên Hòa';
+
+  const destTooltip = isReturn
+    ? (trackingData.value as any).destinationAddress ||
+      'Kho / Showroom AnhEmMotor Biên Hòa (Nhận hoàn)'
+    : trackingData.value.customerAddress ||
+      (trackingData.value as any).destinationAddress ||
+      'Địa chỉ nhận hàng';
+
+  const warehouseIconHtml = `<div class="w-8 h-8 bg-blue-800 text-white rounded-md flex items-center justify-center shadow-lg border-2 border-white font-bold text-xs"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></div>`;
+  const customerIconHtml = `<div class="w-8 h-8 bg-green-600 text-white rounded-full flex items-center justify-center shadow-lg border-2 border-white"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></div>`;
+
+  const startIcon = L.divIcon({
+    className: 'custom-marker',
+    html: isReturn ? customerIconHtml : warehouseIconHtml,
+    iconSize: [32, 32],
+    iconAnchor: isReturn ? [16, 16] : [16, 32],
+  });
+  const startTooltipContent = document.createElement('span');
+  startTooltipContent.textContent = startTooltip;
+  L.marker(startCoords, { icon: startIcon })
+    .bindTooltip(startTooltipContent, { direction: 'top' })
+    .addTo(markersLayer.value as any);
+
+  const endIcon = L.divIcon({
+    className: 'custom-marker',
+    html: isReturn ? warehouseIconHtml : customerIconHtml,
+    iconSize: [32, 32],
+    iconAnchor: isReturn ? [16, 32] : [16, 16],
+  });
+  const destinationTooltipContent = document.createElement('span');
+  destinationTooltipContent.textContent = destTooltip;
+  L.marker(destCoords, { icon: endIcon })
+    .bindTooltip(destinationTooltipContent, { direction: 'top' })
+    .addTo(markersLayer.value as any);
+
+  const bounds = L.latLngBounds([startCoords, destCoords]);
+  map.value.flyToBounds(bounds, { padding: [80, 80], duration: 1.2 });
+}
+
+function getMilestoneColor(milestone: TrackingMilestone) {
+  if (milestone.isCurrent) {
+    return '#3b82f6';
+  }
+  if (
+    milestone.statusType === 'delivered' ||
+    milestone.statusType === 'picked_up' ||
+    milestone.statusType === 'in_transit'
+  ) {
+    return '#10b981';
+  }
+  const isDark = document.documentElement.classList.contains('dark');
+  return isDark ? '#4b5563' : '#cbd5e1';
+}
+
+function formatCurrency(amount: number) {
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(amount);
+}
+
+function formatDate(dateStr: string) {
+  return dayjs(dateStr).format('HH:mm - DD/MM/YYYY');
+}
+</script>
+
 <template>
   <div
     class="resp-page tracking-container relative w-full h-[calc(100vh-120px)] min-h-[600px] overflow-hidden bg-gray-100 dark:bg-gray-900 rounded-lg flex border border-gray-200 dark:border-gray-700"
@@ -276,289 +559,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { shallowRef, ref, onMounted, onUnmounted, computed, nextTick } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { formatImageUrl } from '@/common/utils/image';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-import {
-  getShipmentTracking,
-  getActiveShipments,
-  TrackingResponse,
-  TrackingMilestone,
-} from '@/api/logistics/tracking';
-import type { ActiveShipmentItem } from '@/domain/logistics/active-shipment.types';
-import {
-  Search,
-  MapLocation,
-  Phone,
-  WarningFilled,
-  ArrowLeft,
-  Timer,
-  CircleCheckFilled,
-  User,
-  Location,
-  Box,
-  Picture,
-} from '@element-plus/icons-vue';
-import { ElMessage } from 'element-plus';
-import dayjs from 'dayjs';
-
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
-import markerIcon from 'leaflet/dist/images/marker-icon.png';
-import markerShadow from 'leaflet/dist/images/marker-shadow.png';
-
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: markerIcon2x,
-  iconUrl: markerIcon,
-  shadowUrl: markerShadow,
-});
-
-const { t } = useI18n();
-
-const mapContainer = ref<HTMLElement | null>(null);
-const map = shallowRef<L.Map | null>(null);
-const markersLayer = shallowRef<L.LayerGroup | null>(null);
-const polylineLayer = shallowRef<L.LayerGroup | null>(null);
-
-const searchQuery = ref('');
-const loadingList = ref(false);
-const loadingDetails = ref(false);
-
-const inTransitOrders = ref<ActiveShipmentItem[]>([]);
-const selectedOrder = ref<ActiveShipmentItem | string | null>(null);
-const trackingData = ref<TrackingResponse | null>(null);
-
-const filteredOrders = computed(() => {
-  if (!searchQuery.value) return inTransitOrders.value;
-  const q = searchQuery.value.toLowerCase();
-  return inTransitOrders.value.filter(
-    (o) =>
-      o.trackingNumber.toLowerCase().includes(q) ||
-      o.customerPhone.includes(q) ||
-      o.customerName.toLowerCase().includes(q)
-  );
-});
-
-const sortedMilestones = computed(() => {
-  if (!trackingData.value?.milestones) return [];
-  return [...trackingData.value.milestones].sort(
-    (a, b) => dayjs(b.timestamp).valueOf() - dayjs(a.timestamp).valueOf()
-  );
-});
-
-onMounted(() => {
-  initMap();
-  fetchActiveShipments();
-});
-
-onUnmounted(() => {
-  if (map.value) {
-    map.value.remove();
-  }
-});
-
-function initMap() {
-  if (!mapContainer.value) return;
-  const instance = L.map(mapContainer.value, {
-    zoomControl: false,
-  }).setView([10.9576, 106.8427], 9);
-
-  L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
-    maxZoom: 20,
-    subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
-    attribution: '© Google Maps',
-  }).addTo(instance);
-
-  L.control.zoom({ position: 'bottomright' }).addTo(instance);
-
-  const mLayer = L.layerGroup().addTo(instance);
-  const pLayer = L.layerGroup().addTo(instance);
-
-  map.value = instance;
-  markersLayer.value = mLayer;
-  polylineLayer.value = pLayer;
-}
-
-async function fetchActiveShipments() {
-  loadingList.value = true;
-  try {
-    const res = await getActiveShipments();
-    inTransitOrders.value = Array.isArray(res) ? res : (res as any).data || [];
-  } catch (error) {
-    console.error('Failed to fetch active shipments', error);
-    ElMessage.error('Không thể tải danh sách đơn hàng đang vận chuyển.');
-  } finally {
-    loadingList.value = false;
-  }
-}
-
-async function searchShipment() {
-  const query = searchQuery.value.trim();
-  if (!query) {
-    ElMessage.warning('Vui lòng nhập mã vận đơn, mã đơn hàng hoặc số điện thoại khách hàng.');
-    return;
-  }
-
-  await loadTracking(query, 'Không tìm thấy thông tin vận chuyển phù hợp.');
-}
-
-async function selectOrder(order: ActiveShipmentItem) {
-  await loadTracking(order.trackingNumber, 'Không tải được hành trình chi tiết của kiện hàng này.');
-}
-
-async function loadTracking(query: string, errorMessage: string) {
-  selectedOrder.value = query;
-  loadingDetails.value = true;
-
-  try {
-    trackingData.value = await getShipmentTracking(query);
-    await nextTick();
-    await drawTrackingData();
-  } catch (error) {
-    console.error(error);
-    ElMessage.error(errorMessage);
-    selectedOrder.value = null;
-    trackingData.value = null;
-    clearMap();
-  } finally {
-    loadingDetails.value = false;
-  }
-}
-
-function deselectOrder() {
-  selectedOrder.value = null;
-  trackingData.value = null;
-  clearMap();
-  if (map.value) map.value.setView([10.9576, 106.8427], 9, { animate: true });
-}
-
-function clearMap() {
-  if (markersLayer.value) markersLayer.value.clearLayers();
-  if (polylineLayer.value) polylineLayer.value.clearLayers();
-}
-
-async function fetchRoadRoute(
-  from: [number, number],
-  to: [number, number]
-): Promise<[number, number][] | null> {
-  try {
-    const url = `https://router.project-osrm.org/route/v1/driving/${from[1]},${from[0]};${to[1]},${to[0]}?overview=full&geometries=geojson`;
-    const res = await fetch(url);
-    const data = await res.json();
-    if (data?.code !== 'Ok') return null;
-
-    const coords = data?.routes?.[0]?.geometry?.coordinates as number[][] | undefined;
-    if (!coords?.length) return null;
-    return coords.map(([lng, lat]) => [lat, lng]);
-  } catch (error) {
-    console.error('OSRM route fetch failed, falling back to straight line', error);
-    return null;
-  }
-}
-
-async function drawTrackingData() {
-  clearMap();
-  if (!trackingData.value || !map.value || !markersLayer.value || !polylineLayer.value) return;
-
-  const startCoords: any = [
-    trackingData.value.originLatitude || 10.9576,
-    trackingData.value.originLongitude || 106.8427,
-  ];
-
-  const destCoords: any = [
-    trackingData.value.destinationLatitude || startCoords[0] + 0.05,
-    trackingData.value.destinationLongitude || startCoords[1] + 0.05,
-  ];
-
-  const requestedTrackingNumber = trackingData.value.trackingNumber;
-  const fullPath = await fetchRoadRoute(startCoords, destCoords);
-
-  if (
-    !map.value ||
-    !polylineLayer.value ||
-    trackingData.value?.trackingNumber !== requestedTrackingNumber
-  )
-    return;
-
-  L.polyline(fullPath || [startCoords, destCoords], {
-    color: '#3b82f6',
-    weight: 5,
-    opacity: 0.9,
-    lineJoin: 'round',
-  }).addTo(polylineLayer.value as any);
-
-  const isReturn =
-    (trackingData.value as any).shipmentType === 'ReturnDelivery' ||
-    (trackingData.value as any).type === 'ReturnDelivery';
-
-  const startTooltip = isReturn
-    ? (trackingData.value as any).originAddress || 'Địa chỉ khách hàng (Gửi hoàn)'
-    : (trackingData.value as any).originAddress || 'Kho / Showroom AnhEmMotor Biên Hòa';
-
-  const destTooltip = isReturn
-    ? (trackingData.value as any).destinationAddress ||
-      'Kho / Showroom AnhEmMotor Biên Hòa (Nhận hoàn)'
-    : trackingData.value.customerAddress ||
-      (trackingData.value as any).destinationAddress ||
-      'Địa chỉ nhận hàng';
-
-  const warehouseIconHtml = `<div class="w-8 h-8 bg-blue-800 text-white rounded-md flex items-center justify-center shadow-lg border-2 border-white font-bold text-xs"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></div>`;
-  const customerIconHtml = `<div class="w-8 h-8 bg-green-600 text-white rounded-full flex items-center justify-center shadow-lg border-2 border-white"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></div>`;
-
-  const startIcon = L.divIcon({
-    className: 'custom-marker',
-    html: isReturn ? customerIconHtml : warehouseIconHtml,
-    iconSize: [32, 32],
-    iconAnchor: isReturn ? [16, 16] : [16, 32],
-  });
-  L.marker(startCoords, { icon: startIcon })
-    .bindTooltip(startTooltip, { direction: 'top' })
-    .addTo(markersLayer.value as any);
-
-  const endIcon = L.divIcon({
-    className: 'custom-marker',
-    html: isReturn ? warehouseIconHtml : customerIconHtml,
-    iconSize: [32, 32],
-    iconAnchor: isReturn ? [16, 32] : [16, 16],
-  });
-  L.marker(destCoords, { icon: endIcon })
-    .bindTooltip(destTooltip, { direction: 'top' })
-    .addTo(markersLayer.value as any);
-
-  const bounds = L.latLngBounds([startCoords, destCoords]);
-  map.value.flyToBounds(bounds, { padding: [80, 80], duration: 1.2 });
-}
-
-function getMilestoneColor(milestone: TrackingMilestone) {
-  if (milestone.isCurrent) {
-    return '#3b82f6';
-  }
-  if (
-    milestone.statusType === 'delivered' ||
-    milestone.statusType === 'picked_up' ||
-    milestone.statusType === 'in_transit'
-  ) {
-    return '#10b981';
-  }
-  const isDark = document.documentElement.classList.contains('dark');
-  return isDark ? '#4b5563' : '#cbd5e1';
-}
-
-function formatCurrency(amount: number) {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(amount);
-}
-
-function formatDate(dateStr: string) {
-  return dayjs(dateStr).format('HH:mm - DD/MM/YYYY');
-}
-</script>
 
 <style scoped>
 .custom-scrollbar::-webkit-scrollbar {

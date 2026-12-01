@@ -1,169 +1,3 @@
-<template>
-  <div
-    class="resp-page page-content flex !p-0 max-md:flex-col"
-    :style="{ height: containerMinHeight }"
-  >
-    <ElRow>
-      <ElCol :span="12">
-        <div class="grid-content ep-bg-purple" />
-      </ElCol>
-      <ElCol :span="12">
-        <div class="grid-content ep-bg-purple-light" />
-      </ElCol>
-    </ElRow>
-    <div
-      class="box-border w-90 h-full p-5 border-r border-g-300 max-md:w-full max-md:h-42 max-md:border-r-0"
-    >
-      <div class="pb-5 max-md:!hidden">
-        <div class="flex-c gap-3">
-          <ElAvatar :size="50" :src="selectedPerson?.avatar" />
-          <div>
-            <div class="text-base font-medium">{{ selectedPerson?.name }}</div>
-            <div class="mt-1 text-xs text-g-500">
-              {{ selectedPerson?.email }}
-            </div>
-          </div>
-        </div>
-        <div class="mt-3">
-          <ElInput
-            v-model="searchQuery"
-            :placeholder="$t('admin.t219')"
-            prefix-icon="Search"
-            clearable
-          />
-        </div>
-        <ElDropdown trigger="click" placement="bottom-start">
-          <span class="mt-5 c-p"
-            >{{ $t('admin.t215')
-            }}<ElIcon class="el-icon--right">
-              <arrow-down />
-            </ElIcon>
-          </span>
-          <template #dropdown>
-            <ElDropdownMenu>
-              <ElDropdownItem>{{ $t('admin.t216') }}</ElDropdownItem>
-              <ElDropdownItem>{{ $t('admin.t217') }}</ElDropdownItem>
-              <ElDropdownItem>{{ $t('admin.t218') }}</ElDropdownItem>
-            </ElDropdownMenu>
-          </template>
-        </ElDropdown>
-      </div>
-      <ElScrollbar>
-        <div
-          v-for="item in personList"
-          :key="item.id"
-          class="flex-c p-3 c-p rounded-lg tad-200 hover:bg-active-color/30 mb-1"
-          :class="{ 'bg-active-color': selectedPerson?.id === item.id }"
-          @click="selectPerson(item)"
-        >
-          <div class="relative mr-3">
-            <ElAvatar :size="40" :src="item.avatar">
-              {{ item.name.charAt(0) }}
-            </ElAvatar>
-            <div
-              class="absolute right-1 bottom-1 size-2 rounded-full"
-              :class="item.online ? 'bg-success/100' : 'bg-error/100'"
-            ></div>
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="flex-cb mb-1">
-              <span class="text-sm font-medium">{{ item.name }}</span>
-              <span class="text-xs text-g-600">{{ item.lastTime }}</span>
-            </div>
-            <div class="flex-cb">
-              <span class="overflow-hidden text-xs text-g-600 text-ellipsis whitespace-nowrap">{{
-                item.email
-              }}</span>
-            </div>
-          </div>
-        </div>
-      </ElScrollbar>
-    </div>
-    <div class="box-border flex-1 h-full max-md:h-[calc(70%-30px)]">
-      <div class="flex-cb pt-4 px-4 pb-0 mb-5">
-        <div>
-          <span class="text-base font-medium">Art Bot</span>
-          <div class="flex-c gap-1 mt-1.5">
-            <div
-              class="w-2 h-2 rounded-full"
-              :class="isOnline ? 'bg-success/100' : 'bg-danger/100'"
-            ></div>
-            <span class="text-xs text-g-600">{{ isOnline ? 'tạiđường' : 'Ngoạiđường' }}</span>
-          </div>
-        </div>
-        <div class="flex-c gap-2">
-          <ArtIconButton icon="ri:phone-line" circle class="size-11 text-g-600" />
-          <ArtIconButton icon="ri:video-on-line" circle class="size-11 text-g-600" />
-          <ArtIconButton icon="ri:more-2-fill" circle class="size-11 text-g-600" />
-        </div>
-      </div>
-      <div class="flex flex-col h-[calc(100%-85px)]">
-        <div
-          class="flex-1 py-7.5 px-4 overflow-y-auto border-t-d [&::-webkit-scrollbar]:!w-1"
-          ref="messageContainer"
-        >
-          <template v-for="message in messages" :key="message.id">
-            <div
-              :class="[
-                'flex gap-2 items-start w-full mb-7.5',
-                message.isMe ? 'flex-row-reverse' : 'flex-row justify-start',
-              ]"
-            >
-              <ElAvatar :size="32" :src="message.avatar" class="flex-shrink-0" />
-              <div
-                class="flex flex-col max-w-[70%]"
-                :class="message.isMe ? 'items-end' : 'items-start'"
-              >
-                <div
-                  class="flex gap-2 mb-1 text-xs"
-                  :class="message.isMe ? 'flex-row-reverse' : 'flex-row'"
-                >
-                  <span class="font-medium">{{ message.sender }}</span>
-                  <span class="text-g-600">{{ message.time }}</span>
-                </div>
-                <div
-                  class="py-2.5 px-3.5 text-sm leading-[1.4] rounded-md"
-                  :class="message.isMe ? '!bg-theme/15' : '!bg-active-color'"
-                >
-                  {{ message.content }}
-                </div>
-              </div>
-            </div>
-          </template>
-        </div>
-
-        <div class="p-4">
-          <ElInput
-            v-model="messageText"
-            type="textarea"
-            :rows="3"
-            placeholder="NhậpTinNhan"
-            resize="none"
-            @keyup.enter.prevent="sendMessage"
-          >
-            <template #append>
-              <div class="flex gap-2 py-2">
-                <ElButton :icon="Paperclip" circle plain />
-                <ElButton :icon="Picture" circle plain />
-                <ElButton type="primary" @click="sendMessage" v-ripple>phátgửi</ElButton>
-              </div>
-            </template>
-          </ElInput>
-          <div class="flex-cb mt-3">
-            <div class="flex-c">
-              <ArtSvgIcon icon="ri:image-line" class="mr-5 c-p text-g-600 text-lg" />
-              <ArtSvgIcon icon="ri:emotion-happy-line" class="mr-5 c-p text-g-600 text-lg" />
-            </div>
-            <ElButton type="primary" @click="sendMessage" v-ripple class="min-w-20"
-              >phátgửi</ElButton
-            >
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { Picture, Paperclip, ArrowDown } from '@element-plus/icons-vue';
 import { mittBus } from '@/common/utils/sys';
@@ -443,3 +277,169 @@ onMounted(() => {
   selectedPerson.value = personList.value[0];
 });
 </script>
+
+<template>
+  <div
+    class="resp-page page-content flex !p-0 max-md:flex-col"
+    :style="{ height: containerMinHeight }"
+  >
+    <ElRow>
+      <ElCol :span="12">
+        <div class="grid-content ep-bg-purple" />
+      </ElCol>
+      <ElCol :span="12">
+        <div class="grid-content ep-bg-purple-light" />
+      </ElCol>
+    </ElRow>
+    <div
+      class="box-border w-90 h-full p-5 border-r border-g-300 max-md:w-full max-md:h-42 max-md:border-r-0"
+    >
+      <div class="pb-5 max-md:!hidden">
+        <div class="flex-c gap-3">
+          <ElAvatar :size="50" :src="selectedPerson?.avatar" />
+          <div>
+            <div class="text-base font-medium">{{ selectedPerson?.name }}</div>
+            <div class="mt-1 text-xs text-g-500">
+              {{ selectedPerson?.email }}
+            </div>
+          </div>
+        </div>
+        <div class="mt-3">
+          <ElInput
+            v-model="searchQuery"
+            :placeholder="$t('admin.t219')"
+            prefix-icon="Search"
+            clearable
+          />
+        </div>
+        <ElDropdown trigger="click" placement="bottom-start">
+          <span class="mt-5 c-p"
+            >{{ $t('admin.t215')
+            }}<ElIcon class="el-icon--right">
+              <arrow-down />
+            </ElIcon>
+          </span>
+          <template #dropdown>
+            <ElDropdownMenu>
+              <ElDropdownItem>{{ $t('admin.t216') }}</ElDropdownItem>
+              <ElDropdownItem>{{ $t('admin.t217') }}</ElDropdownItem>
+              <ElDropdownItem>{{ $t('admin.t218') }}</ElDropdownItem>
+            </ElDropdownMenu>
+          </template>
+        </ElDropdown>
+      </div>
+      <ElScrollbar>
+        <div
+          v-for="item in personList"
+          :key="item.id"
+          class="flex-c p-3 c-p rounded-lg tad-200 hover:bg-active-color/30 mb-1"
+          :class="{ 'bg-active-color': selectedPerson?.id === item.id }"
+          @click="selectPerson(item)"
+        >
+          <div class="relative mr-3">
+            <ElAvatar :size="40" :src="item.avatar">
+              {{ item.name.charAt(0) }}
+            </ElAvatar>
+            <div
+              class="absolute right-1 bottom-1 size-2 rounded-full"
+              :class="item.online ? 'bg-success/100' : 'bg-error/100'"
+            ></div>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex-cb mb-1">
+              <span class="text-sm font-medium">{{ item.name }}</span>
+              <span class="text-xs text-g-600">{{ item.lastTime }}</span>
+            </div>
+            <div class="flex-cb">
+              <span class="overflow-hidden text-xs text-g-600 text-ellipsis whitespace-nowrap">{{
+                item.email
+              }}</span>
+            </div>
+          </div>
+        </div>
+      </ElScrollbar>
+    </div>
+    <div class="box-border flex-1 h-full max-md:h-[calc(70%-30px)]">
+      <div class="flex-cb pt-4 px-4 pb-0 mb-5">
+        <div>
+          <span class="text-base font-medium">Art Bot</span>
+          <div class="flex-c gap-1 mt-1.5">
+            <div
+              class="w-2 h-2 rounded-full"
+              :class="isOnline ? 'bg-success/100' : 'bg-danger/100'"
+            ></div>
+            <span class="text-xs text-g-600">{{ isOnline ? 'tạiđường' : 'Ngoạiđường' }}</span>
+          </div>
+        </div>
+        <div class="flex-c gap-2">
+          <ArtIconButton icon="ri:phone-line" circle class="size-11 text-g-600" />
+          <ArtIconButton icon="ri:video-on-line" circle class="size-11 text-g-600" />
+          <ArtIconButton icon="ri:more-2-fill" circle class="size-11 text-g-600" />
+        </div>
+      </div>
+      <div class="flex flex-col h-[calc(100%-85px)]">
+        <div
+          class="flex-1 py-7.5 px-4 overflow-y-auto border-t-d [&::-webkit-scrollbar]:!w-1"
+          ref="messageContainer"
+        >
+          <template v-for="message in messages" :key="message.id">
+            <div
+              :class="[
+                'flex gap-2 items-start w-full mb-7.5',
+                message.isMe ? 'flex-row-reverse' : 'flex-row justify-start',
+              ]"
+            >
+              <ElAvatar :size="32" :src="message.avatar" class="flex-shrink-0" />
+              <div
+                class="flex flex-col max-w-[70%]"
+                :class="message.isMe ? 'items-end' : 'items-start'"
+              >
+                <div
+                  class="flex gap-2 mb-1 text-xs"
+                  :class="message.isMe ? 'flex-row-reverse' : 'flex-row'"
+                >
+                  <span class="font-medium">{{ message.sender }}</span>
+                  <span class="text-g-600">{{ message.time }}</span>
+                </div>
+                <div
+                  class="py-2.5 px-3.5 text-sm leading-[1.4] rounded-md"
+                  :class="message.isMe ? '!bg-theme/15' : '!bg-active-color'"
+                >
+                  {{ message.content }}
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <div class="p-4">
+          <ElInput
+            v-model="messageText"
+            type="textarea"
+            :rows="3"
+            placeholder="NhậpTinNhan"
+            resize="none"
+            @keyup.enter.prevent="sendMessage"
+          >
+            <template #append>
+              <div class="flex gap-2 py-2">
+                <ElButton :icon="Paperclip" circle plain />
+                <ElButton :icon="Picture" circle plain />
+                <ElButton type="primary" @click="sendMessage" v-ripple>phátgửi</ElButton>
+              </div>
+            </template>
+          </ElInput>
+          <div class="flex-cb mt-3">
+            <div class="flex-c">
+              <ArtSvgIcon icon="ri:image-line" class="mr-5 c-p text-g-600 text-lg" />
+              <ArtSvgIcon icon="ri:emotion-happy-line" class="mr-5 c-p text-g-600 text-lg" />
+            </div>
+            <ElButton type="primary" @click="sendMessage" v-ripple class="min-w-20"
+              >phátgửi</ElButton
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

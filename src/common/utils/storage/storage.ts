@@ -58,7 +58,6 @@ class StorageCompatibilityManager {
         localStorage.clear();
         useUserStore().logOut();
         router.push({ name: 'Login' });
-        console.info('[Storage] ĐãThựcdòngHeThongđăngra');
       } catch (error) {
         console.error('[Storage] HeThongđăngraThatBai:', error);
       }
@@ -91,7 +90,6 @@ class StorageCompatibilityManager {
         return true;
       }
 
-      console.debug('[Storage] pháthiệncũbảnquyểntồntrữDữ liệu');
       return true;
     } catch (error) {
       console.error('[Storage] tồntrữDữ liệunghiệmtínhThatBai:', error);

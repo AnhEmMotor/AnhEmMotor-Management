@@ -1,35 +1,3 @@
-<template>
-  <div class="sales-setting-page flex flex-col gap-4 pb-5">
-    <ElCard class="setting-card" shadow="never">
-      <template #header>
-        <div class="card-header">
-          <div>
-            <h3>Cài đặt cảnh báo tồn kho</h3>
-            <p>Cấu hình ngưỡng để backend tính trạng thái còn hàng, sắp hết hàng hoặc hết hàng.</p>
-          </div>
-          <ElButton type="primary" :loading="saving" @click="handleSave">Lưu cài đặt</ElButton>
-        </div>
-      </template>
-
-      <ElForm label-position="top" class="inventory-threshold-form">
-        <ElFormItem label="Ngưỡng cảnh báo tồn kho">
-          <ElInputNumber
-            v-model="settings.inventoryAlertLevel"
-            :min="0"
-            :step="1"
-            :precision="0"
-            controls-position="right"
-            class="w-full"
-          />
-          <div class="field-hint">
-            Ví dụ: đặt 5 thì sản phẩm còn ít sẽ được backend đánh dấu LowStock.
-          </div>
-        </ElFormItem>
-      </ElForm>
-    </ElCard>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import { ElMessage } from 'element-plus';
@@ -81,6 +49,38 @@ onMounted(async () => {
   await loadSettings();
 });
 </script>
+
+<template>
+  <div class="sales-setting-page flex flex-col gap-4 pb-5">
+    <ElCard class="setting-card" shadow="never">
+      <template #header>
+        <div class="card-header">
+          <div>
+            <h3>Cài đặt cảnh báo tồn kho</h3>
+            <p>Cấu hình ngưỡng để backend tính trạng thái còn hàng, sắp hết hàng hoặc hết hàng.</p>
+          </div>
+          <ElButton type="primary" :loading="saving" @click="handleSave">Lưu cài đặt</ElButton>
+        </div>
+      </template>
+
+      <ElForm label-position="top" class="inventory-threshold-form">
+        <ElFormItem label="Ngưỡng cảnh báo tồn kho">
+          <ElInputNumber
+            v-model="settings.inventoryAlertLevel"
+            :min="0"
+            :step="1"
+            :precision="0"
+            controls-position="right"
+            class="w-full"
+          />
+          <div class="field-hint">
+            Ví dụ: đặt 5 thì sản phẩm còn ít sẽ được backend đánh dấu LowStock.
+          </div>
+        </ElFormItem>
+      </ElForm>
+    </ElCard>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .sales-setting-page {

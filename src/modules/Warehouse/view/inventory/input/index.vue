@@ -1,692 +1,3 @@
-<template>
-  <div class="resp-page flex flex-col gap-4 pb-5">
-    <div class="resp-stats-2 grid grid-cols-1 md:grid-cols-2 gap-4">
-      <ArtStatsCard
-        title="Tổng xe nhập tháng"
-        :count="stats.totalVehicles"
-        icon="ri:motorbike-line"
-        iconStyle="bg-primary"
-      />
-      <ArtStatsCard
-        title="Đang xử lý"
-        :count="stats.processingReceipts"
-        icon="ri:time-line"
-        iconStyle="bg-warning"
-      />
-    </div>
-
-    <ArtSearchBar
-      v-model="searchForm"
-      :items="searchItems"
-      :label-width="120"
-      :span="8"
-      @search="handleSearch"
-      @reset="handleReset"
-    />
-
-    <ElCard class="flex-1 art-table-card">
-      <ArtTableHeader
-        v-model:columns="columnChecks"
-        :loading="loading"
-        layout="search,refresh,size,fullscreen,columns,settings,guide"
-        @refresh="refreshData"
-        @guide="startTour"
-      >
-        <template #left>
-          <div class="flex items-center gap-3">
-            <ElButton
-              type="primary"
-              class="btn-add"
-              v-auth="'Permissions.Warehouse.ReceiptManagement.Create'"
-              v-ripple
-              @click="handleAdd"
-              style="margin-left: 0"
-            >
-              <ElIcon class="mr-1"><Plus /></ElIcon> Tạo phiếu nhập
-            </ElButton>
-
-            <ElButton
-              v-auth="'Permissions.Warehouse.ReceiptManagement.View'"
-              :loading="exporting"
-              :disabled="importing"
-              class="btn-import"
-              v-ripple
-              @click="handleExport"
-              style="margin-left: 0"
-            >
-              <ElIcon class="mr-1"><Download /></ElIcon> Xuất Excel
-            </ElButton>
-
-            <ElDropdown
-              v-auth="'Permissions.Warehouse.ReceiptManagement.Create'"
-              trigger="click"
-              class="btn-import"
-              style="margin-left: 0"
-              :disabled="importing"
-            >
-              <ElButton v-ripple :loading="importing" :disabled="importing">
-                <ElIcon class="mr-1"><Upload /></ElIcon>
-                {{ importing ? 'Đang nhập...' : 'Nhập Excel' }}
-                <ElIcon class="el-icon--right"><ArrowDown /></ElIcon>
-              </ElButton>
-              <template #dropdown>
-                <ElDropdownMenu>
-                  <ElDropdownItem @click="openPrSelectorForTemplate">
-                    <div class="flex items-center gap-2">
-                      <ElIcon><Download /></ElIcon> Tải mẫu Excel
-                    </div>
-                  </ElDropdownItem>
-                  <ElDropdownItem>
-                    <ElUpload
-                      action="#"
-                      :show-file-list="false"
-                      :auto-upload="false"
-                      :on-change="(file) => file.raw && handleImport(file.raw)"
-                      accept=".xlsx, .xls"
-                    >
-                      <div class="flex items-center gap-2 w-full">
-                        <ElIcon><Upload /></ElIcon> Nhập dữ liệu vào
-                      </div>
-                    </ElUpload>
-                  </ElDropdownItem>
-                </ElDropdownMenu>
-              </template>
-            </ElDropdown>
-
-            <ElButton
-              v-if="
-                selectedRows.length > 0 &&
-                selectedRows.every((row) => row.statusId?.toLowerCase() === 'draft')
-              "
-              type="danger"
-              class="btn-bulk"
-              v-auth="'Permissions.Warehouse.ReceiptManagement.Delete'"
-              v-ripple
-              :disabled="importing"
-              @click="handleDeleteMany"
-              style="margin-left: 0"
-            >
-              <ElIcon class="mr-1"><Delete /></ElIcon> Xóa ({{ selectedRows.length }})
-            </ElButton>
-
-            <ElButton
-              type="info"
-              class="btn-restore"
-              v-ripple
-              :disabled="importing"
-              @click="openRestoreDialog"
-              style="margin-left: 0"
-            >
-              <ElIcon class="mr-1"><RefreshLeft /></ElIcon> Khôi phục
-            </ElButton>
-          </div>
-        </template>
-      </ArtTableHeader>
-
-      <ArtTable
-        :loading="loading"
-        :data="data"
-        :columns="columns"
-        :pagination="pagination"
-        @selection-change="handleSelectionChange"
-        @pagination:size-change="handleSizeChange"
-        @pagination:current-change="handleCurrentChange"
-      >
-        <template #createdAt="{ row }">
-          <span class="text-gray-900 dark:text-white font-medium">{{
-            formatDateTime(row.createdAt)
-          }}</span>
-        </template>
-
-        <template #productSummary="{ row }">
-          <div class="text-xs text-gray-800 dark:text-white max-w-[400px] truncate">
-            {{ getProductSummaryText(row.products) }}
-          </div>
-        </template>
-
-        <template #statusId="{ row }">
-          <ElTag :type="getStatusTagType(row.statusId)" size="small">
-            {{ getStatusLabel(row.statusId) }}
-          </ElTag>
-        </template>
-
-        <template #operation="{ row }">
-          <div class="flex gap-2 justify-center">
-            <ElTooltip content="Xem chi tiết" placement="top">
-              <ElButton circle size="small" type="info" @click="handleViewDetail(row)">
-                <ElIcon><View /></ElIcon>
-              </ElButton>
-            </ElTooltip>
-            <ElTooltip v-if="canEdit(row)" content="Chỉnh sửa" placement="top">
-              <ElButton
-                circle
-                size="small"
-                type="primary"
-                v-auth="'Permissions.Warehouse.ReceiptManagement.Edit'"
-                @click="handleEdit(row)"
-              >
-                <ElIcon><Edit /></ElIcon>
-              </ElButton>
-            </ElTooltip>
-            <ElTooltip
-              v-if="
-                row.statusId?.toLowerCase() === 'draft' &&
-                hasAuth('Permissions.Warehouse.ReceiptManagement.Send')
-              "
-              content="Gửi phiếu"
-              placement="top"
-            >
-              <ElButton circle size="small" type="warning" @click="handleSendReceipt(row.id)">
-                <ElIcon><Promotion /></ElIcon>
-              </ElButton>
-            </ElTooltip>
-            <template
-              v-if="
-                row.statusId?.toLowerCase() === 'sent' &&
-                hasAuth('Permissions.Warehouse.ReceiptManagement.ApproveReject')
-              "
-            >
-              <ElTooltip content="Phê duyệt" placement="top">
-                <ElButton
-                  circle
-                  size="small"
-                  type="success"
-                  @click="handleApproveRejectReceipt(row.id, 'approve')"
-                >
-                  <ElIcon><Check /></ElIcon>
-                </ElButton>
-              </ElTooltip>
-              <ElTooltip content="Từ chối" placement="top">
-                <ElButton
-                  circle
-                  size="small"
-                  type="danger"
-                  @click="handleApproveRejectReceipt(row.id, 'reject')"
-                >
-                  <ElIcon><Close /></ElIcon>
-                </ElButton>
-              </ElTooltip>
-            </template>
-            <ElTooltip v-if="canDelete(row)" content="Xóa" placement="top">
-              <ElButton
-                circle
-                size="small"
-                type="danger"
-                v-auth="'Permissions.Warehouse.ReceiptManagement.Delete'"
-                @click="handleDelete(row)"
-              >
-                <ElIcon><Delete /></ElIcon>
-              </ElButton>
-            </ElTooltip>
-          </div>
-        </template>
-      </ArtTable>
-    </ElCard>
-
-    <ElDialog
-      v-model="dialogVisible"
-      :title="dialogTitle"
-      width="1000px"
-      append-to-body
-      destroy-on-close
-      class="rounded-xl overflow-hidden"
-    >
-      <ElForm :model="formData" label-width="150px" class="mt-4" ref="formRef">
-        <div class="grid grid-cols-2 gap-4">
-          <ElFormItem label="Yêu cầu mua hàng" required class="col-span-2">
-            <div class="flex gap-2 w-full">
-              <div
-                class="flex-1 border border-gray-300 rounded-md px-3 py-2 bg-white flex items-center justify-between cursor-pointer hover:border-primary transition duration-200"
-                @click="openPrSelector"
-              >
-                <span
-                  v-if="formData.purchaseRequestId !== undefined"
-                  class="text-gray-800 font-medium"
-                >
-                  Yêu cầu mua hàng #{{ formData.purchaseRequestId }}
-                </span>
-                <span v-else class="text-gray-400">Chọn Yêu cầu mua hàng (PR)...</span>
-                <ElIcon class="text-gray-400"><ArrowDown /></ElIcon>
-              </div>
-              <ElButton
-                v-if="formData.purchaseRequestId !== undefined"
-                type="danger"
-                plain
-                @click="clearPrSelection"
-              >
-                Bỏ chọn PR
-              </ElButton>
-            </div>
-          </ElFormItem>
-        </div>
-
-        <ElFormItem label="Ghi chú">
-          <ElInput
-            v-model="formData.notes"
-            type="textarea"
-            :rows="2"
-            placeholder="Nhập ghi chú hoặc thông tin bổ sung cho phiếu nhập này..."
-          />
-        </ElFormItem>
-
-        <div class="border-t border-gray-100 pt-4 mt-4">
-          <div class="flex justify-between items-center mb-3">
-            <span class="text-sm font-semibold text-gray-700">Chi tiết sản phẩm nhập kho</span>
-          </div>
-
-          <ElTable :data="formData.products" border size="small" class="w-full">
-            <ElTableColumn label="Sản phẩm" min-width="260" required>
-              <template #default="{ row, $index }">
-                <div class="text-xs font-semibold text-gray-800 py-1">
-                  {{ getProductNameById(row.productVariantId) }}
-                </div>
-                <ElTag v-if="getProductColorName(row)" size="small" type="info" class="mt-1 w-fit">
-                  Màu: {{ getProductColorName(row) }}
-                </ElTag>
-                <div v-if="isVinManagedProduct(row)" class="flex items-center gap-2 mt-1">
-                  <ElTag size="small" type="warning">
-                    VIN {{ getVehicleIdentityProgress(row) }}
-                  </ElTag>
-                  <ElButton link type="primary" size="small" @click="openVinDialog($index)">
-                    Nhập VIN
-                  </ElButton>
-                </div>
-              </template>
-            </ElTableColumn>
-
-            <ElTableColumn label="Số lượng nhập" width="130" align="center">
-              <template #default="{ row }">
-                <ElInputNumber
-                  v-model="row.count"
-                  :min="0"
-                  :max="row.maxUnimportedQuantity"
-                  :precision="0"
-                  class="w-full"
-                  controls-position="right"
-                  style="width: 100px"
-                  @change="handleProductCountChange(row)"
-                />
-                <div class="text-[10px] text-gray-400 mt-1">
-                  (Yêu cầu: {{ row.maxUnimportedQuantity || 0 }})
-                </div>
-              </template>
-            </ElTableColumn>
-
-            <ElTableColumn label="Thao tác" width="90" align="center">
-              <template #default="{ row, $index }">
-                <div class="flex gap-1 justify-center">
-                  <ElTooltip
-                    v-if="isVinManagedProduct(row)"
-                    content="Nhập số khung, số máy"
-                    placement="top"
-                  >
-                    <ElButton
-                      circle
-                      type="warning"
-                      size="small"
-                      plain
-                      @click="openVinDialog($index)"
-                    >
-                      VIN
-                    </ElButton>
-                  </ElTooltip>
-                  <ElButton
-                    circle
-                    type="danger"
-                    size="small"
-                    plain
-                    @click="handleRemoveProductRow($index)"
-                  >
-                    <ElIcon><Delete /></ElIcon>
-                  </ElButton>
-                </div>
-              </template>
-            </ElTableColumn>
-          </ElTable>
-        </div>
-      </ElForm>
-
-      <template #footer>
-        <div class="flex justify-end gap-2 border-t border-gray-50 pt-3">
-          <ElButton @click="dialogVisible = false">Hủy</ElButton>
-          <ElButton type="primary" :loading="submitting" @click="submitForm">
-            {{ isEdit ? 'Cập nhật' : 'Lưu phiếu' }}
-          </ElButton>
-        </div>
-      </template>
-    </ElDialog>
-
-    <ElDialog
-      v-model="vinDialogVisible"
-      title="Nhập định danh xe"
-      width="860px"
-      append-to-body
-      destroy-on-close
-      class="vin-identification-dialog"
-      top="2vh"
-    >
-      <div v-if="activeVinRow" class="flex flex-col gap-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 rounded-md bg-gray-50 p-3">
-          <div class="min-w-0">
-            <div class="text-sm font-semibold text-gray-800 truncate">
-              {{ getProductNameById(activeVinRow.productVariantId) }}
-            </div>
-            <div class="text-xs text-gray-500">
-              Số lượng: {{ activeVinRow.count || 0 }} xe · Đã nhập:
-              {{ getCompletedVehicleIdentityCount(activeVinRow) }}/{{ activeVinRow.count || 0 }}
-            </div>
-          </div>
-          <ElTag type="warning">Quản lý theo VIN</ElTag>
-        </div>
-
-        <div class="vin-dialog-table">
-          <ElTable :data="activeVinRow.vehicles" border size="small" class="w-full">
-            <ElTableColumn label="#" type="index" width="56" align="center" />
-            <ElTableColumn label="Số khung (VIN)" min-width="210">
-              <template #default="{ row: vehicle }">
-                <ElInput v-model="vehicle.vinNumber" placeholder="Nhập số khung" clearable />
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Số máy" min-width="210">
-              <template #default="{ row: vehicle }">
-                <ElInput v-model="vehicle.engineNumber" placeholder="Nhập số máy" clearable />
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Thao tác" width="80" align="center">
-              <template #default="{ $index }">
-                <ElButton link type="danger" @click="removeVehicleRow($index)">
-                  <ElIcon><Delete /></ElIcon>
-                </ElButton>
-              </template>
-            </ElTableColumn>
-          </ElTable>
-        </div>
-      </div>
-
-      <template #footer>
-        <div class="flex justify-end gap-2 border-t border-gray-50 pt-3">
-          <ElButton @click="vinDialogVisible = false">Đóng</ElButton>
-          <ElButton type="primary" @click="vinDialogVisible = false">Xong</ElButton>
-        </div>
-      </template>
-    </ElDialog>
-
-    <ElDialog
-      v-model="detailDialogVisible"
-      title="Chi tiết phiếu nhập kho"
-      width="900px"
-      append-to-body
-      destroy-on-close
-      class="rounded-xl overflow-hidden"
-    >
-      <div v-if="detailData" class="flex flex-col gap-4">
-        <div class="bg-gray-50 p-4 rounded-lg grid grid-cols-2 gap-y-3 text-sm">
-          <div>
-            <span class="text-gray-500">Mã phiếu nhập:</span>
-            <span class="ml-2 text-gray-800 font-bold">#{{ detailData.id }}</span>
-          </div>
-          <div>
-            <span class="text-gray-500">Mã Yêu cầu mua hàng (PR):</span>
-            <span class="ml-2 text-gray-800 font-medium">#{{ detailData.purchaseRequestId }}</span>
-          </div>
-          <div>
-            <span class="text-gray-500">Trạng thái:</span>
-            <span class="ml-2">
-              <ElTag :type="getStatusTagType(detailData.statusId)" size="small">
-                {{ getStatusLabel(detailData.statusId) }}
-              </ElTag>
-            </span>
-          </div>
-          <div>
-            <span class="text-gray-500">Thời gian tạo:</span>
-            <span class="ml-2 text-gray-700">{{ formatDateTime(detailData.createdAt) }}</span>
-          </div>
-          <div>
-            <span class="text-gray-500">Người tạo:</span>
-            <span class="ml-2 text-gray-800 font-medium">{{
-              detailData.createdByName || 'N/A'
-            }}</span>
-          </div>
-          <div v-if="detailData.sentByName">
-            <span class="text-gray-500">Người gửi:</span>
-            <span class="ml-2 text-gray-800 font-medium">{{ detailData.sentByName }}</span>
-          </div>
-          <div v-if="detailData.statusId?.toLowerCase() === 'approve' && detailData.approvedByName">
-            <span class="text-gray-500">Người duyệt:</span>
-            <span class="ml-2 text-gray-800 font-medium">{{ detailData.approvedByName }}</span>
-          </div>
-          <div v-if="detailData.statusId?.toLowerCase() === 'reject' && detailData.rejectedByName">
-            <span class="text-gray-500">Người từ chối:</span>
-            <span class="ml-2 text-gray-800 font-medium">{{ detailData.rejectedByName }}</span>
-          </div>
-          <div class="col-span-2 border-t border-gray-200 pt-2 mt-1">
-            <span class="text-gray-500 font-medium">Ghi chú (Có thể chỉnh sửa):</span>
-            <ElInput
-              v-model="detailNotes"
-              type="textarea"
-              :rows="2"
-              placeholder="Nhập ghi chú cho phiếu nhập..."
-              class="mt-1"
-            />
-          </div>
-        </div>
-
-        <div class="mt-2">
-          <h4 class="text-sm font-semibold text-gray-700 mb-2">Danh sách sản phẩm nhập</h4>
-          <ElTable :data="detailData.products" border size="small" class="w-full">
-            <ElTableColumn type="index" label="STT" width="55" align="center" />
-            <ElTableColumn label="Tên sản phẩm" minWidth="220">
-              <template #default="{ row }">
-                <div class="flex flex-col gap-1">
-                  <span class="font-medium text-gray-800">{{ formatReceiptProductName(row) }}</span>
-                  <ElTag v-if="row.productVariantColorName" size="small" type="info" class="w-fit">
-                    Màu: {{ row.productVariantColorName }}
-                  </ElTag>
-                </div>
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Nhà cung cấp" width="180">
-              <template #default="{ row }">
-                <span>{{ row.supplierName || 'N/A' }}</span>
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Đơn giá" width="130" align="right">
-              <template #default="{ row }">
-                <span>{{ formatCurrency(row.unitPrice) }}</span>
-              </template>
-            </ElTableColumn>
-            <ElTableColumn prop="quantity" label="Số lượng nhập" width="100" align="center" />
-            <ElTableColumn label="Định danh xe" minWidth="260">
-              <template #default="{ row }">
-                <div v-if="row.vehicles?.length" class="flex flex-col gap-1 text-xs text-gray-600">
-                  <div
-                    v-for="vehicle in row.vehicles"
-                    :key="vehicle.id || `${vehicle.vinNumber}-${vehicle.engineNumber}`"
-                    class="rounded border border-gray-100 bg-gray-50 px-2 py-1"
-                  >
-                    <div>
-                      <span class="text-gray-400">VIN:</span>
-                      {{ vehicle.vinNumber }}
-                    </div>
-                    <div>
-                      <span class="text-gray-400">Số máy:</span>
-                      {{ vehicle.engineNumber }}
-                    </div>
-                  </div>
-                </div>
-                <span v-else class="text-gray-400">--</span>
-              </template>
-            </ElTableColumn>
-          </ElTable>
-        </div>
-      </div>
-      <template #footer>
-        <div class="flex justify-between items-center border-t border-gray-50 pt-3">
-          <div>
-            <ElButton v-if="detailData?.id" type="primary" plain @click="auditTrailVisible = true">
-              <ElIcon class="mr-1"><Clock /></ElIcon> Lịch sử chỉnh sửa
-            </ElButton>
-          </div>
-          <div class="flex gap-2">
-            <ElButton @click="detailDialogVisible = false">Đóng</ElButton>
-
-            <template v-if="detailData">
-              <ElButton
-                v-if="
-                  detailData.statusId?.toLowerCase() === 'draft' &&
-                  hasAuth(Permissions.InventoryReceiptsSend)
-                "
-                type="primary"
-                :loading="detailSubmitting"
-                @click="handleSendReceipt(detailData.id)"
-              >
-                Gửi phiếu
-              </ElButton>
-              <ElButton
-                v-if="
-                  detailData.statusId?.toLowerCase() === 'sent' &&
-                  hasAuth(Permissions.InventoryReceiptsApproveReject)
-                "
-                type="success"
-                :loading="detailSubmitting"
-                @click="handleApproveRejectReceipt(detailData.id, 'approve')"
-              >
-                Phê duyệt
-              </ElButton>
-              <ElButton
-                v-if="
-                  detailData.statusId?.toLowerCase() === 'sent' &&
-                  hasAuth(Permissions.InventoryReceiptsApproveReject)
-                "
-                type="danger"
-                :loading="detailSubmitting"
-                @click="handleApproveRejectReceipt(detailData.id, 'reject')"
-              >
-                Từ chối
-              </ElButton>
-            </template>
-          </div>
-        </div>
-      </template>
-    </ElDialog>
-
-    <AuditTrailModal
-      v-model:visible="auditTrailVisible"
-      :record-id="detailData?.id"
-      type="inventory-receipt"
-    />
-
-    <ElDialog
-      v-model="prSelectorVisible"
-      title="Chọn Yêu cầu mua hàng (PR)"
-      width="680px"
-      append-to-body
-      destroy-on-close
-      class="rounded-xl overflow-hidden"
-    >
-      <div class="space-y-4">
-        <ElInput
-          placeholder="Tìm kiếm theo mã yêu cầu PR..."
-          clearable
-          prefix-icon="Search"
-          v-model="prSelectorQuery"
-          @input="handlePrSelectorSearch"
-        />
-
-        <div
-          v-loading="prSelectorLoading"
-          class="grid grid-cols-1 gap-3 min-h-[300px] max-h-[450px] overflow-y-auto pr-1"
-        >
-          <div
-            v-for="pr in prSelectorItems"
-            :key="pr.id ?? pr.Id"
-            class="p-4 border border-gray-200 rounded-lg hover:border-primary hover:bg-primary/5 transition duration-200 cursor-pointer flex flex-col justify-between"
-            @click="selectPurchaseRequest(pr)"
-          >
-            <div class="text-xs text-gray-500 space-y-1">
-              <div class="flex justify-between items-center mb-1">
-                <span class="font-bold text-gray-800 text-sm">Mã PR: #{{ pr.id ?? pr.Id }}</span>
-                <ElTag size="small" type="success">Đã phê duyệt</ElTag>
-              </div>
-              <div>
-                <span class="font-medium text-gray-400">Ghi chú:</span>
-                {{ pr.notes || pr.note || pr.Notes || pr.Note || 'Không có ghi chú' }}
-              </div>
-              <div>
-                <span class="font-medium text-gray-400">Ngày yêu cầu:</span>
-                {{ formatDateTime(pr.createdAt || pr.CreatedAt) }}
-              </div>
-            </div>
-          </div>
-          <div
-            v-if="!prSelectorLoading && prSelectorItems.length === 0"
-            class="flex flex-col items-center justify-center py-10 text-gray-400"
-          >
-            <ElIcon size="32"><InfoFilled /></ElIcon>
-            <span class="mt-2 text-sm">Không tìm thấy yêu cầu mua hàng nào hợp lệ</span>
-          </div>
-        </div>
-
-        <div class="flex justify-end pt-2 border-t">
-          <ElPagination
-            v-model:current-page="prSelectorPage"
-            v-model:page-size="prSelectorPageSize"
-            :total="prSelectorTotal"
-            layout="prev, pager, next, total"
-            background
-            size="small"
-            @current-change="fetchSelectorPrs"
-          />
-        </div>
-      </div>
-    </ElDialog>
-
-    <ElDialog
-      v-model="restoreDialogVisible"
-      title="Khôi phục phiếu nhập đã xóa"
-      width="900px"
-      append-to-body
-      destroy-on-close
-      class="rounded-xl overflow-hidden"
-    >
-      <div class="mb-4 flex justify-between items-center">
-        <span class="text-sm text-gray-500">Chọn các phiếu nhập để khôi phục</span>
-        <ElButton
-          type="primary"
-          :disabled="selectedDeletedReceipts.length === 0"
-          @click="handleRestoreMany"
-        >
-          Khôi phục ({{ selectedDeletedReceipts.length }})
-        </ElButton>
-      </div>
-      <ElTable
-        :data="deletedReceiptsData"
-        v-loading="deletedReceiptsLoading"
-        border
-        size="small"
-        @selection-change="handleDeletedSelectionChange"
-      >
-        <ElTableColumn type="selection" width="50" align="center" />
-        <ElTableColumn prop="id" label="Mã PN" width="80" align="center" />
-        <ElTableColumn prop="notes" label="Ghi chú" min-width="200" />
-        <ElTableColumn prop="deleted_at" label="Thời gian xóa" width="160" align="center">
-          <template #default="{ row }">
-            {{ formatDateTime(row.deleted_at) }}
-          </template>
-        </ElTableColumn>
-      </ElTable>
-    </ElDialog>
-
-    <ImportResultDialog
-      v-model="importResultDialogVisible"
-      :result-data="importResultData"
-      title="Kết quả nhập Excel phiếu nhập kho"
-      download-template-text="Tải file mẫu phiếu nhập trắng"
-      @download-template="openPrSelectorForTemplate"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useAuth } from '@/common/composables/useAuth';
@@ -1466,6 +777,695 @@ onMounted(async () => {
   refreshData();
 });
 </script>
+
+<template>
+  <div class="resp-page flex flex-col gap-4 pb-5">
+    <div class="resp-stats-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <ArtStatsCard
+        title="Tổng xe nhập tháng"
+        :count="stats.totalVehicles"
+        icon="ri:motorbike-line"
+        iconStyle="bg-primary"
+      />
+      <ArtStatsCard
+        title="Đang xử lý"
+        :count="stats.processingReceipts"
+        icon="ri:time-line"
+        iconStyle="bg-warning"
+      />
+    </div>
+
+    <ArtSearchBar
+      v-model="searchForm"
+      :items="searchItems"
+      :label-width="120"
+      :span="8"
+      @search="handleSearch"
+      @reset="handleReset"
+    />
+
+    <ElCard class="flex-1 art-table-card">
+      <ArtTableHeader
+        v-model:columns="columnChecks"
+        :loading="loading"
+        layout="search,refresh,size,fullscreen,columns,settings,guide"
+        @refresh="refreshData"
+        @guide="startTour"
+      >
+        <template #left>
+          <div class="flex items-center gap-3">
+            <ElButton
+              type="primary"
+              class="btn-add"
+              v-auth="'Permissions.Warehouse.ReceiptManagement.Create'"
+              v-ripple
+              @click="handleAdd"
+              style="margin-left: 0"
+            >
+              <ElIcon class="mr-1"><Plus /></ElIcon> Tạo phiếu nhập
+            </ElButton>
+
+            <ElButton
+              v-auth="'Permissions.Warehouse.ReceiptManagement.View'"
+              :loading="exporting"
+              :disabled="importing"
+              class="btn-import"
+              v-ripple
+              @click="handleExport"
+              style="margin-left: 0"
+            >
+              <ElIcon class="mr-1"><Download /></ElIcon> Xuất Excel
+            </ElButton>
+
+            <ElDropdown
+              v-auth="'Permissions.Warehouse.ReceiptManagement.Create'"
+              trigger="click"
+              class="btn-import"
+              style="margin-left: 0"
+              :disabled="importing"
+            >
+              <ElButton v-ripple :loading="importing" :disabled="importing">
+                <ElIcon class="mr-1"><Upload /></ElIcon>
+                {{ importing ? 'Đang nhập...' : 'Nhập Excel' }}
+                <ElIcon class="el-icon--right"><ArrowDown /></ElIcon>
+              </ElButton>
+              <template #dropdown>
+                <ElDropdownMenu>
+                  <ElDropdownItem @click="openPrSelectorForTemplate">
+                    <div class="flex items-center gap-2">
+                      <ElIcon><Download /></ElIcon> Tải mẫu Excel
+                    </div>
+                  </ElDropdownItem>
+                  <ElDropdownItem>
+                    <ElUpload
+                      action="#"
+                      :show-file-list="false"
+                      :auto-upload="false"
+                      :on-change="(file) => file.raw && handleImport(file.raw)"
+                      accept=".xlsx, .xls"
+                    >
+                      <div class="flex items-center gap-2 w-full">
+                        <ElIcon><Upload /></ElIcon> Nhập dữ liệu vào
+                      </div>
+                    </ElUpload>
+                  </ElDropdownItem>
+                </ElDropdownMenu>
+              </template>
+            </ElDropdown>
+
+            <ElButton
+              v-if="
+                selectedRows.length > 0 &&
+                selectedRows.every((row) => row.statusId?.toLowerCase() === 'draft')
+              "
+              type="danger"
+              class="btn-bulk"
+              v-auth="'Permissions.Warehouse.ReceiptManagement.Delete'"
+              v-ripple
+              :disabled="importing"
+              @click="handleDeleteMany"
+              style="margin-left: 0"
+            >
+              <ElIcon class="mr-1"><Delete /></ElIcon> Xóa ({{ selectedRows.length }})
+            </ElButton>
+
+            <ElButton
+              type="info"
+              class="btn-restore"
+              v-ripple
+              :disabled="importing"
+              @click="openRestoreDialog"
+              style="margin-left: 0"
+            >
+              <ElIcon class="mr-1"><RefreshLeft /></ElIcon> Khôi phục
+            </ElButton>
+          </div>
+        </template>
+      </ArtTableHeader>
+
+      <ArtTable
+        :loading="loading"
+        :data="data"
+        :columns="columns"
+        :pagination="pagination"
+        @selection-change="handleSelectionChange"
+        @pagination:size-change="handleSizeChange"
+        @pagination:current-change="handleCurrentChange"
+      >
+        <template #createdAt="{ row }">
+          <span class="text-gray-900 dark:text-white font-medium">{{
+            formatDateTime(row.createdAt)
+          }}</span>
+        </template>
+
+        <template #productSummary="{ row }">
+          <div class="text-xs text-gray-800 dark:text-white max-w-[400px] truncate">
+            {{ getProductSummaryText(row.products) }}
+          </div>
+        </template>
+
+        <template #statusId="{ row }">
+          <ElTag :type="getStatusTagType(row.statusId)" size="small">
+            {{ getStatusLabel(row.statusId) }}
+          </ElTag>
+        </template>
+
+        <template #operation="{ row }">
+          <div class="flex gap-2 justify-center">
+            <ElTooltip content="Xem chi tiết" placement="top">
+              <ElButton circle size="small" type="info" @click="handleViewDetail(row)">
+                <ElIcon><View /></ElIcon>
+              </ElButton>
+            </ElTooltip>
+            <ElTooltip v-if="canEdit(row)" content="Chỉnh sửa" placement="top">
+              <ElButton
+                circle
+                size="small"
+                type="primary"
+                v-auth="'Permissions.Warehouse.ReceiptManagement.Edit'"
+                @click="handleEdit(row)"
+              >
+                <ElIcon><Edit /></ElIcon>
+              </ElButton>
+            </ElTooltip>
+            <ElTooltip
+              v-if="
+                row.statusId?.toLowerCase() === 'draft' &&
+                hasAuth('Permissions.Warehouse.ReceiptManagement.Send')
+              "
+              content="Gửi phiếu"
+              placement="top"
+            >
+              <ElButton circle size="small" type="warning" @click="handleSendReceipt(row.id)">
+                <ElIcon><Promotion /></ElIcon>
+              </ElButton>
+            </ElTooltip>
+            <template
+              v-if="
+                row.statusId?.toLowerCase() === 'sent' &&
+                hasAuth('Permissions.Warehouse.ReceiptManagement.ApproveReject')
+              "
+            >
+              <ElTooltip content="Phê duyệt" placement="top">
+                <ElButton
+                  circle
+                  size="small"
+                  type="success"
+                  @click="handleApproveRejectReceipt(row.id, 'approve')"
+                >
+                  <ElIcon><Check /></ElIcon>
+                </ElButton>
+              </ElTooltip>
+              <ElTooltip content="Từ chối" placement="top">
+                <ElButton
+                  circle
+                  size="small"
+                  type="danger"
+                  @click="handleApproveRejectReceipt(row.id, 'reject')"
+                >
+                  <ElIcon><Close /></ElIcon>
+                </ElButton>
+              </ElTooltip>
+            </template>
+            <ElTooltip v-if="canDelete(row)" content="Xóa" placement="top">
+              <ElButton
+                circle
+                size="small"
+                type="danger"
+                v-auth="'Permissions.Warehouse.ReceiptManagement.Delete'"
+                @click="handleDelete(row)"
+              >
+                <ElIcon><Delete /></ElIcon>
+              </ElButton>
+            </ElTooltip>
+          </div>
+        </template>
+      </ArtTable>
+    </ElCard>
+
+    <ElDialog
+      v-model="dialogVisible"
+      :title="dialogTitle"
+      width="1000px"
+      append-to-body
+      destroy-on-close
+      class="rounded-xl overflow-hidden"
+    >
+      <ElForm :model="formData" label-width="150px" class="mt-4" ref="formRef">
+        <div class="grid grid-cols-2 gap-4">
+          <ElFormItem label="Yêu cầu mua hàng" required class="col-span-2">
+            <div class="flex gap-2 w-full">
+              <div
+                class="flex-1 border border-gray-300 rounded-md px-3 py-2 bg-white flex items-center justify-between cursor-pointer hover:border-primary transition duration-200"
+                @click="openPrSelector"
+              >
+                <span
+                  v-if="formData.purchaseRequestId !== undefined"
+                  class="text-gray-800 font-medium"
+                >
+                  Yêu cầu mua hàng #{{ formData.purchaseRequestId }}
+                </span>
+                <span v-else class="text-gray-400">Chọn Yêu cầu mua hàng (PR)...</span>
+                <ElIcon class="text-gray-400"><ArrowDown /></ElIcon>
+              </div>
+              <ElButton
+                v-if="formData.purchaseRequestId !== undefined"
+                type="danger"
+                plain
+                @click="clearPrSelection"
+              >
+                Bỏ chọn PR
+              </ElButton>
+            </div>
+          </ElFormItem>
+        </div>
+
+        <ElFormItem label="Ghi chú">
+          <ElInput
+            v-model="formData.notes"
+            type="textarea"
+            :rows="2"
+            placeholder="Nhập ghi chú hoặc thông tin bổ sung cho phiếu nhập này..."
+          />
+        </ElFormItem>
+
+        <div class="border-t border-gray-100 pt-4 mt-4">
+          <div class="flex justify-between items-center mb-3">
+            <span class="text-sm font-semibold text-gray-700">Chi tiết sản phẩm nhập kho</span>
+          </div>
+
+          <ElTable :data="formData.products" border size="small" class="w-full">
+            <ElTableColumn label="Sản phẩm" min-width="260" required>
+              <template #default="{ row, $index }">
+                <div class="text-xs font-semibold text-gray-800 py-1">
+                  {{ getProductNameById(row.productVariantId) }}
+                </div>
+                <ElTag v-if="getProductColorName(row)" size="small" type="info" class="mt-1 w-fit">
+                  Màu: {{ getProductColorName(row) }}
+                </ElTag>
+                <div v-if="isVinManagedProduct(row)" class="flex items-center gap-2 mt-1">
+                  <ElTag size="small" type="warning">
+                    VIN {{ getVehicleIdentityProgress(row) }}
+                  </ElTag>
+                  <ElButton link type="primary" size="small" @click="openVinDialog($index)">
+                    Nhập VIN
+                  </ElButton>
+                </div>
+              </template>
+            </ElTableColumn>
+
+            <ElTableColumn label="Số lượng nhập" width="130" align="center">
+              <template #default="{ row }">
+                <ElInputNumber
+                  v-model="row.count"
+                  :min="0"
+                  :max="row.maxUnimportedQuantity"
+                  :precision="0"
+                  class="w-full"
+                  controls-position="right"
+                  style="width: 100px"
+                  @change="handleProductCountChange(row)"
+                />
+                <div class="text-[10px] text-gray-400 mt-1">
+                  (Yêu cầu: {{ row.maxUnimportedQuantity || 0 }})
+                </div>
+              </template>
+            </ElTableColumn>
+
+            <ElTableColumn label="Thao tác" width="90" align="center">
+              <template #default="{ row, $index }">
+                <div class="flex gap-1 justify-center">
+                  <ElTooltip
+                    v-if="isVinManagedProduct(row)"
+                    content="Nhập số khung, số máy"
+                    placement="top"
+                  >
+                    <ElButton
+                      circle
+                      type="warning"
+                      size="small"
+                      plain
+                      @click="openVinDialog($index)"
+                    >
+                      VIN
+                    </ElButton>
+                  </ElTooltip>
+                  <ElButton
+                    circle
+                    type="danger"
+                    size="small"
+                    plain
+                    @click="handleRemoveProductRow($index)"
+                  >
+                    <ElIcon><Delete /></ElIcon>
+                  </ElButton>
+                </div>
+              </template>
+            </ElTableColumn>
+          </ElTable>
+        </div>
+      </ElForm>
+
+      <template #footer>
+        <div class="flex justify-end gap-2 border-t border-gray-50 pt-3">
+          <ElButton @click="dialogVisible = false">Hủy</ElButton>
+          <ElButton type="primary" :loading="submitting" @click="submitForm">
+            {{ isEdit ? 'Cập nhật' : 'Lưu phiếu' }}
+          </ElButton>
+        </div>
+      </template>
+    </ElDialog>
+
+    <ElDialog
+      v-model="vinDialogVisible"
+      title="Nhập định danh xe"
+      width="860px"
+      append-to-body
+      destroy-on-close
+      class="vin-identification-dialog"
+      top="2vh"
+    >
+      <div v-if="activeVinRow" class="flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-md bg-gray-50 p-3">
+          <div class="min-w-0">
+            <div class="text-sm font-semibold text-gray-800 truncate">
+              {{ getProductNameById(activeVinRow.productVariantId) }}
+            </div>
+            <div class="text-xs text-gray-500">
+              Số lượng: {{ activeVinRow.count || 0 }} xe · Đã nhập:
+              {{ getCompletedVehicleIdentityCount(activeVinRow) }}/{{ activeVinRow.count || 0 }}
+            </div>
+          </div>
+          <ElTag type="warning">Quản lý theo VIN</ElTag>
+        </div>
+
+        <div class="vin-dialog-table">
+          <ElTable :data="activeVinRow.vehicles" border size="small" class="w-full">
+            <ElTableColumn label="#" type="index" width="56" align="center" />
+            <ElTableColumn label="Số khung (VIN)" min-width="210">
+              <template #default="{ row: vehicle }">
+                <ElInput v-model="vehicle.vinNumber" placeholder="Nhập số khung" clearable />
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Số máy" min-width="210">
+              <template #default="{ row: vehicle }">
+                <ElInput v-model="vehicle.engineNumber" placeholder="Nhập số máy" clearable />
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Thao tác" width="80" align="center">
+              <template #default="{ $index }">
+                <ElButton link type="danger" @click="removeVehicleRow($index)">
+                  <ElIcon><Delete /></ElIcon>
+                </ElButton>
+              </template>
+            </ElTableColumn>
+          </ElTable>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="flex justify-end gap-2 border-t border-gray-50 pt-3">
+          <ElButton @click="vinDialogVisible = false">Đóng</ElButton>
+          <ElButton type="primary" @click="vinDialogVisible = false">Xong</ElButton>
+        </div>
+      </template>
+    </ElDialog>
+
+    <ElDialog
+      v-model="detailDialogVisible"
+      title="Chi tiết phiếu nhập kho"
+      width="900px"
+      append-to-body
+      destroy-on-close
+      class="rounded-xl overflow-hidden"
+    >
+      <div v-if="detailData" class="flex flex-col gap-4">
+        <div class="bg-gray-50 p-4 rounded-lg grid grid-cols-2 gap-y-3 text-sm">
+          <div>
+            <span class="text-gray-500">Mã phiếu nhập:</span>
+            <span class="ml-2 text-gray-800 font-bold">#{{ detailData.id }}</span>
+          </div>
+          <div>
+            <span class="text-gray-500">Mã Yêu cầu mua hàng (PR):</span>
+            <span class="ml-2 text-gray-800 font-medium">#{{ detailData.purchaseRequestId }}</span>
+          </div>
+          <div>
+            <span class="text-gray-500">Trạng thái:</span>
+            <span class="ml-2">
+              <ElTag :type="getStatusTagType(detailData.statusId)" size="small">
+                {{ getStatusLabel(detailData.statusId) }}
+              </ElTag>
+            </span>
+          </div>
+          <div>
+            <span class="text-gray-500">Thời gian tạo:</span>
+            <span class="ml-2 text-gray-700">{{ formatDateTime(detailData.createdAt) }}</span>
+          </div>
+          <div>
+            <span class="text-gray-500">Người tạo:</span>
+            <span class="ml-2 text-gray-800 font-medium">{{
+              detailData.createdByName || 'N/A'
+            }}</span>
+          </div>
+          <div v-if="detailData.sentByName">
+            <span class="text-gray-500">Người gửi:</span>
+            <span class="ml-2 text-gray-800 font-medium">{{ detailData.sentByName }}</span>
+          </div>
+          <div v-if="detailData.statusId?.toLowerCase() === 'approve' && detailData.approvedByName">
+            <span class="text-gray-500">Người duyệt:</span>
+            <span class="ml-2 text-gray-800 font-medium">{{ detailData.approvedByName }}</span>
+          </div>
+          <div v-if="detailData.statusId?.toLowerCase() === 'reject' && detailData.rejectedByName">
+            <span class="text-gray-500">Người từ chối:</span>
+            <span class="ml-2 text-gray-800 font-medium">{{ detailData.rejectedByName }}</span>
+          </div>
+          <div class="col-span-2 border-t border-gray-200 pt-2 mt-1">
+            <span class="text-gray-500 font-medium">Ghi chú (Có thể chỉnh sửa):</span>
+            <ElInput
+              v-model="detailNotes"
+              type="textarea"
+              :rows="2"
+              placeholder="Nhập ghi chú cho phiếu nhập..."
+              class="mt-1"
+            />
+          </div>
+        </div>
+
+        <div class="mt-2">
+          <h4 class="text-sm font-semibold text-gray-700 mb-2">Danh sách sản phẩm nhập</h4>
+          <ElTable :data="detailData.products" border size="small" class="w-full">
+            <ElTableColumn type="index" label="STT" width="55" align="center" />
+            <ElTableColumn label="Tên sản phẩm" minWidth="220">
+              <template #default="{ row }">
+                <div class="flex flex-col gap-1">
+                  <span class="font-medium text-gray-800">{{ formatReceiptProductName(row) }}</span>
+                  <ElTag v-if="row.productVariantColorName" size="small" type="info" class="w-fit">
+                    Màu: {{ row.productVariantColorName }}
+                  </ElTag>
+                </div>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Nhà cung cấp" width="180">
+              <template #default="{ row }">
+                <span>{{ row.supplierName || 'N/A' }}</span>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Đơn giá" width="130" align="right">
+              <template #default="{ row }">
+                <span>{{ formatCurrency(row.unitPrice) }}</span>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn prop="quantity" label="Số lượng nhập" width="100" align="center" />
+            <ElTableColumn label="Định danh xe" minWidth="260">
+              <template #default="{ row }">
+                <div v-if="row.vehicles?.length" class="flex flex-col gap-1 text-xs text-gray-600">
+                  <div
+                    v-for="vehicle in row.vehicles"
+                    :key="vehicle.id || `${vehicle.vinNumber}-${vehicle.engineNumber}`"
+                    class="rounded border border-gray-100 bg-gray-50 px-2 py-1"
+                  >
+                    <div>
+                      <span class="text-gray-400">VIN:</span>
+                      {{ vehicle.vinNumber }}
+                    </div>
+                    <div>
+                      <span class="text-gray-400">Số máy:</span>
+                      {{ vehicle.engineNumber }}
+                    </div>
+                  </div>
+                </div>
+                <span v-else class="text-gray-400">--</span>
+              </template>
+            </ElTableColumn>
+          </ElTable>
+        </div>
+      </div>
+      <template #footer>
+        <div class="flex justify-between items-center border-t border-gray-50 pt-3">
+          <div>
+            <ElButton v-if="detailData?.id" type="primary" plain @click="auditTrailVisible = true">
+              <ElIcon class="mr-1"><Clock /></ElIcon> Lịch sử chỉnh sửa
+            </ElButton>
+          </div>
+          <div class="flex gap-2">
+            <ElButton @click="detailDialogVisible = false">Đóng</ElButton>
+
+            <template v-if="detailData">
+              <ElButton
+                v-if="
+                  detailData.statusId?.toLowerCase() === 'draft' &&
+                  hasAuth(Permissions.InventoryReceiptsSend)
+                "
+                type="primary"
+                :loading="detailSubmitting"
+                @click="handleSendReceipt(detailData.id)"
+              >
+                Gửi phiếu
+              </ElButton>
+              <ElButton
+                v-if="
+                  detailData.statusId?.toLowerCase() === 'sent' &&
+                  hasAuth(Permissions.InventoryReceiptsApproveReject)
+                "
+                type="success"
+                :loading="detailSubmitting"
+                @click="handleApproveRejectReceipt(detailData.id, 'approve')"
+              >
+                Phê duyệt
+              </ElButton>
+              <ElButton
+                v-if="
+                  detailData.statusId?.toLowerCase() === 'sent' &&
+                  hasAuth(Permissions.InventoryReceiptsApproveReject)
+                "
+                type="danger"
+                :loading="detailSubmitting"
+                @click="handleApproveRejectReceipt(detailData.id, 'reject')"
+              >
+                Từ chối
+              </ElButton>
+            </template>
+          </div>
+        </div>
+      </template>
+    </ElDialog>
+
+    <AuditTrailModal
+      v-model:visible="auditTrailVisible"
+      :record-id="detailData?.id"
+      type="inventory-receipt"
+    />
+
+    <ElDialog
+      v-model="prSelectorVisible"
+      title="Chọn Yêu cầu mua hàng (PR)"
+      width="680px"
+      append-to-body
+      destroy-on-close
+      class="rounded-xl overflow-hidden"
+    >
+      <div class="space-y-4">
+        <ElInput
+          placeholder="Tìm kiếm theo mã yêu cầu PR..."
+          clearable
+          prefix-icon="Search"
+          v-model="prSelectorQuery"
+          @input="handlePrSelectorSearch"
+        />
+
+        <div
+          v-loading="prSelectorLoading"
+          class="grid grid-cols-1 gap-3 min-h-[300px] max-h-[450px] overflow-y-auto pr-1"
+        >
+          <div
+            v-for="pr in prSelectorItems"
+            :key="pr.id ?? pr.Id"
+            class="p-4 border border-gray-200 rounded-lg hover:border-primary hover:bg-primary/5 transition duration-200 cursor-pointer flex flex-col justify-between"
+            @click="selectPurchaseRequest(pr)"
+          >
+            <div class="text-xs text-gray-500 space-y-1">
+              <div class="flex justify-between items-center mb-1">
+                <span class="font-bold text-gray-800 text-sm">Mã PR: #{{ pr.id ?? pr.Id }}</span>
+                <ElTag size="small" type="success">Đã phê duyệt</ElTag>
+              </div>
+              <div>
+                <span class="font-medium text-gray-400">Ghi chú:</span>
+                {{ pr.notes || pr.note || pr.Notes || pr.Note || 'Không có ghi chú' }}
+              </div>
+              <div>
+                <span class="font-medium text-gray-400">Ngày yêu cầu:</span>
+                {{ formatDateTime(pr.createdAt || pr.CreatedAt) }}
+              </div>
+            </div>
+          </div>
+          <div
+            v-if="!prSelectorLoading && prSelectorItems.length === 0"
+            class="flex flex-col items-center justify-center py-10 text-gray-400"
+          >
+            <ElIcon size="32"><InfoFilled /></ElIcon>
+            <span class="mt-2 text-sm">Không tìm thấy yêu cầu mua hàng nào hợp lệ</span>
+          </div>
+        </div>
+
+        <div class="flex justify-end pt-2 border-t">
+          <ElPagination
+            v-model:current-page="prSelectorPage"
+            v-model:page-size="prSelectorPageSize"
+            :total="prSelectorTotal"
+            layout="prev, pager, next, total"
+            background
+            size="small"
+            @current-change="fetchSelectorPrs"
+          />
+        </div>
+      </div>
+    </ElDialog>
+
+    <ElDialog
+      v-model="restoreDialogVisible"
+      title="Khôi phục phiếu nhập đã xóa"
+      width="900px"
+      append-to-body
+      destroy-on-close
+      class="rounded-xl overflow-hidden"
+    >
+      <div class="mb-4 flex justify-between items-center">
+        <span class="text-sm text-gray-500">Chọn các phiếu nhập để khôi phục</span>
+        <ElButton
+          type="primary"
+          :disabled="selectedDeletedReceipts.length === 0"
+          @click="handleRestoreMany"
+        >
+          Khôi phục ({{ selectedDeletedReceipts.length }})
+        </ElButton>
+      </div>
+      <ElTable
+        :data="deletedReceiptsData"
+        v-loading="deletedReceiptsLoading"
+        border
+        size="small"
+        @selection-change="handleDeletedSelectionChange"
+      >
+        <ElTableColumn type="selection" width="50" align="center" />
+        <ElTableColumn prop="id" label="Mã PN" width="80" align="center" />
+        <ElTableColumn prop="notes" label="Ghi chú" min-width="200" />
+        <ElTableColumn prop="deleted_at" label="Thời gian xóa" width="160" align="center">
+          <template #default="{ row }">
+            {{ formatDateTime(row.deleted_at) }}
+          </template>
+        </ElTableColumn>
+      </ElTable>
+    </ElDialog>
+
+    <ImportResultDialog
+      v-model="importResultDialogVisible"
+      :result-data="importResultData"
+      title="Kết quả nhập Excel phiếu nhập kho"
+      download-template-text="Tải file mẫu phiếu nhập trắng"
+      @download-template="openPrSelectorForTemplate"
+    />
+  </div>
+</template>
 
 <style scoped>
 :deep(.el-table) {

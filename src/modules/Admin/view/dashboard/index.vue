@@ -1,3 +1,18 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import CardList from './card-list.vue';
+import SubsystemsOverview from './subsystems-overview.vue';
+import ActiveUser from './active-user.vue';
+import SalesOverview from './sales-overview.vue';
+import Dynamic from './dynamic-stats.vue';
+import TodoList from './todo-list.vue';
+
+defineOptions({ name: 'AdminDashboard' });
+
+const timeFilter = ref('month');
+const dateRange = ref<[Date, Date] | null>(null);
+</script>
+
 <template>
   <div class="resp-page console-dashboard">
     <div class="dash-header mb-6">
@@ -53,21 +68,6 @@
     </ElRow>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref } from 'vue';
-import CardList from './card-list.vue';
-import SubsystemsOverview from './subsystems-overview.vue';
-import ActiveUser from './active-user.vue';
-import SalesOverview from './sales-overview.vue';
-import Dynamic from './dynamic-stats.vue';
-import TodoList from './todo-list.vue';
-
-defineOptions({ name: 'AdminDashboard' });
-
-const timeFilter = ref('month');
-const dateRange = ref<[Date, Date] | null>(null);
-</script>
 
 <style scoped lang="scss">
 .console-dashboard {

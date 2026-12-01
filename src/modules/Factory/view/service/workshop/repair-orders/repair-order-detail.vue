@@ -1,3 +1,517 @@
+<script setup lang="ts">
+import { Permissions } from '@/domain/constants/permissions';
+import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { ArrowLeft, Printer, Delete, Edit, User } from '@element-plus/icons-vue';
+
+import { RepairOrderApi, type RepairOrder, type RepairOrderDetail } from '@/api/sales';
+import { ProductApi, CategoryApi } from '@/api/product';
+import { ServiceCategoryApi, type ServiceCategoryResponse } from '@/api/product';
+import { useVoucher } from '@/common/composables/useVoucher';
+import { EmployeeApi, type EmployeeResponse } from '@/api/operations';
+import { VoucherApi } from '@/api/voucher.api';
+import type { VoucherItem } from '@/domain/voucher/voucher.types';
+
+defineOptions({ name: 'ServiceWorkshopRepairOrderDetail' });
+
+const route = useRoute();
+const router = useRouter();
+
+const orderId = Number(Array.isArray(route.params.id) ? route.params.id[0] : route.params.id);
+
+const loading = ref(false);
+const submitting = ref(false);
+const order = ref<RepairOrder | null>(null);
+
+interface LocalItem {
+  type: 'Service' | 'Part';
+  id: number;
+  name: string;
+  count: number;
+  price: number;
+  notes: string;
+}
+
+const localItems = ref<LocalItem[]>([]);
+const paymentMethod = ref('Cash');
+const paymentStatus = ref('Paid');
+const checkoutNotes = ref('');
+
+const steps = [
+  { title: 'Sửa chữa', description: 'Đang khảo sát, lắp phụ tùng' },
+  { title: 'Kiểm định QC', description: 'Kiểm tra chất lượng xe' },
+  { title: 'Hoàn tất & Bàn giao', description: 'Chuyển thanh toán' },
+];
+
+const calculatedStatus = computed(() => {
+  if (!order.value) return 'InProgress';
+  const stored = sessionStorage.getItem(`ro_status_${orderId}`);
+  if (order.value.status === 'Completed') {
+    sessionStorage.removeItem(`ro_status_${orderId}`);
+    return 'Completed';
+  }
+  if (stored && stored !== 'Completed') return stored;
+  if (order.value.status) return order.value.status;
+  return 'InProgress';
+});
+
+const currentStepIndex = computed(() => {
+  const statusMap: Record<string, number> = {
+    QcPending: 1,
+    Completed: 3,
+  };
+  return statusMap[calculatedStatus.value] || 0;
+});
+
+const combinedDetails = computed(() => localItems.value);
+
+const totalLaborCost = computed(() => {
+  const serviceCost = localItems.value
+    .filter((x) => x.type === 'Service')
+    .reduce((acc, item) => acc + item.price * item.count, 0);
+  return serviceCost + 200000;
+});
+
+const totalPartsCost = computed(() =>
+  localItems.value
+    .filter((x) => x.type === 'Part')
+    .reduce((acc, item) => acc + item.price * item.count, 0)
+);
+
+const totalAmount = computed(() => totalLaborCost.value + totalPartsCost.value);
+
+const discountedTotal = computed(() => Math.max(0, totalAmount.value - voucherDiscount.value));
+
+const {
+  voucherCode,
+  appliedVoucher,
+  applying: voucherApplying,
+  errorMsg: voucherError,
+  discountAmount: voucherDiscount,
+  handleApply: applyVoucher,
+  handleRemove: removeVoucher,
+  reset: resetVoucher,
+} = useVoucher(
+  () => totalAmount.value,
+  () => orderId,
+  true
+);
+
+const loadOrderDetail = async () => {
+  if (!orderId) {
+    ElMessage.error('Mã phiếu sửa chữa không hợp lệ');
+    return;
+  }
+  loading.value = true;
+  try {
+    const res = await RepairOrderApi.getDetail(orderId);
+    order.value = res;
+    const itemsList: LocalItem[] = [];
+    if (res.partsJson) {
+      try {
+        const parsed = JSON.parse(res.partsJson);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((p: any) => {
+            itemsList.push({
+              type: p.productVariantId ? 'Part' : 'Service',
+              id: p.productVariantId || p.serviceId || 0,
+              name: p.productVariantName || p.serviceName || 'Hạng mục',
+              count: p.count || 1,
+              price: p.price || p.laborCost || 0,
+              notes: p.notes || '',
+            });
+          });
+        } else if (parsed && typeof parsed === 'object') {
+          if (Array.isArray(parsed.Parts)) {
+            parsed.Parts.forEach((p: any) => {
+              itemsList.push({
+                type: 'Part',
+                id: p.ProductVariantId || p.productVariantId || 0,
+                name: p.ProductVariantName || p.productVariantName || 'Phụ tùng',
+                count: p.Count || p.count || 1,
+                price: p.Price || p.price || 0,
+                notes: p.Notes || p.notes || '',
+              });
+            });
+          }
+          if (Array.isArray(parsed.Services)) {
+            parsed.Services.forEach((s: any) => {
+              itemsList.push({
+                type: 'Service',
+                id: s.ServiceId || s.serviceId || 0,
+                name: s.ServiceName || s.serviceName || 'Dịch vụ',
+                count: s.Count || s.count || 1,
+                price: s.Price || s.price || s.LaborCost || s.laborCost || 0,
+                notes: s.Notes || s.notes || '',
+              });
+            });
+          }
+        }
+      } catch (e) {
+        console.warn('Failed to parse partsJson', e);
+      }
+    }
+    localItems.value = itemsList;
+    assignForm.value.technicianId = (res as any).technicianId || undefined;
+    if ((res as any).technicianId && (res as any).technicianName) {
+      if (!technicians.value.some((t) => t.id === (res as any).technicianId)) {
+        technicians.value.push({
+          id: (res as any).technicianId,
+          fullName: (res as any).technicianName,
+        } as any);
+      }
+    }
+  } catch (err: any) {
+    ElMessage.error(err?.message || 'Không thể tải thông tin phiếu');
+  } finally {
+    loading.value = false;
+  }
+};
+
+const editDialogVisible = ref(false);
+const editForm = ref({
+  mileage: 0,
+  description: '',
+  nextMaintenanceDate: '',
+  nextMaintenanceOdo: 0,
+  technicianId: undefined as number | undefined,
+});
+
+const openEditDialog = () => {
+  if (!order.value) return;
+  editForm.value = {
+    mileage: order.value.mileage || 0,
+    description: order.value.description || '',
+    nextMaintenanceDate: order.value.nextMaintenanceDate || '',
+    nextMaintenanceOdo: order.value.nextMaintenanceOdo || 0,
+    technicianId: (order.value as any).technicianId || undefined,
+  };
+  editDialogVisible.value = true;
+};
+
+const submitEdit = async () => {
+  if (!order.value) return;
+  submitting.value = true;
+  try {
+    await RepairOrderApi.update(orderId, {
+      id: orderId,
+      vehicleId: order.value.vehicleId || 0,
+      maintenanceDate:
+        order.value.maintenanceDate || order.value.createdAt || new Date().toISOString(),
+      description: editForm.value.description,
+      mileage: editForm.value.mileage,
+      technicianId: editForm.value.technicianId,
+      partsCost: order.value.partsCost || 0,
+      laborCost: order.value.laborCost || 200000,
+      nextMaintenanceDate: editForm.value.nextMaintenanceDate || undefined,
+      nextMaintenanceOdo: editForm.value.nextMaintenanceOdo || undefined,
+    });
+    ElMessage.success('Cập nhật thông tin thành công');
+    editDialogVisible.value = false;
+    await loadOrderDetail();
+  } catch (err: any) {
+    ElMessage.error(err?.message || 'Cập nhật thất bại');
+  } finally {
+    submitting.value = false;
+  }
+};
+
+const assignDialogVisible = ref(false);
+const assignForm = ref({ technicianId: undefined as number | undefined });
+const technicians = ref<EmployeeResponse[]>([]);
+const loadingTechnicians = ref(false);
+
+const currentTechnicianName = computed(() => {
+  if (order.value && (order.value as any).technicianName) {
+    if (assignForm.value.technicianId !== (order.value as any).technicianId) {
+      const foundLocally = technicians.value.find((t) => t.id === assignForm.value.technicianId);
+      if (foundLocally) return foundLocally.fullName;
+    }
+    return (order.value as any).technicianName;
+  }
+
+  if (!assignForm.value.technicianId) return '';
+  const found = technicians.value.find((t) => t.id === assignForm.value.technicianId);
+  return found?.fullName || '';
+});
+
+const onTechSelectOpen = async (visible: boolean) => {
+  if (visible && technicians.value.length === 0) {
+    loadingTechnicians.value = true;
+    try {
+      const list = await EmployeeApi.getList();
+      technicians.value = list.length ? list : [];
+    } catch {
+      ElMessage.error('Không thể tải danh sách kỹ thuật viên');
+    } finally {
+      loadingTechnicians.value = false;
+    }
+  }
+};
+
+const fetchTechnicians = async () => {
+  try {
+    const list = await EmployeeApi.getList();
+    technicians.value = list.length ? list : [];
+  } catch (err) {
+    ElMessage.error('Không thể tải danh sách kỹ thuật viên');
+  }
+};
+
+const openAssignDialog = async () => {
+  if (!order.value) return;
+  assignForm.value.technicianId = (order.value as any).technicianId;
+  assignDialogVisible.value = true;
+  await fetchTechnicians();
+};
+
+const submitAssign = async () => {
+  if (!order.value) return;
+  submitting.value = true;
+  try {
+    await RepairOrderApi.update(orderId, {
+      id: orderId,
+      vehicleId: order.value.vehicleId || 0,
+      maintenanceDate:
+        order.value.maintenanceDate || order.value.createdAt || new Date().toISOString(),
+      description: order.value.description || '',
+      mileage: order.value.mileage || 0,
+      technicianId: assignForm.value.technicianId,
+      partsCost: order.value.partsCost || 0,
+      laborCost: order.value.laborCost || 200000,
+      nextMaintenanceDate: order.value.nextMaintenanceDate || undefined,
+      nextMaintenanceOdo: order.value.nextMaintenanceOdo || undefined,
+    });
+    ElMessage.success('Phân công kỹ thuật viên thành công');
+    sessionStorage.setItem(`ro_status_${orderId}`, 'InProgress');
+    assignDialogVisible.value = false;
+    await loadOrderDetail();
+  } catch (err: any) {
+    ElMessage.error(err?.message || 'Phân công thất bại');
+  } finally {
+    submitting.value = false;
+  }
+};
+
+const partsDialogVisible = ref(false);
+const selectedPartId = ref<number | undefined>(undefined);
+const availableParts = ref<any[]>([]);
+
+const servicesDialogVisible = ref(false);
+const selectedServiceId = ref<number | undefined>(undefined);
+const availableServices = ref<ServiceCategoryResponse[]>([]);
+
+const openServiceDialog = async () => {
+  try {
+    const res = await ServiceCategoryApi.getList({ current: 1, size: 100 });
+    availableServices.value = res.items || [];
+  } catch (err) {
+    ElMessage.error('Không thể tải danh sách dịch vụ');
+  }
+  selectedServiceId.value = undefined;
+  servicesDialogVisible.value = true;
+};
+
+const confirmAddService = () => {
+  if (!selectedServiceId.value) return;
+  const srv = availableServices.value.find((s) => s.id === selectedServiceId.value);
+  if (srv) {
+    localItems.value.push({
+      type: 'Service',
+      id: srv.id,
+      name: srv.name,
+      count: 1,
+      price: 0,
+      notes: '',
+    });
+  }
+  servicesDialogVisible.value = false;
+};
+
+const openPartsDialog = async () => {
+  try {
+    const [res, catRes] = await Promise.all([
+      ProductApi.getVariantsForInput({
+        current: 1,
+        size: 100,
+        filters: 'managementType==sku',
+      }),
+      CategoryApi.getList({
+        current: 1,
+        size: 100,
+      }),
+    ]);
+
+    const categories = catRes.items || [];
+    const phuKienCat = categories.find((c: any) => c.slug === 'phu-kien' || c.name === 'Phụ kiện');
+    const xeMayCat = categories.find((c: any) => c.slug === 'xe-may' || c.name === 'Xe máy');
+
+    let excludedCategoryIds: number[] = [];
+
+    if (phuKienCat) {
+      excludedCategoryIds.push(phuKienCat.id);
+      const subCats = categories.filter((c: any) => c.parentId === phuKienCat.id);
+      excludedCategoryIds.push(...subCats.map((c: any) => c.id));
+    }
+
+    if (xeMayCat) {
+      excludedCategoryIds.push(xeMayCat.id);
+      const subCats = categories.filter((c: any) => c.parentId === xeMayCat.id);
+      excludedCategoryIds.push(...subCats.map((c: any) => c.id));
+    }
+
+    const allVariants = res.items || [];
+    availableParts.value = allVariants.filter(
+      (v: any) => !excludedCategoryIds.includes(v.categoryId)
+    );
+  } catch (err) {
+    ElMessage.error('Không thể tải danh sách phụ tùng');
+  }
+  selectedPartId.value = undefined;
+  partsDialogVisible.value = true;
+};
+
+const confirmAddPart = () => {
+  if (!selectedPartId.value) return;
+  const part = availableParts.value.find((p) => p.id === selectedPartId.value);
+  if (part) {
+    localItems.value.push({
+      type: 'Part',
+      id: part.id,
+      name: part.displayName || part.name,
+      count: 1,
+      price: part.price || 0,
+      notes: '',
+    });
+  }
+  partsDialogVisible.value = false;
+};
+
+const removeItem = (type: string, index: number) => {
+  localItems.value.splice(index, 1);
+};
+
+const saveIssueParts = async (targetStatus: 'InProgress' | 'QcPending') => {
+  submitting.value = true;
+  try {
+    await RepairOrderApi.issueParts({
+      repairOrderId: orderId,
+      parts: localItems.value
+        .filter((x) => x.type === 'Part')
+        .map((part) => ({
+          productVariantId: part.id,
+          count: part.count,
+          price: part.price,
+          notes: part.notes || undefined,
+        })),
+      services: localItems.value
+        .filter((x) => x.type === 'Service')
+        .map((service) => ({
+          serviceId: service.id,
+          laborCost: service.price,
+          notes: service.notes || undefined,
+        })),
+      status: targetStatus,
+    });
+    ElMessage.success('Đã cập nhật hạng mục');
+    sessionStorage.setItem(`ro_status_${orderId}`, targetStatus);
+    await loadOrderDetail();
+  } catch (err: any) {
+    ElMessage.error(err?.message || 'Cập nhật thất bại');
+  } finally {
+    submitting.value = false;
+  }
+};
+
+const completeRepairOrder = async () => {
+  submitting.value = true;
+  try {
+    await (RepairOrderApi.complete as any)({
+      repairOrderId: orderId,
+      paymentMethod: 'None',
+      paymentStatus: 'Unpaid',
+      notes: checkoutNotes.value || undefined,
+      voucherId: appliedVoucher.value?.voucherId,
+      discountAmount: appliedVoucher.value?.discountAmount || 0,
+    } as any);
+    ElMessage.success('Đã hoàn tất phiếu sửa chữa');
+    sessionStorage.setItem(`ro_status_${orderId}`, 'Completed');
+    await loadOrderDetail();
+  } catch (err: any) {
+    ElMessage.error(err?.message || 'Hoàn tất thất bại');
+  } finally {
+    submitting.value = false;
+  }
+};
+
+const openPrintInvoice = () => {
+  window.print();
+};
+
+const goBack = () => {
+  router.push('/factory/workshop/repair');
+};
+
+const formatCurrency = (value: number) => {
+  if (!value) return '0 ₫';
+  return new Intl.NumberFormat('vi-VN').format(value) + ' ₫';
+};
+
+const formatDate = (dateStr: string | Date) => {
+  if (!dateStr) return '-';
+  return new Date(dateStr).toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+const getStatusType = (
+  status: string
+): 'primary' | 'success' | 'warning' | 'info' | 'danger' | undefined => {
+  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
+    Pending: 'warning',
+    InProgress: 'primary',
+    QcPending: 'primary',
+    Completed: 'success',
+  };
+  return map[status] || 'info';
+};
+
+const getStatusText = (status: string) => {
+  const map: Record<string, string> = {
+    Pending: 'Chờ tiếp nhận',
+    InProgress: 'Đang sửa chữa',
+    QcPending: 'Đang QC',
+    Completed: 'Hoàn tất',
+  };
+  return map[status] || status;
+};
+
+const availableVouchers = ref<VoucherItem[]>([]);
+
+const fetchVouchers = async () => {
+  try {
+    const res = await VoucherApi.getList({
+      current: 1,
+      size: 100,
+      Filters: 'IsActive==true',
+    });
+    availableVouchers.value = res.items || [];
+  } catch (err) {
+    console.error('Không thể tải danh sách voucher:', err);
+  }
+};
+
+onMounted(() => {
+  loadOrderDetail();
+  fetchVouchers();
+});
+</script>
+
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
     <div class="flex items-start justify-between gap-4">
@@ -585,520 +1099,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { Permissions } from '@/domain/constants/permissions';
-import { computed, onMounted, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { ElMessage, ElMessageBox } from 'element-plus';
-import { ArrowLeft, Printer, Delete, Edit, User } from '@element-plus/icons-vue';
-
-import { RepairOrderApi, type RepairOrder, type RepairOrderDetail } from '@/api/sales';
-import { ProductApi, CategoryApi } from '@/api/product';
-import { ServiceCategoryApi, type ServiceCategoryResponse } from '@/api/product';
-import { useVoucher } from '@/common/composables/useVoucher';
-import { EmployeeApi, type EmployeeResponse } from '@/api/operations';
-import { VoucherApi } from '@/api/voucher.api';
-import type { VoucherItem } from '@/domain/voucher/voucher.types';
-
-defineOptions({ name: 'ServiceWorkshopRepairOrderDetail' });
-
-const route = useRoute();
-const router = useRouter();
-
-const orderId = Number(Array.isArray(route.params.id) ? route.params.id[0] : route.params.id);
-
-const loading = ref(false);
-const submitting = ref(false);
-const order = ref<RepairOrder | null>(null);
-
-interface LocalItem {
-  type: 'Service' | 'Part';
-  id: number;
-  name: string;
-  count: number;
-  price: number;
-  notes: string;
-}
-
-const localItems = ref<LocalItem[]>([]);
-const paymentMethod = ref('Cash');
-const paymentStatus = ref('Paid');
-const checkoutNotes = ref('');
-
-const steps = [
-  { title: 'Sửa chữa', description: 'Đang khảo sát, lắp phụ tùng' },
-  { title: 'Kiểm định QC', description: 'Kiểm tra chất lượng xe' },
-  { title: 'Hoàn tất & Bàn giao', description: 'Chuyển thanh toán' },
-];
-
-const calculatedStatus = computed(() => {
-  if (!order.value) return 'InProgress';
-  const stored = sessionStorage.getItem(`ro_status_${orderId}`);
-  if (order.value.status === 'Completed') {
-    sessionStorage.removeItem(`ro_status_${orderId}`);
-    return 'Completed';
-  }
-  if (stored && stored !== 'Completed') return stored;
-  if (order.value.status) return order.value.status;
-  return 'InProgress';
-});
-
-const currentStepIndex = computed(() => {
-  const statusMap: Record<string, number> = {
-    QcPending: 1,
-    Completed: 3,
-  };
-  return statusMap[calculatedStatus.value] || 0;
-});
-
-const combinedDetails = computed(() => localItems.value);
-
-const totalLaborCost = computed(() => {
-  const serviceCost = localItems.value
-    .filter((x) => x.type === 'Service')
-    .reduce((acc, item) => acc + item.price * item.count, 0);
-  return serviceCost + 200000;
-});
-
-const totalPartsCost = computed(() =>
-  localItems.value
-    .filter((x) => x.type === 'Part')
-    .reduce((acc, item) => acc + item.price * item.count, 0)
-);
-
-const totalAmount = computed(() => totalLaborCost.value + totalPartsCost.value);
-
-const discountedTotal = computed(() => Math.max(0, totalAmount.value - voucherDiscount.value));
-
-const {
-  voucherCode,
-  appliedVoucher,
-  applying: voucherApplying,
-  errorMsg: voucherError,
-  discountAmount: voucherDiscount,
-  handleApply: applyVoucher,
-  handleRemove: removeVoucher,
-  reset: resetVoucher,
-} = useVoucher(
-  () => totalAmount.value,
-  () => orderId,
-  true
-);
-
-const loadOrderDetail = async () => {
-  if (!orderId) {
-    ElMessage.error('Mã phiếu sửa chữa không hợp lệ');
-    return;
-  }
-  loading.value = true;
-  try {
-    const res = await RepairOrderApi.getDetail(orderId);
-    order.value = res;
-    const itemsList: LocalItem[] = [];
-    if (res.partsJson) {
-      try {
-        const parsed = JSON.parse(res.partsJson);
-        if (Array.isArray(parsed)) {
-          parsed.forEach((p: any) => {
-            itemsList.push({
-              type: p.productVariantId ? 'Part' : 'Service',
-              id: p.productVariantId || p.serviceId || 0,
-              name: p.productVariantName || p.serviceName || 'Hạng mục',
-              count: p.count || 1,
-              price: p.price || p.laborCost || 0,
-              notes: p.notes || '',
-            });
-          });
-        } else if (parsed && typeof parsed === 'object') {
-          if (Array.isArray(parsed.Parts)) {
-            parsed.Parts.forEach((p: any) => {
-              itemsList.push({
-                type: 'Part',
-                id: p.ProductVariantId || p.productVariantId || 0,
-                name: p.ProductVariantName || p.productVariantName || 'Phụ tùng',
-                count: p.Count || p.count || 1,
-                price: p.Price || p.price || 0,
-                notes: p.Notes || p.notes || '',
-              });
-            });
-          }
-          if (Array.isArray(parsed.Services)) {
-            parsed.Services.forEach((s: any) => {
-              itemsList.push({
-                type: 'Service',
-                id: s.ServiceId || s.serviceId || 0,
-                name: s.ServiceName || s.serviceName || 'Dịch vụ',
-                count: s.Count || s.count || 1,
-                price: s.Price || s.price || s.LaborCost || s.laborCost || 0,
-                notes: s.Notes || s.notes || '',
-              });
-            });
-          }
-        }
-      } catch (e) {
-        console.warn('Failed to parse partsJson', e);
-      }
-    }
-    localItems.value = itemsList;
-    assignForm.value.technicianId = (res as any).technicianId || undefined;
-    if ((res as any).technicianId && (res as any).technicianName) {
-      if (!technicians.value.some((t) => t.id === (res as any).technicianId)) {
-        technicians.value.push({
-          id: (res as any).technicianId,
-          fullName: (res as any).technicianName,
-        } as any);
-      }
-    }
-  } catch (err: any) {
-    ElMessage.error(err?.message || 'Không thể tải thông tin phiếu');
-  } finally {
-    loading.value = false;
-  }
-};
-
-const editDialogVisible = ref(false);
-const editForm = ref({
-  mileage: 0,
-  description: '',
-  nextMaintenanceDate: '',
-  nextMaintenanceOdo: 0,
-  technicianId: undefined as number | undefined,
-});
-
-const openEditDialog = () => {
-  if (!order.value) return;
-  editForm.value = {
-    mileage: order.value.mileage || 0,
-    description: order.value.description || '',
-    nextMaintenanceDate: order.value.nextMaintenanceDate || '',
-    nextMaintenanceOdo: order.value.nextMaintenanceOdo || 0,
-    technicianId: (order.value as any).technicianId || undefined,
-  };
-  editDialogVisible.value = true;
-};
-
-const submitEdit = async () => {
-  if (!order.value) return;
-  submitting.value = true;
-  try {
-    await RepairOrderApi.update(orderId, {
-      id: orderId,
-      vehicleId: order.value.vehicleId || 0,
-      maintenanceDate:
-        order.value.maintenanceDate || order.value.createdAt || new Date().toISOString(),
-      description: editForm.value.description,
-      mileage: editForm.value.mileage,
-      technicianId: editForm.value.technicianId,
-      partsCost: order.value.partsCost || 0,
-      laborCost: order.value.laborCost || 200000,
-      nextMaintenanceDate: editForm.value.nextMaintenanceDate || undefined,
-      nextMaintenanceOdo: editForm.value.nextMaintenanceOdo || undefined,
-    });
-    ElMessage.success('Cập nhật thông tin thành công');
-    editDialogVisible.value = false;
-    await loadOrderDetail();
-  } catch (err: any) {
-    ElMessage.error(err?.message || 'Cập nhật thất bại');
-  } finally {
-    submitting.value = false;
-  }
-};
-
-const assignDialogVisible = ref(false);
-const assignForm = ref({ technicianId: undefined as number | undefined });
-const technicians = ref<EmployeeResponse[]>([]);
-const loadingTechnicians = ref(false);
-
-const currentTechnicianName = computed(() => {
-  if (order.value && (order.value as any).technicianName) {
-    if (assignForm.value.technicianId !== (order.value as any).technicianId) {
-      const foundLocally = technicians.value.find((t) => t.id === assignForm.value.technicianId);
-      if (foundLocally) return foundLocally.fullName;
-    }
-    return (order.value as any).technicianName;
-  }
-
-  if (!assignForm.value.technicianId) return '';
-  const found = technicians.value.find((t) => t.id === assignForm.value.technicianId);
-  return found?.fullName || '';
-});
-
-const onTechSelectOpen = async (visible: boolean) => {
-  if (visible && technicians.value.length === 0) {
-    loadingTechnicians.value = true;
-    try {
-      const list = await EmployeeApi.getList();
-      technicians.value = list.length ? list : [];
-    } catch {
-      ElMessage.error('Không thể tải danh sách kỹ thuật viên');
-    } finally {
-      loadingTechnicians.value = false;
-    }
-  }
-};
-
-const fetchTechnicians = async () => {
-  try {
-    const list = await EmployeeApi.getList();
-    technicians.value = list.length ? list : [];
-  } catch (err) {
-    ElMessage.error('Không thể tải danh sách kỹ thuật viên');
-  }
-};
-
-const openAssignDialog = async () => {
-  if (!order.value) return;
-  assignForm.value.technicianId = (order.value as any).technicianId;
-  assignDialogVisible.value = true;
-  await fetchTechnicians();
-};
-
-const submitAssign = async () => {
-  if (!order.value) return;
-  submitting.value = true;
-  try {
-    await RepairOrderApi.update(orderId, {
-      id: orderId,
-      vehicleId: order.value.vehicleId || 0,
-      maintenanceDate:
-        order.value.maintenanceDate || order.value.createdAt || new Date().toISOString(),
-      description: order.value.description || '',
-      mileage: order.value.mileage || 0,
-      technicianId: assignForm.value.technicianId,
-      partsCost: order.value.partsCost || 0,
-      laborCost: order.value.laborCost || 200000,
-      nextMaintenanceDate: order.value.nextMaintenanceDate || undefined,
-      nextMaintenanceOdo: order.value.nextMaintenanceOdo || undefined,
-    });
-    ElMessage.success('Phân công kỹ thuật viên thành công');
-    sessionStorage.setItem(`ro_status_${orderId}`, 'InProgress');
-    assignDialogVisible.value = false;
-    await loadOrderDetail();
-  } catch (err: any) {
-    ElMessage.error(err?.message || 'Phân công thất bại');
-  } finally {
-    submitting.value = false;
-  }
-};
-
-const partsDialogVisible = ref(false);
-const selectedPartId = ref<number | undefined>(undefined);
-const availableParts = ref<any[]>([]);
-
-const servicesDialogVisible = ref(false);
-const selectedServiceId = ref<number | undefined>(undefined);
-const availableServices = ref<ServiceCategoryResponse[]>([]);
-
-const openServiceDialog = async () => {
-  try {
-    const res = await ServiceCategoryApi.getList({ current: 1, size: 100 });
-    availableServices.value = res.items || [];
-  } catch (err) {
-    ElMessage.error('Không thể tải danh sách dịch vụ');
-  }
-  selectedServiceId.value = undefined;
-  servicesDialogVisible.value = true;
-};
-
-const confirmAddService = () => {
-  if (!selectedServiceId.value) return;
-  const srv = availableServices.value.find((s) => s.id === selectedServiceId.value);
-  if (srv) {
-    localItems.value.push({
-      type: 'Service',
-      id: srv.id,
-      name: srv.name,
-      count: 1,
-      price: 0,
-      notes: '',
-    });
-  }
-  servicesDialogVisible.value = false;
-};
-
-const openPartsDialog = async () => {
-  try {
-    const [res, catRes] = await Promise.all([
-      ProductApi.getVariantsForInput({
-        current: 1,
-        size: 100,
-        filters: 'managementType==sku',
-      }),
-      CategoryApi.getList({
-        current: 1,
-        size: 100,
-      }),
-    ]);
-
-    const categories = catRes.items || [];
-    const phuKienCat = categories.find((c: any) => c.slug === 'phu-kien' || c.name === 'Phụ kiện');
-    const xeMayCat = categories.find((c: any) => c.slug === 'xe-may' || c.name === 'Xe máy');
-
-    let excludedCategoryIds: number[] = [];
-
-    if (phuKienCat) {
-      excludedCategoryIds.push(phuKienCat.id);
-      const subCats = categories.filter((c: any) => c.parentId === phuKienCat.id);
-      excludedCategoryIds.push(...subCats.map((c: any) => c.id));
-    }
-
-    if (xeMayCat) {
-      excludedCategoryIds.push(xeMayCat.id);
-      const subCats = categories.filter((c: any) => c.parentId === xeMayCat.id);
-      excludedCategoryIds.push(...subCats.map((c: any) => c.id));
-    }
-
-    const allVariants = res.items || [];
-    availableParts.value = allVariants.filter(
-      (v: any) => !excludedCategoryIds.includes(v.categoryId)
-    );
-  } catch (err) {
-    ElMessage.error('Không thể tải danh sách phụ tùng');
-  }
-  selectedPartId.value = undefined;
-  partsDialogVisible.value = true;
-};
-
-const confirmAddPart = () => {
-  if (!selectedPartId.value) return;
-  const part = availableParts.value.find((p) => p.id === selectedPartId.value);
-  if (part) {
-    localItems.value.push({
-      type: 'Part',
-      id: part.id,
-      name: part.displayName || part.name,
-      count: 1,
-      price: part.price || 0,
-      notes: '',
-    });
-  }
-  partsDialogVisible.value = false;
-};
-
-const removeItem = (type: string, index: number) => {
-  localItems.value.splice(index, 1);
-};
-
-const saveIssueParts = async (targetStatus: 'InProgress' | 'QcPending') => {
-  submitting.value = true;
-  try {
-    await RepairOrderApi.issueParts({
-      repairOrderId: orderId,
-      parts: localItems.value
-        .filter((x) => x.type === 'Part')
-        .map((part) => ({
-          productVariantId: part.id,
-          count: part.count,
-          price: part.price,
-          notes: part.notes || undefined,
-        })),
-      services: localItems.value
-        .filter((x) => x.type === 'Service')
-        .map((service) => ({
-          serviceId: service.id,
-          laborCost: service.price,
-          notes: service.notes || undefined,
-        })),
-      status: targetStatus,
-    });
-    ElMessage.success('Đã cập nhật hạng mục');
-    sessionStorage.setItem(`ro_status_${orderId}`, targetStatus);
-    await loadOrderDetail();
-  } catch (err: any) {
-    ElMessage.error(err?.message || 'Cập nhật thất bại');
-  } finally {
-    submitting.value = false;
-  }
-};
-
-const completeRepairOrder = async () => {
-  submitting.value = true;
-  try {
-    await (RepairOrderApi.complete as any)({
-      repairOrderId: orderId,
-      paymentMethod: 'None',
-      paymentStatus: 'Unpaid',
-      notes: checkoutNotes.value || undefined,
-      voucherId: appliedVoucher.value?.voucherId,
-      discountAmount: appliedVoucher.value?.discountAmount || 0,
-    } as any);
-    ElMessage.success('Đã hoàn tất phiếu sửa chữa');
-    sessionStorage.setItem(`ro_status_${orderId}`, 'Completed');
-    await loadOrderDetail();
-  } catch (err: any) {
-    ElMessage.error(err?.message || 'Hoàn tất thất bại');
-  } finally {
-    submitting.value = false;
-  }
-};
-
-const openPrintInvoice = () => {
-  window.print();
-};
-
-const goBack = () => {
-  router.push('/factory/workshop/repair');
-};
-
-const formatCurrency = (value: number) => {
-  if (!value) return '0 ₫';
-  return new Intl.NumberFormat('vi-VN').format(value) + ' ₫';
-};
-
-const formatDate = (dateStr: string | Date) => {
-  if (!dateStr) return '-';
-  return new Date(dateStr).toLocaleDateString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
-
-const getStatusType = (
-  status: string
-): 'primary' | 'success' | 'warning' | 'info' | 'danger' | undefined => {
-  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    Pending: 'warning',
-    InProgress: 'primary',
-    QcPending: 'primary',
-    Completed: 'success',
-  };
-  return map[status] || 'info';
-};
-
-const getStatusText = (status: string) => {
-  const map: Record<string, string> = {
-    Pending: 'Chờ tiếp nhận',
-    InProgress: 'Đang sửa chữa',
-    QcPending: 'Đang QC',
-    Completed: 'Hoàn tất',
-  };
-  return map[status] || status;
-};
-
-const availableVouchers = ref<VoucherItem[]>([]);
-
-const fetchVouchers = async () => {
-  try {
-    const res = await VoucherApi.getList({
-      current: 1,
-      size: 100,
-      Filters: 'IsActive==true',
-    });
-    availableVouchers.value = res.items || [];
-  } catch (err) {
-    console.error('Không thể tải danh sách voucher:', err);
-  }
-};
-
-onMounted(() => {
-  loadOrderDetail();
-  fetchVouchers();
-});
-</script>
 
 <style scoped>
 .font-mono {

@@ -1,3 +1,597 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus';
+import dayjs from 'dayjs';
+import { useUserStore } from '@/application/store/user';
+import {
+  fetchAddLeadActivity,
+  fetchCreateLead,
+  fetchGetLeadList,
+  type Lead,
+  type LeadActivity,
+  type LeadPaginatedResponse,
+} from '@/api/customer/lead.api';
+import { ContactApi, type AssignableContactUser } from '@/api/customer/contact.api';
+import type { Contact } from '@/types';
+
+defineOptions({ name: 'CustomerCare' });
+
+type CustomerClassification = 'New' | 'Returning' | 'VIP' | 'NeedsAttention';
+type Workspace = 'customers' | 'support';
+type ChatDirection = 'incoming' | 'outgoing';
+type SupportCategory =
+  | 'Technical'
+  | 'Billing'
+  | 'Quality'
+  | 'Service'
+  | 'Speed'
+  | 'Rating'
+  | 'General'
+  | 'Sales'
+  | 'AfterSales'
+  | 'Other';
+
+interface ChatMessage {
+  id: string;
+  message: string;
+  sender: string;
+  createdAt?: string;
+  direction: ChatDirection;
+}
+
+const CLASSIFICATION_ACTIVITY = 'CustomerClassification';
+const router = useRouter();
+const userStore = useUserStore();
+
+const classificationOptions: Array<{
+  value: CustomerClassification;
+  label: string;
+}> = [
+  { value: 'New', label: 'Khách mới' },
+  { value: 'Returning', label: 'Khách quay lại' },
+  { value: 'VIP', label: 'Khách VIP' },
+  { value: 'NeedsAttention', label: 'Cần chăm sóc' },
+];
+
+const supportCategoryOptions: Array<{ value: SupportCategory; label: string }> = [
+  { value: 'Technical', label: 'Hỗ trợ kỹ thuật' },
+  { value: 'Billing', label: 'Thanh toán & Hóa đơn' },
+  { value: 'Quality', label: 'Chất lượng xe' },
+  { value: 'Service', label: 'Thái độ phục vụ' },
+  { value: 'Speed', label: 'Tốc độ phục vụ' },
+  { value: 'Rating', label: 'Đánh giá & Rating' },
+  { value: 'General', label: 'Chung' },
+  { value: 'Sales', label: 'Tư vấn bán hàng' },
+  { value: 'AfterSales', label: 'Hậu mãi' },
+  { value: 'Other', label: 'Khác' },
+];
+
+const activeWorkspace = ref<Workspace>('customers');
+const leads = ref<Lead[]>([]);
+const supportSessions = ref<Contact.SupportRequest[]>([]);
+const leadLoading = ref(false);
+const sessionLoading = ref(false);
+const refreshing = ref(false);
+const leadError = ref('');
+const sessionError = ref('');
+
+const customerSearch = ref('');
+const classificationFilter = ref<CustomerClassification | 'all'>('all');
+const sessionSearch = ref('');
+const sessionStatusFilter = ref('all');
+const activeSession = ref<Contact.SupportRequest | null>(null);
+const replyDraft = ref('');
+const replySending = ref(false);
+const messageListRef = ref<HTMLElement | null>(null);
+const assignableUsers = ref<AssignableContactUser[]>([]);
+const assignableUsersLoading = ref(false);
+
+const addCustomerDialogVisible = ref(false);
+const customerCreating = ref(false);
+const customerForm = ref(createEmptyCustomerForm());
+
+const careDialogVisible = ref(false);
+const careCustomer = ref<Lead | null>(null);
+const careSaving = ref(false);
+const careForm = ref({ category: 'General' as SupportCategory, description: '' });
+
+const supportDialogVisible = ref(false);
+const sessionCreating = ref(false);
+const supportForm = ref(createEmptySupportForm());
+const classificationUpdatingId = ref<number | null>(null);
+
+function createEmptyCustomerForm() {
+  return {
+    fullName: '',
+    phoneNumber: '',
+    email: '',
+    identificationNumber: '',
+    birthday: '',
+    gender: '',
+    classification: 'New' as CustomerClassification,
+  };
+}
+
+function createEmptySupportForm() {
+  return {
+    leadId: null as number | null,
+    subject: '',
+    category: 'Other' as SupportCategory,
+    content: '',
+    assignedUserId: '',
+  };
+}
+
+function asLead(value: unknown): Lead {
+  return value as Lead;
+}
+
+function isSupportRequest(item: Contact.ContactItem): item is Contact.SupportRequest {
+  return 'subject' in item && 'category' in item && 'contactId' in item;
+}
+
+function getLatestClassificationActivity(activities?: LeadActivity[]): LeadActivity | undefined {
+  return [...(activities ?? [])]
+    .filter((activity) => activity.activityType === CLASSIFICATION_ACTIVITY)
+    .sort(
+      (first, second) => new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime()
+    )[0];
+}
+
+function getClassification(lead: Lead): CustomerClassification {
+  const stored = getLatestClassificationActivity(lead.activities)?.description;
+  if (classificationOptions.some((option) => option.value === stored)) {
+    return stored as CustomerClassification;
+  }
+
+  const legacyTier = lead.tier?.toLowerCase() ?? '';
+  if (legacyTier.includes('vip') || legacyTier.includes('platinum')) return 'VIP';
+  if (
+    legacyTier.includes('thân thiết') ||
+    legacyTier.includes('gold') ||
+    legacyTier.includes('silver')
+  ) {
+    return 'Returning';
+  }
+  return 'New';
+}
+
+function getClassificationLabel(value: CustomerClassification) {
+  return classificationOptions.find((option) => option.value === value)?.label ?? 'Khách mới';
+}
+
+const filteredLeads = computed(() => {
+  const query = customerSearch.value.trim().toLowerCase();
+  return leads.value.filter((lead) => {
+    const searchable = [
+      lead.fullName,
+      lead.phoneNumber,
+      lead.email,
+      lead.identificationNumber,
+      lead.interestedVehicle,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    const matchesQuery = !query || searchable.includes(query);
+    const matchesClassification =
+      classificationFilter.value === 'all' ||
+      getClassification(lead) === classificationFilter.value;
+    return matchesQuery && matchesClassification;
+  });
+});
+
+const classificationCounts = computed(() => {
+  const counts: Record<CustomerClassification, number> = {
+    New: 0,
+    Returning: 0,
+    VIP: 0,
+    NeedsAttention: 0,
+  };
+  leads.value.forEach((lead) => {
+    counts[getClassification(lead)] += 1;
+  });
+  return counts;
+});
+
+const filteredSessions = computed(() => {
+  const query = sessionSearch.value.trim().toLowerCase();
+  return supportSessions.value.filter((session) => {
+    const searchable = [
+      getSessionCustomerName(session),
+      session.contact?.phoneNumber,
+      session.email,
+      session.subject,
+      session.content,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    const matchesQuery = !query || searchable.includes(query);
+    const matchesStatus =
+      sessionStatusFilter.value === 'all' || session.status === sessionStatusFilter.value;
+    return matchesQuery && matchesStatus;
+  });
+});
+
+const openSessionCount = computed(
+  () => supportSessions.value.filter((session) => session.status !== 'Closed').length
+);
+
+const matchedLead = computed(() => {
+  if (!activeSession.value) return null;
+  const contact = activeSession.value.contact;
+  const phone = normalizePhone(contact?.phoneNumber ?? '');
+  const email = (contact?.email ?? activeSession.value.email ?? '').toLowerCase();
+  return (
+    leads.value.find((lead) => {
+      const samePhone = phone.length > 0 && normalizePhone(lead.phoneNumber) === phone;
+      const sameEmail = email.length > 0 && (lead.email ?? '').toLowerCase() === email;
+      return samePhone || sameEmail;
+    }) ?? null
+  );
+});
+
+const activeMessages = computed<ChatMessage[]>(() => {
+  if (!activeSession.value) return [];
+  const initialMessage: ChatMessage = {
+    id: `request-${activeSession.value.id}`,
+    message: activeSession.value.content,
+    sender: getSessionCustomerName(activeSession.value),
+    createdAt: activeSession.value.createdAt,
+    direction: 'incoming',
+  };
+  const replies = (activeSession.value.contact?.replies ?? [])
+    .filter((reply) => !reply.isInternal)
+    .map<ChatMessage>((reply) => ({
+      id: `reply-${reply.id}`,
+      message: reply.message,
+      sender: reply.repliedByName || 'Nhân viên hỗ trợ',
+      createdAt: reply.createdAt,
+      direction: 'outgoing',
+    }))
+    .sort(
+      (first, second) =>
+        new Date(first.createdAt ?? 0).getTime() - new Date(second.createdAt ?? 0).getTime()
+    );
+  return [initialMessage, ...replies];
+});
+
+async function loadLeads() {
+  leadLoading.value = true;
+  leadError.value = '';
+  try {
+    const response = await fetchGetLeadList({ Page: 1, PageSize: 500 });
+    const paginated = response as LeadPaginatedResponse<Lead>;
+    leads.value = Array.isArray(response) ? response : (paginated.items ?? paginated.records ?? []);
+  } catch {
+    leads.value = [];
+    leadError.value = 'Không thể tải danh sách khách hàng. Vui lòng thử lại.';
+  } finally {
+    leadLoading.value = false;
+  }
+}
+
+async function loadSupportSessions(preferredSessionId?: number) {
+  sessionLoading.value = true;
+  sessionError.value = '';
+  const currentId = preferredSessionId ?? activeSession.value?.id;
+  const assignedUserId = userStore.getUserInfo.userId;
+  if (!assignedUserId) {
+    supportSessions.value = [];
+    activeSession.value = null;
+    sessionError.value = 'Không xác định được tài khoản nhân viên đang đăng nhập.';
+    sessionLoading.value = false;
+    return;
+  }
+  try {
+    const response = await ContactApi.getPaginated({
+      contactType: 'support',
+      assignedUserId,
+      page: 1,
+      pageSize: 200,
+    });
+    supportSessions.value = response.items
+      .filter(isSupportRequest)
+      .sort(
+        (first, second) =>
+          new Date(second.createdAt ?? 0).getTime() - new Date(first.createdAt ?? 0).getTime()
+      );
+    activeSession.value =
+      supportSessions.value.find((session) => session.id === currentId) ??
+      supportSessions.value[0] ??
+      null;
+  } catch {
+    supportSessions.value = [];
+    activeSession.value = null;
+    sessionError.value = 'Không thể tải các phiên hỗ trợ. Vui lòng thử lại.';
+  } finally {
+    sessionLoading.value = false;
+  }
+}
+
+async function loadAssignableUsers() {
+  assignableUsersLoading.value = true;
+  try {
+    assignableUsers.value = await ContactApi.getAssignableUsers();
+  } catch {
+    assignableUsers.value = [];
+  } finally {
+    assignableUsersLoading.value = false;
+  }
+}
+
+async function refreshAll() {
+  refreshing.value = true;
+  try {
+    await Promise.all([loadLeads(), loadSupportSessions(), loadAssignableUsers()]);
+  } finally {
+    refreshing.value = false;
+  }
+}
+
+function openAddCustomerDialog() {
+  customerForm.value = createEmptyCustomerForm();
+  addCustomerDialogVisible.value = true;
+}
+
+async function createCustomer() {
+  const form = customerForm.value;
+  if (!form.fullName.trim() || !normalizePhone(form.phoneNumber)) {
+    ElMessage.warning('Vui lòng nhập họ tên và số điện thoại');
+    return;
+  }
+
+  customerCreating.value = true;
+  try {
+    const createdId = await fetchCreateLead({
+      fullName: form.fullName.trim(),
+      phoneNumber: normalizePhone(form.phoneNumber),
+      email: form.email.trim(),
+      identificationNumber: form.identificationNumber.trim(),
+      birthday: form.birthday || undefined,
+      gender: form.gender,
+    });
+    if (createdId) {
+      await fetchAddLeadActivity(createdId, {
+        activityType: CLASSIFICATION_ACTIVITY,
+        description: form.classification,
+      });
+    }
+    ElMessage.success('Đã tạo hồ sơ khách hàng');
+    addCustomerDialogVisible.value = false;
+    await loadLeads();
+  } catch {
+    ElMessage.error('Không thể tạo khách hàng. Kiểm tra dữ liệu và thử lại.');
+  } finally {
+    customerCreating.value = false;
+  }
+}
+
+async function updateClassification(lead: Lead, classification: CustomerClassification) {
+  if (classification === getClassification(lead)) return;
+  classificationUpdatingId.value = lead.id;
+  try {
+    await fetchAddLeadActivity(lead.id, {
+      activityType: CLASSIFICATION_ACTIVITY,
+      description: classification,
+    });
+    ElMessage.success(`Đã phân loại ${lead.fullName} là ${getClassificationLabel(classification)}`);
+    await loadLeads();
+  } catch {
+    ElMessage.error('Không thể cập nhật phân loại khách hàng');
+  } finally {
+    classificationUpdatingId.value = null;
+  }
+}
+
+function openCareDialog(lead: Lead) {
+  careCustomer.value = lead;
+  careForm.value = { category: 'General', description: '' };
+  careDialogVisible.value = true;
+}
+
+async function saveCareActivity() {
+  if (!careCustomer.value || !careForm.value.description.trim()) {
+    ElMessage.warning('Vui lòng nhập nội dung tương tác');
+    return;
+  }
+  const customer = careCustomer.value;
+  if (!customer.email?.trim()) {
+    ElMessage.warning('Khách hàng cần có email trước khi chuyển sang yêu cầu hỗ trợ');
+    return;
+  }
+  careSaving.value = true;
+  try {
+    const categoryLabel =
+      supportCategoryOptions.find((option) => option.value === careForm.value.category)?.label ??
+      'Chung';
+    await ContactApi.createSupportRequest({
+      fullName: customer.fullName,
+      phoneNumber: customer.phoneNumber,
+      email: customer.email.trim(),
+      subject: `Yêu cầu chăm sóc - ${categoryLabel}`,
+      category: careForm.value.category,
+      content: careForm.value.description.trim(),
+    });
+    ElMessage.success('Đã chuyển khách hàng sang Yêu cầu hỗ trợ');
+    careDialogVisible.value = false;
+  } catch {
+    ElMessage.error('Không thể chuyển khách hàng sang Yêu cầu hỗ trợ');
+  } finally {
+    careSaving.value = false;
+  }
+}
+
+function openSupportDialog(lead?: Lead) {
+  supportForm.value = {
+    ...createEmptySupportForm(),
+    leadId: lead?.id ?? null,
+  };
+  if (assignableUsers.value.length === 0 && !assignableUsersLoading.value) {
+    void loadAssignableUsers();
+  }
+  supportDialogVisible.value = true;
+}
+
+async function createSupportSession() {
+  const form = supportForm.value;
+  const lead = leads.value.find((item) => item.id === form.leadId);
+  if (!lead || !form.assignedUserId || !form.subject.trim() || !form.content.trim()) {
+    ElMessage.warning('Vui lòng chọn khách hàng, nhân viên và nhập đầy đủ nội dung phiên');
+    return;
+  }
+  if (!lead.email?.trim()) {
+    ElMessage.warning('Khách hàng cần có email trước khi tạo phiên chat hỗ trợ');
+    return;
+  }
+
+  sessionCreating.value = true;
+  try {
+    const createdResponse = await ContactApi.createSupportRequest({
+      fullName: lead.fullName,
+      phoneNumber: lead.phoneNumber,
+      email: lead.email || '',
+      subject: form.subject.trim(),
+      category: form.category,
+      content: form.content.trim(),
+    });
+    try {
+      await ContactApi.assign(createdResponse.id, form.assignedUserId);
+    } catch {
+      supportDialogVisible.value = false;
+      ElMessage.warning(
+        'Phiên chat đã được tạo nhưng chưa phân công. Vui lòng phân công tại Quản lý Liên hệ.'
+      );
+      return;
+    }
+    supportDialogVisible.value = false;
+    const isAssignedToCurrentUser =
+      form.assignedUserId.toLowerCase() === userStore.getUserInfo.userId?.toLowerCase();
+    if (isAssignedToCurrentUser) {
+      activeWorkspace.value = 'support';
+    }
+    await loadSupportSessions(isAssignedToCurrentUser ? createdResponse.id : undefined);
+    ElMessage.success('Đã tạo và phân công phiên chat hỗ trợ');
+  } catch {
+    ElMessage.error('Không thể tạo phiên chat hỗ trợ');
+  } finally {
+    sessionCreating.value = false;
+  }
+}
+
+function selectSession(session: Contact.SupportRequest) {
+  activeSession.value = session;
+}
+
+async function sendChatReply() {
+  const message = replyDraft.value.trim();
+  if (!activeSession.value || !message || activeSession.value.status === 'Closed') {
+    return;
+  }
+  replySending.value = true;
+  const sessionId = activeSession.value.id;
+  try {
+    await ContactApi.reply({
+      contactId: activeSession.value.contactId,
+      message,
+      markAsProcessed: true,
+    });
+    replyDraft.value = '';
+    await loadSupportSessions(sessionId);
+    ElMessage.success('Đã gửi phản hồi');
+  } catch {
+    ElMessage.error('Không thể gửi phản hồi');
+  } finally {
+    replySending.value = false;
+  }
+}
+
+function openProfile(lead: Lead) {
+  router.push(`/Marketing/customer/profile/${lead.id}`);
+}
+
+function getLastInteraction(lead: Lead) {
+  const activities = [...(lead.activities ?? [])]
+    .filter((activity) => activity.activityType !== CLASSIFICATION_ACTIVITY)
+    .sort(
+      (first, second) => new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime()
+    );
+  return activities[0]?.createdAt ? formatDateTime(activities[0].createdAt) : 'Chưa có tương tác';
+}
+
+function getSessionCustomerName(session: Contact.SupportRequest) {
+  return session.contact?.fullName || session.email || 'Khách hàng';
+}
+
+function getSessionPreview(session: Contact.SupportRequest) {
+  const replies = (session.contact?.replies ?? [])
+    .filter((reply) => !reply.isInternal)
+    .sort(
+      (first, second) =>
+        new Date(second.createdAt ?? 0).getTime() - new Date(first.createdAt ?? 0).getTime()
+    );
+  return replies[0]?.message || session.content;
+}
+
+function getInitials(name?: string) {
+  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'KH';
+  return parts
+    .slice(-2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('');
+}
+
+function normalizePhone(phone?: string) {
+  return (phone ?? '').replace(/\D/g, '');
+}
+
+function getZaloUrl(phone?: string) {
+  const normalized = normalizePhone(phone);
+  return normalized ? `https://zalo.me/${normalized}` : undefined;
+}
+
+function callPhone(phone?: string) {
+  const normalized = normalizePhone(phone);
+  if (normalized) {
+    window.location.href = `tel:${normalized}`;
+  }
+}
+
+function openZalo(phone?: string) {
+  const url = getZaloUrl(phone);
+  if (url) {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+}
+
+function formatDateTime(value?: string) {
+  return value ? dayjs(value).format('DD/MM/YYYY HH:mm') : 'Chưa cập nhật';
+}
+
+function formatRelativeDate(value?: string) {
+  if (!value) return '';
+  const date = dayjs(value);
+  const now = dayjs();
+  if (date.isSame(now, 'day')) return date.format('HH:mm');
+  if (date.isSame(now.subtract(1, 'day'), 'day')) return 'Hôm qua';
+  return date.format('DD/MM');
+}
+
+async function scrollMessagesToBottom() {
+  await nextTick();
+  if (messageListRef.value) {
+    messageListRef.value.scrollTop = messageListRef.value.scrollHeight;
+  }
+}
+
+watch(() => [activeSession.value?.id, activeMessages.value.length], scrollMessagesToBottom);
+
+onMounted(refreshAll);
+</script>
+
 <template>
   <main class="resp-page customer-care-page min-h-full p-4 sm:p-6 lg:p-8">
     <header class="page-heading">
@@ -594,600 +1188,6 @@
     </ElDialog>
   </main>
 </template>
-
-<script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
-import { ElMessage } from 'element-plus';
-import dayjs from 'dayjs';
-import { useUserStore } from '@/application/store/user';
-import {
-  fetchAddLeadActivity,
-  fetchCreateLead,
-  fetchGetLeadList,
-  type Lead,
-  type LeadActivity,
-  type LeadPaginatedResponse,
-} from '@/api/customer/lead.api';
-import { ContactApi, type AssignableContactUser } from '@/api/customer/contact.api';
-import type { Contact } from '@/types';
-
-defineOptions({ name: 'CustomerCare' });
-
-type CustomerClassification = 'New' | 'Returning' | 'VIP' | 'NeedsAttention';
-type Workspace = 'customers' | 'support';
-type ChatDirection = 'incoming' | 'outgoing';
-type SupportCategory =
-  | 'Technical'
-  | 'Billing'
-  | 'Quality'
-  | 'Service'
-  | 'Speed'
-  | 'Rating'
-  | 'General'
-  | 'Sales'
-  | 'AfterSales'
-  | 'Other';
-
-interface ChatMessage {
-  id: string;
-  message: string;
-  sender: string;
-  createdAt?: string;
-  direction: ChatDirection;
-}
-
-const CLASSIFICATION_ACTIVITY = 'CustomerClassification';
-const router = useRouter();
-const userStore = useUserStore();
-
-const classificationOptions: Array<{
-  value: CustomerClassification;
-  label: string;
-}> = [
-  { value: 'New', label: 'Khách mới' },
-  { value: 'Returning', label: 'Khách quay lại' },
-  { value: 'VIP', label: 'Khách VIP' },
-  { value: 'NeedsAttention', label: 'Cần chăm sóc' },
-];
-
-const supportCategoryOptions: Array<{ value: SupportCategory; label: string }> = [
-  { value: 'Technical', label: 'Hỗ trợ kỹ thuật' },
-  { value: 'Billing', label: 'Thanh toán & Hóa đơn' },
-  { value: 'Quality', label: 'Chất lượng xe' },
-  { value: 'Service', label: 'Thái độ phục vụ' },
-  { value: 'Speed', label: 'Tốc độ phục vụ' },
-  { value: 'Rating', label: 'Đánh giá & Rating' },
-  { value: 'General', label: 'Chung' },
-  { value: 'Sales', label: 'Tư vấn bán hàng' },
-  { value: 'AfterSales', label: 'Hậu mãi' },
-  { value: 'Other', label: 'Khác' },
-];
-
-const activeWorkspace = ref<Workspace>('customers');
-const leads = ref<Lead[]>([]);
-const supportSessions = ref<Contact.SupportRequest[]>([]);
-const leadLoading = ref(false);
-const sessionLoading = ref(false);
-const refreshing = ref(false);
-const leadError = ref('');
-const sessionError = ref('');
-
-const customerSearch = ref('');
-const classificationFilter = ref<CustomerClassification | 'all'>('all');
-const sessionSearch = ref('');
-const sessionStatusFilter = ref('all');
-const activeSession = ref<Contact.SupportRequest | null>(null);
-const replyDraft = ref('');
-const replySending = ref(false);
-const messageListRef = ref<HTMLElement | null>(null);
-const assignableUsers = ref<AssignableContactUser[]>([]);
-const assignableUsersLoading = ref(false);
-
-const addCustomerDialogVisible = ref(false);
-const customerCreating = ref(false);
-const customerForm = ref(createEmptyCustomerForm());
-
-const careDialogVisible = ref(false);
-const careCustomer = ref<Lead | null>(null);
-const careSaving = ref(false);
-const careForm = ref({ category: 'General' as SupportCategory, description: '' });
-
-const supportDialogVisible = ref(false);
-const sessionCreating = ref(false);
-const supportForm = ref(createEmptySupportForm());
-const classificationUpdatingId = ref<number | null>(null);
-
-function createEmptyCustomerForm() {
-  return {
-    fullName: '',
-    phoneNumber: '',
-    email: '',
-    identificationNumber: '',
-    birthday: '',
-    gender: '',
-    classification: 'New' as CustomerClassification,
-  };
-}
-
-function createEmptySupportForm() {
-  return {
-    leadId: null as number | null,
-    subject: '',
-    category: 'Other' as SupportCategory,
-    content: '',
-    assignedUserId: '',
-  };
-}
-
-function asLead(value: unknown): Lead {
-  return value as Lead;
-}
-
-function isSupportRequest(item: Contact.ContactItem): item is Contact.SupportRequest {
-  return 'subject' in item && 'category' in item && 'contactId' in item;
-}
-
-function getLatestClassificationActivity(activities?: LeadActivity[]): LeadActivity | undefined {
-  return [...(activities ?? [])]
-    .filter((activity) => activity.activityType === CLASSIFICATION_ACTIVITY)
-    .sort(
-      (first, second) => new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime()
-    )[0];
-}
-
-function getClassification(lead: Lead): CustomerClassification {
-  const stored = getLatestClassificationActivity(lead.activities)?.description;
-  if (classificationOptions.some((option) => option.value === stored)) {
-    return stored as CustomerClassification;
-  }
-
-  const legacyTier = lead.tier?.toLowerCase() ?? '';
-  if (legacyTier.includes('vip') || legacyTier.includes('platinum')) return 'VIP';
-  if (
-    legacyTier.includes('thân thiết') ||
-    legacyTier.includes('gold') ||
-    legacyTier.includes('silver')
-  ) {
-    return 'Returning';
-  }
-  return 'New';
-}
-
-function getClassificationLabel(value: CustomerClassification) {
-  return classificationOptions.find((option) => option.value === value)?.label ?? 'Khách mới';
-}
-
-const filteredLeads = computed(() => {
-  const query = customerSearch.value.trim().toLowerCase();
-  return leads.value.filter((lead) => {
-    const searchable = [
-      lead.fullName,
-      lead.phoneNumber,
-      lead.email,
-      lead.identificationNumber,
-      lead.interestedVehicle,
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase();
-    const matchesQuery = !query || searchable.includes(query);
-    const matchesClassification =
-      classificationFilter.value === 'all' ||
-      getClassification(lead) === classificationFilter.value;
-    return matchesQuery && matchesClassification;
-  });
-});
-
-const classificationCounts = computed(() => {
-  const counts: Record<CustomerClassification, number> = {
-    New: 0,
-    Returning: 0,
-    VIP: 0,
-    NeedsAttention: 0,
-  };
-  leads.value.forEach((lead) => {
-    counts[getClassification(lead)] += 1;
-  });
-  return counts;
-});
-
-const filteredSessions = computed(() => {
-  const query = sessionSearch.value.trim().toLowerCase();
-  return supportSessions.value.filter((session) => {
-    const searchable = [
-      getSessionCustomerName(session),
-      session.contact?.phoneNumber,
-      session.email,
-      session.subject,
-      session.content,
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase();
-    const matchesQuery = !query || searchable.includes(query);
-    const matchesStatus =
-      sessionStatusFilter.value === 'all' || session.status === sessionStatusFilter.value;
-    return matchesQuery && matchesStatus;
-  });
-});
-
-const openSessionCount = computed(
-  () => supportSessions.value.filter((session) => session.status !== 'Closed').length
-);
-
-const matchedLead = computed(() => {
-  if (!activeSession.value) return null;
-  const contact = activeSession.value.contact;
-  const phone = normalizePhone(contact?.phoneNumber ?? '');
-  const email = (contact?.email ?? activeSession.value.email ?? '').toLowerCase();
-  return (
-    leads.value.find((lead) => {
-      const samePhone = phone.length > 0 && normalizePhone(lead.phoneNumber) === phone;
-      const sameEmail = email.length > 0 && (lead.email ?? '').toLowerCase() === email;
-      return samePhone || sameEmail;
-    }) ?? null
-  );
-});
-
-const activeMessages = computed<ChatMessage[]>(() => {
-  if (!activeSession.value) return [];
-  const initialMessage: ChatMessage = {
-    id: `request-${activeSession.value.id}`,
-    message: activeSession.value.content,
-    sender: getSessionCustomerName(activeSession.value),
-    createdAt: activeSession.value.createdAt,
-    direction: 'incoming',
-  };
-  const replies = (activeSession.value.contact?.replies ?? [])
-    .filter((reply) => !reply.isInternal)
-    .map<ChatMessage>((reply) => ({
-      id: `reply-${reply.id}`,
-      message: reply.message,
-      sender: reply.repliedByName || 'Nhân viên hỗ trợ',
-      createdAt: reply.createdAt,
-      direction: 'outgoing',
-    }))
-    .sort(
-      (first, second) =>
-        new Date(first.createdAt ?? 0).getTime() - new Date(second.createdAt ?? 0).getTime()
-    );
-  return [initialMessage, ...replies];
-});
-
-async function loadLeads() {
-  leadLoading.value = true;
-  leadError.value = '';
-  try {
-    const response = await fetchGetLeadList({ Page: 1, PageSize: 500 });
-    const paginated = response as LeadPaginatedResponse<Lead>;
-    leads.value = Array.isArray(response) ? response : (paginated.items ?? paginated.records ?? []);
-  } catch {
-    leads.value = [];
-    leadError.value = 'Không thể tải danh sách khách hàng. Vui lòng thử lại.';
-  } finally {
-    leadLoading.value = false;
-  }
-}
-
-async function loadSupportSessions(preferredSessionId?: number) {
-  sessionLoading.value = true;
-  sessionError.value = '';
-  const currentId = preferredSessionId ?? activeSession.value?.id;
-  const assignedUserId = userStore.getUserInfo.userId;
-  if (!assignedUserId) {
-    supportSessions.value = [];
-    activeSession.value = null;
-    sessionError.value = 'Không xác định được tài khoản nhân viên đang đăng nhập.';
-    sessionLoading.value = false;
-    return;
-  }
-  try {
-    const response = await ContactApi.getPaginated({
-      contactType: 'support',
-      assignedUserId,
-      page: 1,
-      pageSize: 200,
-    });
-    supportSessions.value = response.items
-      .filter(isSupportRequest)
-      .sort(
-        (first, second) =>
-          new Date(second.createdAt ?? 0).getTime() - new Date(first.createdAt ?? 0).getTime()
-      );
-    activeSession.value =
-      supportSessions.value.find((session) => session.id === currentId) ??
-      supportSessions.value[0] ??
-      null;
-  } catch {
-    supportSessions.value = [];
-    activeSession.value = null;
-    sessionError.value = 'Không thể tải các phiên hỗ trợ. Vui lòng thử lại.';
-  } finally {
-    sessionLoading.value = false;
-  }
-}
-
-async function loadAssignableUsers() {
-  assignableUsersLoading.value = true;
-  try {
-    assignableUsers.value = await ContactApi.getAssignableUsers();
-  } catch {
-    assignableUsers.value = [];
-  } finally {
-    assignableUsersLoading.value = false;
-  }
-}
-
-async function refreshAll() {
-  refreshing.value = true;
-  try {
-    await Promise.all([loadLeads(), loadSupportSessions(), loadAssignableUsers()]);
-  } finally {
-    refreshing.value = false;
-  }
-}
-
-function openAddCustomerDialog() {
-  customerForm.value = createEmptyCustomerForm();
-  addCustomerDialogVisible.value = true;
-}
-
-async function createCustomer() {
-  const form = customerForm.value;
-  if (!form.fullName.trim() || !normalizePhone(form.phoneNumber)) {
-    ElMessage.warning('Vui lòng nhập họ tên và số điện thoại');
-    return;
-  }
-
-  customerCreating.value = true;
-  try {
-    const createdId = await fetchCreateLead({
-      fullName: form.fullName.trim(),
-      phoneNumber: normalizePhone(form.phoneNumber),
-      email: form.email.trim(),
-      identificationNumber: form.identificationNumber.trim(),
-      birthday: form.birthday || undefined,
-      gender: form.gender,
-    });
-    if (createdId) {
-      await fetchAddLeadActivity(createdId, {
-        activityType: CLASSIFICATION_ACTIVITY,
-        description: form.classification,
-      });
-    }
-    ElMessage.success('Đã tạo hồ sơ khách hàng');
-    addCustomerDialogVisible.value = false;
-    await loadLeads();
-  } catch {
-    ElMessage.error('Không thể tạo khách hàng. Kiểm tra dữ liệu và thử lại.');
-  } finally {
-    customerCreating.value = false;
-  }
-}
-
-async function updateClassification(lead: Lead, classification: CustomerClassification) {
-  if (classification === getClassification(lead)) return;
-  classificationUpdatingId.value = lead.id;
-  try {
-    await fetchAddLeadActivity(lead.id, {
-      activityType: CLASSIFICATION_ACTIVITY,
-      description: classification,
-    });
-    ElMessage.success(`Đã phân loại ${lead.fullName} là ${getClassificationLabel(classification)}`);
-    await loadLeads();
-  } catch {
-    ElMessage.error('Không thể cập nhật phân loại khách hàng');
-  } finally {
-    classificationUpdatingId.value = null;
-  }
-}
-
-function openCareDialog(lead: Lead) {
-  careCustomer.value = lead;
-  careForm.value = { category: 'General', description: '' };
-  careDialogVisible.value = true;
-}
-
-async function saveCareActivity() {
-  if (!careCustomer.value || !careForm.value.description.trim()) {
-    ElMessage.warning('Vui lòng nhập nội dung tương tác');
-    return;
-  }
-  const customer = careCustomer.value;
-  if (!customer.email?.trim()) {
-    ElMessage.warning('Khách hàng cần có email trước khi chuyển sang yêu cầu hỗ trợ');
-    return;
-  }
-  careSaving.value = true;
-  try {
-    const categoryLabel =
-      supportCategoryOptions.find((option) => option.value === careForm.value.category)?.label ??
-      'Chung';
-    await ContactApi.createSupportRequest({
-      fullName: customer.fullName,
-      phoneNumber: customer.phoneNumber,
-      email: customer.email.trim(),
-      subject: `Yêu cầu chăm sóc - ${categoryLabel}`,
-      category: careForm.value.category,
-      content: careForm.value.description.trim(),
-    });
-    ElMessage.success('Đã chuyển khách hàng sang Yêu cầu hỗ trợ');
-    careDialogVisible.value = false;
-  } catch {
-    ElMessage.error('Không thể chuyển khách hàng sang Yêu cầu hỗ trợ');
-  } finally {
-    careSaving.value = false;
-  }
-}
-
-function openSupportDialog(lead?: Lead) {
-  supportForm.value = {
-    ...createEmptySupportForm(),
-    leadId: lead?.id ?? null,
-  };
-  if (assignableUsers.value.length === 0 && !assignableUsersLoading.value) {
-    void loadAssignableUsers();
-  }
-  supportDialogVisible.value = true;
-}
-
-async function createSupportSession() {
-  const form = supportForm.value;
-  const lead = leads.value.find((item) => item.id === form.leadId);
-  if (!lead || !form.assignedUserId || !form.subject.trim() || !form.content.trim()) {
-    ElMessage.warning('Vui lòng chọn khách hàng, nhân viên và nhập đầy đủ nội dung phiên');
-    return;
-  }
-  if (!lead.email?.trim()) {
-    ElMessage.warning('Khách hàng cần có email trước khi tạo phiên chat hỗ trợ');
-    return;
-  }
-
-  sessionCreating.value = true;
-  try {
-    const createdResponse = await ContactApi.createSupportRequest({
-      fullName: lead.fullName,
-      phoneNumber: lead.phoneNumber,
-      email: lead.email || '',
-      subject: form.subject.trim(),
-      category: form.category,
-      content: form.content.trim(),
-    });
-    try {
-      await ContactApi.assign(createdResponse.id, form.assignedUserId);
-    } catch {
-      supportDialogVisible.value = false;
-      ElMessage.warning(
-        'Phiên chat đã được tạo nhưng chưa phân công. Vui lòng phân công tại Quản lý Liên hệ.'
-      );
-      return;
-    }
-    supportDialogVisible.value = false;
-    const isAssignedToCurrentUser =
-      form.assignedUserId.toLowerCase() === userStore.getUserInfo.userId?.toLowerCase();
-    if (isAssignedToCurrentUser) {
-      activeWorkspace.value = 'support';
-    }
-    await loadSupportSessions(isAssignedToCurrentUser ? createdResponse.id : undefined);
-    ElMessage.success('Đã tạo và phân công phiên chat hỗ trợ');
-  } catch {
-    ElMessage.error('Không thể tạo phiên chat hỗ trợ');
-  } finally {
-    sessionCreating.value = false;
-  }
-}
-
-function selectSession(session: Contact.SupportRequest) {
-  activeSession.value = session;
-}
-
-async function sendChatReply() {
-  const message = replyDraft.value.trim();
-  if (!activeSession.value || !message || activeSession.value.status === 'Closed') {
-    return;
-  }
-  replySending.value = true;
-  const sessionId = activeSession.value.id;
-  try {
-    await ContactApi.reply({
-      contactId: activeSession.value.contactId,
-      message,
-      markAsProcessed: true,
-    });
-    replyDraft.value = '';
-    await loadSupportSessions(sessionId);
-    ElMessage.success('Đã gửi phản hồi');
-  } catch {
-    ElMessage.error('Không thể gửi phản hồi');
-  } finally {
-    replySending.value = false;
-  }
-}
-
-function openProfile(lead: Lead) {
-  router.push(`/Marketing/customer/profile/${lead.id}`);
-}
-
-function getLastInteraction(lead: Lead) {
-  const activities = [...(lead.activities ?? [])]
-    .filter((activity) => activity.activityType !== CLASSIFICATION_ACTIVITY)
-    .sort(
-      (first, second) => new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime()
-    );
-  return activities[0]?.createdAt ? formatDateTime(activities[0].createdAt) : 'Chưa có tương tác';
-}
-
-function getSessionCustomerName(session: Contact.SupportRequest) {
-  return session.contact?.fullName || session.email || 'Khách hàng';
-}
-
-function getSessionPreview(session: Contact.SupportRequest) {
-  const replies = (session.contact?.replies ?? [])
-    .filter((reply) => !reply.isInternal)
-    .sort(
-      (first, second) =>
-        new Date(second.createdAt ?? 0).getTime() - new Date(first.createdAt ?? 0).getTime()
-    );
-  return replies[0]?.message || session.content;
-}
-
-function getInitials(name?: string) {
-  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'KH';
-  return parts
-    .slice(-2)
-    .map((part) => part[0]?.toUpperCase())
-    .join('');
-}
-
-function normalizePhone(phone?: string) {
-  return (phone ?? '').replace(/\D/g, '');
-}
-
-function getZaloUrl(phone?: string) {
-  const normalized = normalizePhone(phone);
-  return normalized ? `https://zalo.me/${normalized}` : undefined;
-}
-
-function callPhone(phone?: string) {
-  const normalized = normalizePhone(phone);
-  if (normalized) {
-    window.location.href = `tel:${normalized}`;
-  }
-}
-
-function openZalo(phone?: string) {
-  const url = getZaloUrl(phone);
-  if (url) {
-    window.open(url, '_blank', 'noopener,noreferrer');
-  }
-}
-
-function formatDateTime(value?: string) {
-  return value ? dayjs(value).format('DD/MM/YYYY HH:mm') : 'Chưa cập nhật';
-}
-
-function formatRelativeDate(value?: string) {
-  if (!value) return '';
-  const date = dayjs(value);
-  const now = dayjs();
-  if (date.isSame(now, 'day')) return date.format('HH:mm');
-  if (date.isSame(now.subtract(1, 'day'), 'day')) return 'Hôm qua';
-  return date.format('DD/MM');
-}
-
-async function scrollMessagesToBottom() {
-  await nextTick();
-  if (messageListRef.value) {
-    messageListRef.value.scrollTop = messageListRef.value.scrollHeight;
-  }
-}
-
-watch(() => [activeSession.value?.id, activeMessages.value.length], scrollMessagesToBottom);
-
-onMounted(refreshAll);
-</script>
 
 <style scoped lang="scss">
 .customer-care-page {

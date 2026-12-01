@@ -1,23 +1,6 @@
-<template>
-  <ElButton
-    :type="type"
-    :size="size"
-    :loading="isExporting"
-    :disabled="disabled || !hasData"
-    v-ripple
-    @click="handleExport"
-  >
-    <template #loading>
-      <ElIcon class="is-loading">
-        <Loading />
-      </ElIcon>
-      {{ loadingText }}
-    </template>
-    <slot>{{ buttonText }}</slot>
-  </ElButton>
-</template>
-
 <script setup lang="ts">
+import { formatDateOnly } from '@/common/utils/date';
+
 import * as XLSX from 'xlsx';
 import FileSaver from 'file-saver';
 import { ref, computed, nextTick } from 'vue';
@@ -84,7 +67,7 @@ interface ExportOptions {
 }
 
 const props = withDefaults(defineProps<ExportOptions>(), {
-  filename: () => `export_${new Date().toISOString().slice(0, 10)}`,
+  filename: () => `export_${formatDateOnly(new Date())}`,
   sheetName: 'Sheet1',
   type: 'primary',
   size: 'default',
@@ -332,6 +315,25 @@ defineExpose({
   hasData,
 });
 </script>
+
+<template>
+  <ElButton
+    :type="type"
+    :size="size"
+    :loading="isExporting"
+    :disabled="disabled || !hasData"
+    v-ripple
+    @click="handleExport"
+  >
+    <template #loading>
+      <ElIcon class="is-loading">
+        <Loading />
+      </ElIcon>
+      {{ loadingText }}
+    </template>
+    <slot>{{ buttonText }}</slot>
+  </ElButton>
+</template>
 
 <style scoped>
 .is-loading {

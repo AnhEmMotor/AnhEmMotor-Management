@@ -1,60 +1,5 @@
-<template>
-  <div class="resp-page art-full-height animate__animated animate__fadeIn">
-    <RoleSearch
-      v-show="showSearchBar"
-      v-model="searchForm"
-      @search="handleSearch"
-      @reset="resetSearchParams"
-    ></RoleSearch>
-
-    <ElCard class="art-table-card" :style="{ 'margin-top': showSearchBar ? '12px' : '0' }">
-      <ArtTableHeader
-        v-model:columns="columnChecks"
-        v-model:showSearchBar="showSearchBar"
-        :loading="loading"
-        @refresh="refreshData"
-      >
-        <template #left>
-          <ElSpace wrap>
-            <ElButton
-              v-auth="Permissions.Admin.RoleManagement.Create"
-              type="primary"
-              @click="showDialog('add')"
-              v-ripple
-              >Thêm vai trò mới</ElButton
-            >
-          </ElSpace>
-        </template>
-      </ArtTableHeader>
-
-      <ArtTable
-        :loading="loading"
-        :data="data"
-        :columns="columns"
-        :pagination="pagination"
-        @pagination:size-change="handleSizeChange"
-        @pagination:current-change="handleCurrentChange"
-      >
-      </ArtTable>
-    </ElCard>
-
-    <RoleEditDialog
-      v-model="dialogVisible"
-      :dialog-type="dialogType"
-      :role-data="currentRoleData"
-      @success="refreshData"
-    />
-
-    <RolePermissionDialog
-      v-model="permissionDialog"
-      :role-data="currentRoleData"
-      @success="refreshData"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ButtonMoreItem } from '@/components/core/forms/art-button-more/index.vue';
+import type { ButtonMoreItem } from '@/components/core/forms/art-button-more/index.vue';
 import { useTable } from '@/common/composables/useTable';
 import { fetchGetRoleList, fetchDeleteRole } from '@/api/auth';
 import ArtButtonMore from '@/components/core/forms/art-button-more/index.vue';
@@ -213,3 +158,58 @@ const deleteRole = (row: any) => {
     });
 };
 </script>
+
+<template>
+  <div class="resp-page art-full-height animate__animated animate__fadeIn">
+    <RoleSearch
+      v-show="showSearchBar"
+      v-model="searchForm"
+      @search="handleSearch"
+      @reset="resetSearchParams"
+    ></RoleSearch>
+
+    <ElCard class="art-table-card" :style="{ 'margin-top': showSearchBar ? '12px' : '0' }">
+      <ArtTableHeader
+        v-model:columns="columnChecks"
+        v-model:showSearchBar="showSearchBar"
+        :loading="loading"
+        @refresh="refreshData"
+      >
+        <template #left>
+          <ElSpace wrap>
+            <ElButton
+              v-auth="Permissions.Admin.RoleManagement.Create"
+              type="primary"
+              @click="showDialog('add')"
+              v-ripple
+              >Thêm vai trò mới</ElButton
+            >
+          </ElSpace>
+        </template>
+      </ArtTableHeader>
+
+      <ArtTable
+        :loading="loading"
+        :data="data"
+        :columns="columns"
+        :pagination="pagination"
+        @pagination:size-change="handleSizeChange"
+        @pagination:current-change="handleCurrentChange"
+      >
+      </ArtTable>
+    </ElCard>
+
+    <RoleEditDialog
+      v-model="dialogVisible"
+      :dialog-type="dialogType"
+      :role-data="currentRoleData"
+      @success="refreshData"
+    />
+
+    <RolePermissionDialog
+      v-model="permissionDialog"
+      :role-data="currentRoleData"
+      @success="refreshData"
+    />
+  </div>
+</template>

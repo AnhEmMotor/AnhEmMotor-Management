@@ -1,3 +1,16 @@
+<script setup lang="ts">
+import { VueDraggable } from 'vue-draggable-plus';
+
+defineOptions({ name: 'TemplateDrag' });
+
+const userList = ref([
+  { name: 'cháungộkhông', role: 'đấuchiếnthắngphật' },
+  { name: 'lợntámgiới', role: 'tịnhđànkhiến' },
+  { name: 'cáttăng', role: 'vàngthânlahán' },
+  { name: 'đườngtăng', role: 'chiênđàncôngđứcphật' },
+]);
+</script>
+
 <template>
   <div class="resp-page page-content mb-5">
     <ElRow>
@@ -70,19 +83,6 @@
     </ElCard>
   </div>
 </template>
-
-<script setup lang="ts">
-import { VueDraggable } from 'vue-draggable-plus';
-
-defineOptions({ name: 'TemplateDrag' });
-
-const userList = ref([
-  { name: 'cháungộkhông', role: 'đấuchiếnthắngphật' },
-  { name: 'lợntámgiới', role: 'tịnhđànkhiến' },
-  { name: 'cáttăng', role: 'vàngthânlahán' },
-  { name: 'đườngtăng', role: 'chiênđàncôngđứcphật' },
-]);
-</script>
 
 <style scoped>
 .fade-move,

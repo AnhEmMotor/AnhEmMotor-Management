@@ -1,435 +1,3 @@
-<template>
-  <div class="reporting-page contract-supplier-container">
-    <ReportPageHeader
-      title="Hợp đồng Nhà cung cấp"
-      description="Theo dõi hiệu lực hợp đồng, hạn mức công nợ, chiết khấu và các hợp đồng cần phê duyệt trong một màn hình."
-      icon="ri:truck-line"
-    >
-      <template #actions>
-        <ElButton type="primary" v-ripple class="supplier-create-button" @click="handleAdd">
-          <ElIcon><Plus /></ElIcon>
-          Tạo hợp đồng mới
-        </ElButton>
-      </template>
-    </ReportPageHeader>
-
-    <div class="supplier-kpi-grid reporting-kpi-grid">
-      <ArtStatsCard
-        title="Tổng hợp đồng"
-        :count="stats.totalContracts"
-        icon="ri:file-list-3-line"
-        iconStyle="bg-primary"
-      />
-      <ArtStatsCard
-        title="Đang hiệu lực"
-        :count="stats.activeContracts"
-        icon="ri:checkbox-circle-line"
-        iconStyle="bg-success"
-      />
-      <ArtStatsCard
-        title="Chờ phê duyệt"
-        :count="stats.pendingApproval"
-        icon="ri:time-line"
-        iconStyle="bg-warning"
-      />
-      <ArtStatsCard
-        title="Sắp hết hạn"
-        :count="stats.expiringContracts"
-        icon="ri:alarm-warning-line"
-        iconStyle="bg-warning"
-      />
-      <ArtStatsCard
-        title="Đã hết hạn"
-        :count="stats.expiredContracts"
-        icon="ri:error-warning-line"
-        iconStyle="bg-danger"
-      />
-    </div>
-
-    <ElCard class="reporting-card supplier-filter-card supplier-filter-card--compact">
-      <ArtSearchBar
-        v-model="searchForm"
-        :items="searchItems"
-        :label-width="0"
-        label-position="top"
-        :gutter="14"
-        :span="8"
-        @search="handleSearch"
-        @reset="handleReset"
-      />
-    </ElCard>
-
-    <ElCard class="reporting-card supplier-table-card art-table-card">
-      <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="loadData">
-        <template #left>
-          <div class="supplier-table-heading">
-            <span>Danh sách hợp đồng</span>
-            <small>{{ pagination.total }} hợp đồng</small>
-          </div>
-        </template>
-      </ArtTableHeader>
-
-      <ArtTable
-        ref="tableRef"
-        :loading="loading"
-        :data="data"
-        :columns="columns"
-        :pagination="pagination"
-        @pagination:size-change="handleSizeChange"
-        @pagination:current-change="handleCurrentChange"
-      >
-        <template #supplierName="{ row }">
-          <span>{{ row.supplierName || '-' }}</span>
-        </template>
-        <template #contractValue="{ row }">
-          <span class="font-medium">{{
-            formatCurrency((row as SupplierContractDto).contractValue)
-          }}</span>
-        </template>
-        <template #creditLimit="{ row }">
-          <span class="font-medium text-primary">{{
-            formatCurrency((row as any).creditLimit || 0)
-          }}</span>
-        </template>
-        <template #discountRate="{ row }">
-          <span>{{
-            (row as SupplierContractDto).discountRate
-              ? (row as SupplierContractDto).discountRate + '%'
-              : '-'
-          }}</span>
-        </template>
-        <template #status="{ row }">
-          <ElTag :type="getStatusType(row.status)" size="small">{{
-            getStatusLabel(row.status)
-          }}</ElTag>
-        </template>
-        <template #effectiveDate="{ row }">
-          {{ formatDate(row.effectiveDate) }}
-        </template>
-        <template #expirationDate="{ row }">
-          {{ row.expirationDate ? formatDate(row.expirationDate) : '-' }}
-        </template>
-        <template #operation="{ row }">
-          <div class="supplier-operation-cell">
-            <ArtButtonTable type="view" @click="handleView(row)" />
-            <ElButton
-              v-ripple
-              size="small"
-              type="primary"
-              class="supplier-operation-button"
-              @click="handleEdit(row)"
-              :disabled="row.status === 'Active'"
-              >Sửa</ElButton
-            >
-            <ElButton
-              v-ripple
-              size="small"
-              type="danger"
-              class="supplier-operation-button"
-              @click="handleDelete(row)"
-              :disabled="row.status === 'Active'"
-              >Xóa</ElButton
-            >
-          </div>
-        </template>
-      </ArtTable>
-    </ElCard>
-
-    <ElDialog
-      v-model="dialogVisible"
-      :title="dialogTitle"
-      width="900px"
-      class="reporting-dialog contract-supplier-dialog"
-      append-to-body
-      destroy-on-close
-    >
-      <ElForm
-        :model="formData"
-        label-width="160px"
-        class="mt-4"
-        :rules="formRules"
-        ref="formRef"
-        :disabled="isFormLocked"
-      >
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <ElFormItem label="Nhà cung cấp" prop="supplierId">
-              <ElSelect
-                v-model="formData.supplierId"
-                filterable
-                remote
-                reserve-keyword
-                placeholder="Chọn nhà cung cấp..."
-                :remote-method="searchSuppliers"
-                :loading="supplierLoading"
-                class="w-full"
-                clearable
-              >
-                <ElOption
-                  v-for="item in supplierOptions"
-                  :key="item.id"
-                  :label="item.name"
-                  :value="item.id"
-                />
-              </ElSelect>
-            </ElFormItem>
-            <ElFormItem label="Số hợp đồng" prop="contractNumber">
-              <ElInput v-model="formData.contractNumber" placeholder="VD: HD-2024-001" />
-            </ElFormItem>
-            <div class="grid grid-cols-2 gap-4">
-              <ElFormItem label="Ngày hiệu lực" prop="effectiveDate">
-                <ElDatePicker
-                  v-model="formData.effectiveDate"
-                  type="date"
-                  placeholder="Chọn ngày"
-                  class="w-full"
-                  value-format="YYYY-MM-DD"
-                />
-              </ElFormItem>
-              <ElFormItem label="Ngày hết hạn">
-                <ElDatePicker
-                  v-model="formData.expirationDate"
-                  type="date"
-                  placeholder="Chọn ngày (tùy chọn)"
-                  class="w-full"
-                  value-format="YYYY-MM-DD"
-                />
-              </ElFormItem>
-            </div>
-            <ElFormItem label="Giá trị hợp đồng" prop="contractValue">
-              <ElInputNumber
-                v-model="formData.contractValue"
-                :min="0"
-                :step="1000000"
-                :precision="0"
-                class="w-full"
-              />
-            </ElFormItem>
-            <ElFormItem label="Trạng thái" prop="status">
-              <ElSelect v-model="formData.status" class="w-full">
-                <ElOption label="Nháp" value="Draft" />
-                <ElOption label="Chờ phê duyệt" value="PendingApproval" />
-                <ElOption label="Đang hiệu lực" value="Active" />
-                <ElOption label="Đã hết hạn" value="Expired" />
-                <ElOption label="Đã thanh lý" value="Terminated" />
-                <ElOption label="Đã hoàn thành" value="Completed" />
-              </ElSelect>
-            </ElFormItem>
-          </el-col>
-
-          <el-col :span="12">
-            <div class="border-l pl-4">
-              <div class="font-bold text-sm mb-3 text-gray-600">Hạn mức Tín dụng & Thanh toán</div>
-              <ElFormItem label="Hạn mức công nợ tối đa">
-                <ElInputNumber
-                  v-model="formData.creditLimit"
-                  :min="0"
-                  :step="100000000"
-                  :precision="0"
-                  class="w-full"
-                  placeholder="VD: 2000000000"
-                />
-              </ElFormItem>
-              <ElFormItem label="Thời hạn thanh toán (ngày)">
-                <ElInputNumber
-                  v-model="formData.paymentWindowDays"
-                  :min="0"
-                  :step="1"
-                  class="w-full"
-                  placeholder="VD: 30"
-                />
-              </ElFormItem>
-              <ElFormItem label="Ngân hàng">
-                <ElInput v-model="formData.bankName" placeholder="Tên ngân hàng" />
-              </ElFormItem>
-              <ElFormItem label="Số tài khoản">
-                <ElInput v-model="formData.bankAccountNumber" placeholder="Số tài khoản" />
-              </ElFormItem>
-            </div>
-          </el-col>
-        </el-row>
-
-        <el-divider />
-
-        <div class="font-bold text-sm mb-3 text-gray-600">
-          Chính sách Giá sỉ & Cam kết Sản lượng
-        </div>
-        <el-row :gutter="20" class="mb-4">
-          <el-col :span="12">
-            <ElFormItem label="Sản lượng tối thiểu/tháng">
-              <ElInputNumber
-                v-model="formData.minimumVolumePerMonth"
-                :min="0"
-                :step="1"
-                class="w-full"
-                placeholder="Số lượng sản phẩm/tháng"
-              />
-            </ElFormItem>
-          </el-col>
-          <el-col :span="12">
-            <ElFormItem label="Tỷ lệ chiết khấu (%)">
-              <ElInputNumber
-                v-model="formData.discountRate"
-                :min="0"
-                :max="100"
-                :step="0.1"
-                :precision="2"
-                class="w-full"
-                placeholder="VD: 5.5"
-              />
-            </ElFormItem>
-          </el-col>
-        </el-row>
-
-        <div class="mb-4">
-          <div class="flex justify-between items-center mb-2">
-            <span class="font-bold text-sm">Bảng giá nhập sỉ (SKU)</span>
-            <ElButton v-if="!isFormLocked" type="primary" size="small" @click="handleAddSkuItem">
-              <ElIcon><Plus /></ElIcon> Thêm SKU
-            </ElButton>
-          </div>
-          <ElTable
-            :data="formData.contractItems"
-            border
-            stripe
-            size="small"
-            max-height="300"
-            empty-text="Chưa có SKU nào"
-          >
-            <ElTableColumn type="index" label="#" width="50" align="center" />
-            <ElTableColumn prop="productVariantId" label="Mã SKU" width="120" align="center">
-              <template #default="{ row }">
-                <ElInput
-                  v-model="row.skuCode"
-                  placeholder="SKU"
-                  size="small"
-                  :disabled="isFormLocked"
-                />
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Tên sản phẩm" min-width="180">
-              <template #default="{ row }">
-                <span>{{ row.productName || '-' }}</span>
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Giá nhập sỉ" width="150" align="right">
-              <template #default="{ row }">
-                <ElInputNumber
-                  v-model="row.wholesalePrice"
-                  :min="0"
-                  :step="1000"
-                  :precision="0"
-                  size="small"
-                  :disabled="isFormLocked"
-                  class="w-full"
-                />
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="MOQ" width="90" align="center">
-              <template #default="{ row }">
-                <ElInputNumber
-                  v-model="row.moq"
-                  :min="1"
-                  :step="1"
-                  size="small"
-                  :disabled="isFormLocked"
-                />
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Danh mục" width="150">
-              <template #default="{ row }">
-                <span>{{ row.category || '-' }}</span>
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Thao tác" width="80" align="center" v-if="!isFormLocked">
-              <template #default="{ $index }">
-                <ElButton type="danger" size="small" text @click="handleRemoveSkuItem($index)">
-                  Xóa
-                </ElButton>
-              </template>
-            </ElTableColumn>
-          </ElTable>
-          <div
-            v-if="(formData.contractItems || []).length === 0"
-            class="text-center text-gray-400 text-sm py-3"
-          >
-            Chưa có dữ liệu SKU. Nhấn "Thêm SKU" để thêm.
-          </div>
-        </div>
-
-        <el-divider />
-
-        <ElFormItem label="File hợp đồng">
-          <ElUpload
-            :http-request="customUploadRequest"
-            :file-list="fileList"
-            :show-file-list="false"
-            drag
-            class="w-full contract-file-upload"
-            :disabled="isFormLocked"
-            accept=".pdf,.jpg,.jpeg,.png"
-          >
-            <div v-if="contractFilePreviewUrl" class="contract-upload-preview">
-              <img :src="contractFilePreviewUrl" alt="Xem trước file hợp đồng" />
-              <span class="preview-hint">Bấm để đổi file hợp đồng</span>
-            </div>
-            <template v-else>
-              <ElIcon class="el-icon--upload"><UploadFilled /></ElIcon>
-              <div class="el-upload__text">Kéo thả file hoặc <em>bấm vào đây</em> để tải lên</div>
-            </template>
-            <template #tip>
-              <div class="el-upload__tip">Hỗ trợ PDF, JPG, PNG (tối đa 10MB)</div>
-            </template>
-          </ElUpload>
-          <div v-if="contractFilePreviewUrl && !isFormLocked" class="contract-upload-filebar">
-            <span class="truncate">{{ contractFileName }}</span>
-            <ElButton link type="danger" @click.stop="clearContractFile">Xóa</ElButton>
-          </div>
-          <div
-            v-else-if="contractFileName && !contractFilePreviewUrl"
-            class="contract-upload-filebar"
-          >
-            <span class="truncate">{{ contractFileName }}</span>
-            <ElButton v-if="!isFormLocked" link type="danger" @click.stop="clearContractFile"
-              >Xóa</ElButton
-            >
-          </div>
-        </ElFormItem>
-        <ElFormItem label="Điều khoản chính">
-          <ElInput
-            v-model="formData.terms"
-            type="textarea"
-            :rows="3"
-            placeholder="Nội dung điều khoản chính..."
-            :disabled="isFormLocked"
-          />
-        </ElFormItem>
-        <ElFormItem label="Ghi chú">
-          <ElInput
-            v-model="formData.note"
-            type="textarea"
-            :rows="2"
-            placeholder="Ghi chú thêm..."
-            :disabled="isFormLocked"
-          />
-        </ElFormItem>
-      </ElForm>
-
-      <template #footer>
-        <div class="flex justify-end gap-2">
-          <ElButton @click="dialogVisible = false">Hủy</ElButton>
-          <ElButton v-if="isFormLocked" type="warning" @click="handleCreateAddendum">
-            Tạo phụ lục (để chỉnh sửa)
-          </ElButton>
-          <ElButton v-else type="primary" :loading="submitting" @click="submitForm">
-            {{ formData.id ? 'Cập nhật' : 'Tạo mới' }}
-          </ElButton>
-        </div>
-      </template>
-    </ElDialog>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { Plus, UploadFilled } from '@element-plus/icons-vue';
 import { ref, reactive, onMounted, computed } from 'vue';
@@ -946,6 +514,438 @@ onMounted(() => {
   loadData();
 });
 </script>
+
+<template>
+  <div class="reporting-page contract-supplier-container">
+    <ReportPageHeader
+      title="Hợp đồng Nhà cung cấp"
+      description="Theo dõi hiệu lực hợp đồng, hạn mức công nợ, chiết khấu và các hợp đồng cần phê duyệt trong một màn hình."
+      icon="ri:truck-line"
+    >
+      <template #actions>
+        <ElButton type="primary" v-ripple class="supplier-create-button" @click="handleAdd">
+          <ElIcon><Plus /></ElIcon>
+          Tạo hợp đồng mới
+        </ElButton>
+      </template>
+    </ReportPageHeader>
+
+    <div class="supplier-kpi-grid reporting-kpi-grid">
+      <ArtStatsCard
+        title="Tổng hợp đồng"
+        :count="stats.totalContracts"
+        icon="ri:file-list-3-line"
+        iconStyle="bg-primary"
+      />
+      <ArtStatsCard
+        title="Đang hiệu lực"
+        :count="stats.activeContracts"
+        icon="ri:checkbox-circle-line"
+        iconStyle="bg-success"
+      />
+      <ArtStatsCard
+        title="Chờ phê duyệt"
+        :count="stats.pendingApproval"
+        icon="ri:time-line"
+        iconStyle="bg-warning"
+      />
+      <ArtStatsCard
+        title="Sắp hết hạn"
+        :count="stats.expiringContracts"
+        icon="ri:alarm-warning-line"
+        iconStyle="bg-warning"
+      />
+      <ArtStatsCard
+        title="Đã hết hạn"
+        :count="stats.expiredContracts"
+        icon="ri:error-warning-line"
+        iconStyle="bg-danger"
+      />
+    </div>
+
+    <ElCard class="reporting-card supplier-filter-card supplier-filter-card--compact">
+      <ArtSearchBar
+        v-model="searchForm"
+        :items="searchItems"
+        :label-width="0"
+        label-position="top"
+        :gutter="14"
+        :span="8"
+        @search="handleSearch"
+        @reset="handleReset"
+      />
+    </ElCard>
+
+    <ElCard class="reporting-card supplier-table-card art-table-card">
+      <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="loadData">
+        <template #left>
+          <div class="supplier-table-heading">
+            <span>Danh sách hợp đồng</span>
+            <small>{{ pagination.total }} hợp đồng</small>
+          </div>
+        </template>
+      </ArtTableHeader>
+
+      <ArtTable
+        ref="tableRef"
+        :loading="loading"
+        :data="data"
+        :columns="columns"
+        :pagination="pagination"
+        @pagination:size-change="handleSizeChange"
+        @pagination:current-change="handleCurrentChange"
+      >
+        <template #supplierName="{ row }">
+          <span>{{ row.supplierName || '-' }}</span>
+        </template>
+        <template #contractValue="{ row }">
+          <span class="font-medium">{{
+            formatCurrency((row as SupplierContractDto).contractValue)
+          }}</span>
+        </template>
+        <template #creditLimit="{ row }">
+          <span class="font-medium text-primary">{{
+            formatCurrency((row as any).creditLimit || 0)
+          }}</span>
+        </template>
+        <template #discountRate="{ row }">
+          <span>{{
+            (row as SupplierContractDto).discountRate
+              ? (row as SupplierContractDto).discountRate + '%'
+              : '-'
+          }}</span>
+        </template>
+        <template #status="{ row }">
+          <ElTag :type="getStatusType(row.status)" size="small">{{
+            getStatusLabel(row.status)
+          }}</ElTag>
+        </template>
+        <template #effectiveDate="{ row }">
+          {{ formatDate(row.effectiveDate) }}
+        </template>
+        <template #expirationDate="{ row }">
+          {{ row.expirationDate ? formatDate(row.expirationDate) : '-' }}
+        </template>
+        <template #operation="{ row }">
+          <div class="supplier-operation-cell">
+            <ArtButtonTable type="view" @click="handleView(row)" />
+            <ElButton
+              v-ripple
+              size="small"
+              type="primary"
+              class="supplier-operation-button"
+              @click="handleEdit(row)"
+              :disabled="row.status === 'Active'"
+              >Sửa</ElButton
+            >
+            <ElButton
+              v-ripple
+              size="small"
+              type="danger"
+              class="supplier-operation-button"
+              @click="handleDelete(row)"
+              :disabled="row.status === 'Active'"
+              >Xóa</ElButton
+            >
+          </div>
+        </template>
+      </ArtTable>
+    </ElCard>
+
+    <ElDialog
+      v-model="dialogVisible"
+      :title="dialogTitle"
+      width="900px"
+      class="reporting-dialog contract-supplier-dialog"
+      append-to-body
+      destroy-on-close
+    >
+      <ElForm
+        :model="formData"
+        label-width="160px"
+        class="mt-4"
+        :rules="formRules"
+        ref="formRef"
+        :disabled="isFormLocked"
+      >
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <ElFormItem label="Nhà cung cấp" prop="supplierId">
+              <ElSelect
+                v-model="formData.supplierId"
+                filterable
+                remote
+                reserve-keyword
+                placeholder="Chọn nhà cung cấp..."
+                :remote-method="searchSuppliers"
+                :loading="supplierLoading"
+                class="w-full"
+                clearable
+              >
+                <ElOption
+                  v-for="item in supplierOptions"
+                  :key="item.id"
+                  :label="item.name"
+                  :value="item.id"
+                />
+              </ElSelect>
+            </ElFormItem>
+            <ElFormItem label="Số hợp đồng" prop="contractNumber">
+              <ElInput v-model="formData.contractNumber" placeholder="VD: HD-2024-001" />
+            </ElFormItem>
+            <div class="grid grid-cols-2 gap-4">
+              <ElFormItem label="Ngày hiệu lực" prop="effectiveDate">
+                <ElDatePicker
+                  v-model="formData.effectiveDate"
+                  type="date"
+                  placeholder="Chọn ngày"
+                  class="w-full"
+                  value-format="YYYY-MM-DD"
+                />
+              </ElFormItem>
+              <ElFormItem label="Ngày hết hạn">
+                <ElDatePicker
+                  v-model="formData.expirationDate"
+                  type="date"
+                  placeholder="Chọn ngày (tùy chọn)"
+                  class="w-full"
+                  value-format="YYYY-MM-DD"
+                />
+              </ElFormItem>
+            </div>
+            <ElFormItem label="Giá trị hợp đồng" prop="contractValue">
+              <ElInputNumber
+                v-model="formData.contractValue"
+                :min="0"
+                :step="1000000"
+                :precision="0"
+                class="w-full"
+              />
+            </ElFormItem>
+            <ElFormItem label="Trạng thái" prop="status">
+              <ElSelect v-model="formData.status" class="w-full">
+                <ElOption label="Nháp" value="Draft" />
+                <ElOption label="Chờ phê duyệt" value="PendingApproval" />
+                <ElOption label="Đang hiệu lực" value="Active" />
+                <ElOption label="Đã hết hạn" value="Expired" />
+                <ElOption label="Đã thanh lý" value="Terminated" />
+                <ElOption label="Đã hoàn thành" value="Completed" />
+              </ElSelect>
+            </ElFormItem>
+          </el-col>
+
+          <el-col :span="12">
+            <div class="border-l pl-4">
+              <div class="font-bold text-sm mb-3 text-gray-600">Hạn mức Tín dụng & Thanh toán</div>
+              <ElFormItem label="Hạn mức công nợ tối đa">
+                <ElInputNumber
+                  v-model="formData.creditLimit"
+                  :min="0"
+                  :step="100000000"
+                  :precision="0"
+                  class="w-full"
+                  placeholder="VD: 2000000000"
+                />
+              </ElFormItem>
+              <ElFormItem label="Thời hạn thanh toán (ngày)">
+                <ElInputNumber
+                  v-model="formData.paymentWindowDays"
+                  :min="0"
+                  :step="1"
+                  class="w-full"
+                  placeholder="VD: 30"
+                />
+              </ElFormItem>
+              <ElFormItem label="Ngân hàng">
+                <ElInput v-model="formData.bankName" placeholder="Tên ngân hàng" />
+              </ElFormItem>
+              <ElFormItem label="Số tài khoản">
+                <ElInput v-model="formData.bankAccountNumber" placeholder="Số tài khoản" />
+              </ElFormItem>
+            </div>
+          </el-col>
+        </el-row>
+
+        <el-divider />
+
+        <div class="font-bold text-sm mb-3 text-gray-600">
+          Chính sách Giá sỉ & Cam kết Sản lượng
+        </div>
+        <el-row :gutter="20" class="mb-4">
+          <el-col :span="12">
+            <ElFormItem label="Sản lượng tối thiểu/tháng">
+              <ElInputNumber
+                v-model="formData.minimumVolumePerMonth"
+                :min="0"
+                :step="1"
+                class="w-full"
+                placeholder="Số lượng sản phẩm/tháng"
+              />
+            </ElFormItem>
+          </el-col>
+          <el-col :span="12">
+            <ElFormItem label="Tỷ lệ chiết khấu (%)">
+              <ElInputNumber
+                v-model="formData.discountRate"
+                :min="0"
+                :max="100"
+                :step="0.1"
+                :precision="2"
+                class="w-full"
+                placeholder="VD: 5.5"
+              />
+            </ElFormItem>
+          </el-col>
+        </el-row>
+
+        <div class="mb-4">
+          <div class="flex justify-between items-center mb-2">
+            <span class="font-bold text-sm">Bảng giá nhập sỉ (SKU)</span>
+            <ElButton v-if="!isFormLocked" type="primary" size="small" @click="handleAddSkuItem">
+              <ElIcon><Plus /></ElIcon> Thêm SKU
+            </ElButton>
+          </div>
+          <ElTable
+            :data="formData.contractItems"
+            border
+            stripe
+            size="small"
+            max-height="300"
+            empty-text="Chưa có SKU nào"
+          >
+            <ElTableColumn type="index" label="#" width="50" align="center" />
+            <ElTableColumn prop="productVariantId" label="Mã SKU" width="120" align="center">
+              <template #default="{ row }">
+                <ElInput
+                  v-model="row.skuCode"
+                  placeholder="SKU"
+                  size="small"
+                  :disabled="isFormLocked"
+                />
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Tên sản phẩm" min-width="180">
+              <template #default="{ row }">
+                <span>{{ row.productName || '-' }}</span>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Giá nhập sỉ" width="150" align="right">
+              <template #default="{ row }">
+                <ElInputNumber
+                  v-model="row.wholesalePrice"
+                  :min="0"
+                  :step="1000"
+                  :precision="0"
+                  size="small"
+                  :disabled="isFormLocked"
+                  class="w-full"
+                />
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="MOQ" width="90" align="center">
+              <template #default="{ row }">
+                <ElInputNumber
+                  v-model="row.moq"
+                  :min="1"
+                  :step="1"
+                  size="small"
+                  :disabled="isFormLocked"
+                />
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Danh mục" width="150">
+              <template #default="{ row }">
+                <span>{{ row.category || '-' }}</span>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Thao tác" width="80" align="center" v-if="!isFormLocked">
+              <template #default="{ $index }">
+                <ElButton type="danger" size="small" text @click="handleRemoveSkuItem($index)">
+                  Xóa
+                </ElButton>
+              </template>
+            </ElTableColumn>
+          </ElTable>
+          <div
+            v-if="(formData.contractItems || []).length === 0"
+            class="text-center text-gray-400 text-sm py-3"
+          >
+            Chưa có dữ liệu SKU. Nhấn "Thêm SKU" để thêm.
+          </div>
+        </div>
+
+        <el-divider />
+
+        <ElFormItem label="File hợp đồng">
+          <ElUpload
+            :http-request="customUploadRequest"
+            :file-list="fileList"
+            :show-file-list="false"
+            drag
+            class="w-full contract-file-upload"
+            :disabled="isFormLocked"
+            accept=".pdf,.jpg,.jpeg,.png"
+          >
+            <div v-if="contractFilePreviewUrl" class="contract-upload-preview">
+              <img :src="contractFilePreviewUrl" alt="Xem trước file hợp đồng" />
+              <span class="preview-hint">Bấm để đổi file hợp đồng</span>
+            </div>
+            <template v-else>
+              <ElIcon class="el-icon--upload"><UploadFilled /></ElIcon>
+              <div class="el-upload__text">Kéo thả file hoặc <em>bấm vào đây</em> để tải lên</div>
+            </template>
+            <template #tip>
+              <div class="el-upload__tip">Hỗ trợ PDF, JPG, PNG (tối đa 10MB)</div>
+            </template>
+          </ElUpload>
+          <div v-if="contractFilePreviewUrl && !isFormLocked" class="contract-upload-filebar">
+            <span class="truncate">{{ contractFileName }}</span>
+            <ElButton link type="danger" @click.stop="clearContractFile">Xóa</ElButton>
+          </div>
+          <div
+            v-else-if="contractFileName && !contractFilePreviewUrl"
+            class="contract-upload-filebar"
+          >
+            <span class="truncate">{{ contractFileName }}</span>
+            <ElButton v-if="!isFormLocked" link type="danger" @click.stop="clearContractFile"
+              >Xóa</ElButton
+            >
+          </div>
+        </ElFormItem>
+        <ElFormItem label="Điều khoản chính">
+          <ElInput
+            v-model="formData.terms"
+            type="textarea"
+            :rows="3"
+            placeholder="Nội dung điều khoản chính..."
+            :disabled="isFormLocked"
+          />
+        </ElFormItem>
+        <ElFormItem label="Ghi chú">
+          <ElInput
+            v-model="formData.note"
+            type="textarea"
+            :rows="2"
+            placeholder="Ghi chú thêm..."
+            :disabled="isFormLocked"
+          />
+        </ElFormItem>
+      </ElForm>
+
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <ElButton @click="dialogVisible = false">Hủy</ElButton>
+          <ElButton v-if="isFormLocked" type="warning" @click="handleCreateAddendum">
+            Tạo phụ lục (để chỉnh sửa)
+          </ElButton>
+          <ElButton v-else type="primary" :loading="submitting" @click="submitForm">
+            {{ formData.id ? 'Cập nhật' : 'Tạo mới' }}
+          </ElButton>
+        </div>
+      </template>
+    </ElDialog>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .supplier-create-button {

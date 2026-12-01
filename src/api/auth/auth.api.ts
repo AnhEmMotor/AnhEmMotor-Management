@@ -33,15 +33,15 @@ export function fetchGetUserInfo() {
   });
 }
 
-export function fetchForgotPassword(params: any) {
-  return request.post<any>({
+export function fetchForgotPassword(params: { email: string }) {
+  return request.post<unknown>({
     url: '/api/v1/auth/forgot-password',
     params,
   });
 }
 
-export function fetchResetPassword(params: any) {
-  return request.post<any>({
+export function fetchResetPassword(params: { email: string; token: string; newPassword: string }) {
+  return request.post<unknown>({
     url: '/api/v1/auth/reset-password',
     params,
   });

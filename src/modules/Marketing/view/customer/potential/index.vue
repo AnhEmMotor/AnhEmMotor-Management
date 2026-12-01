@@ -1,3 +1,118 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useLeadTable } from '@/modules/Marketing/logic/useLeadTable';
+import dayjs from 'dayjs';
+import relativeTime from 'dayjs/plugin/relativeTime';
+import 'dayjs/locale/vi';
+
+dayjs.extend(relativeTime);
+dayjs.locale('vi');
+
+defineOptions({ name: 'CustomerPotential' });
+
+import { fetchDeleteLead } from '@/api/customer';
+import { ElMessageBox, ElMessage } from 'element-plus';
+
+const {
+  data,
+  loading,
+  pagination,
+  handleSearch,
+  handleReset,
+  handleAssignSale,
+  selectedIds,
+  salesList,
+  toggleSelect,
+  getPriority,
+  refreshData,
+  handleCurrentChange,
+  handleSizeChange,
+} = useLeadTable();
+
+const handleDelete = (lead: any) => {
+  ElMessageBox.confirm(
+    `Bạn có chắc chắn muốn xóa khách hàng tiềm năng ${lead.fullName}? Dữ liệu này không thể khôi phục.`,
+    'Cảnh báo xóa dữ liệu',
+    {
+      confirmButtonText: 'XÓA NGAY',
+      cancelButtonText: 'HỦY',
+      type: 'warning',
+      confirmButtonClass: 'el-button--danger',
+    }
+  ).then(async () => {
+    try {
+      await fetchDeleteLead(lead.id);
+      ElMessage.success('Đã xóa khách hàng tiềm năng thành công');
+      await refreshData();
+    } catch {
+      ElMessage.error('Lỗi khi xóa khách hàng tiềm năng. Vui lòng thử lại.');
+    }
+  });
+};
+
+const searchModel = ref({});
+
+const getWaitTime = (date: string) => {
+  const diff = dayjs().diff(dayjs(date), 'minute');
+  if (diff < 60) return `${diff} phút`;
+  const hours = Math.floor(diff / 60);
+  const mins = diff % 60;
+  return `${hours}h ${mins}m`;
+};
+
+const isCriticalWait = (lead: any) => {
+  const priority = getPriority(lead);
+  const diffInMinutes = dayjs().diff(dayjs(lead.createdAt), 'minute');
+  return priority.level === 3 && diffInMinutes > 60;
+};
+
+const searchItems = [
+  {
+    key: 'fullName',
+    label: 'Tìm kiếm nhanh',
+    type: 'input',
+    props: { placeholder: 'Họ tên, SĐT...', clearable: true },
+  },
+  {
+    key: 'source',
+    label: 'Nguồn khách',
+    type: 'select',
+    props: {
+      placeholder: 'Chọn nguồn...',
+      clearable: true,
+      options: [
+        { label: 'Facebook', value: 'Facebook' },
+        { label: 'Website', value: 'Website' },
+      ],
+    },
+  },
+];
+
+const getStatusType = (status: string) => {
+  if (status === 'New') return 'info';
+  if (status === 'TestDrive') return 'primary';
+  return 'success';
+};
+
+const getStatusLabel = (status: string) => {
+  if (status === 'New') return 'Mới đăng ký';
+  if (status === 'TestDrive') return 'Đang lái thử';
+  return 'Đang tư vấn';
+};
+
+const getFunnelStep = (status: string) => {
+  if (status === 'New') return 'Tiếp cận';
+  return 'Cân nhắc';
+};
+
+const getVehicleBrandType = (v: string) =>
+  v.toLowerCase().includes('honda') ? 'danger' : 'primary';
+const getBrand = (v: string) => (v.toLowerCase().includes('honda') ? 'Honda' : 'Hãng khác');
+const isNeglected = (lead: any) =>
+  dayjs().diff(dayjs(lead.createdAt), 'hour') > 24 && lead.status === 'New';
+const isToday = (date: string) => dayjs(date).isSame(dayjs(), 'day');
+</script>
+
 <template>
   <div class="resp-page lead-management flex flex-col gap-5 pb-8">
     <div class="page-header flex items-center justify-between">
@@ -245,121 +360,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref } from 'vue';
-import { useLeadTable } from '@/modules/Marketing/logic/useLeadTable';
-import dayjs from 'dayjs';
-import relativeTime from 'dayjs/plugin/relativeTime';
-import 'dayjs/locale/vi';
-
-dayjs.extend(relativeTime);
-dayjs.locale('vi');
-
-defineOptions({ name: 'CustomerPotential' });
-
-import { fetchDeleteLead } from '@/api/customer';
-import { ElMessageBox, ElMessage } from 'element-plus';
-
-const {
-  data,
-  loading,
-  pagination,
-  handleSearch,
-  handleReset,
-  handleAssignSale,
-  selectedIds,
-  salesList,
-  toggleSelect,
-  getPriority,
-  refreshData,
-  handleCurrentChange,
-  handleSizeChange,
-} = useLeadTable();
-
-const handleDelete = (lead: any) => {
-  ElMessageBox.confirm(
-    `Bạn có chắc chắn muốn xóa khách hàng tiềm năng ${lead.fullName}? Dữ liệu này không thể khôi phục.`,
-    'Cảnh báo xóa dữ liệu',
-    {
-      confirmButtonText: 'XÓA NGAY',
-      cancelButtonText: 'HỦY',
-      type: 'warning',
-      confirmButtonClass: 'el-button--danger',
-    }
-  ).then(async () => {
-    try {
-      await fetchDeleteLead(lead.id);
-      ElMessage.success('Đã xóa khách hàng tiềm năng thành công');
-      await refreshData();
-    } catch {
-      ElMessage.error('Lỗi khi xóa khách hàng tiềm năng. Vui lòng thử lại.');
-    }
-  });
-};
-
-const searchModel = ref({});
-
-const getWaitTime = (date: string) => {
-  const diff = dayjs().diff(dayjs(date), 'minute');
-  if (diff < 60) return `${diff} phút`;
-  const hours = Math.floor(diff / 60);
-  const mins = diff % 60;
-  return `${hours}h ${mins}m`;
-};
-
-const isCriticalWait = (lead: any) => {
-  const priority = getPriority(lead);
-  const diffInMinutes = dayjs().diff(dayjs(lead.createdAt), 'minute');
-  return priority.level === 3 && diffInMinutes > 60;
-};
-
-const searchItems = [
-  {
-    key: 'fullName',
-    label: 'Tìm kiếm nhanh',
-    type: 'input',
-    props: { placeholder: 'Họ tên, SĐT...', clearable: true },
-  },
-  {
-    key: 'source',
-    label: 'Nguồn khách',
-    type: 'select',
-    props: {
-      placeholder: 'Chọn nguồn...',
-      clearable: true,
-      options: [
-        { label: 'Facebook', value: 'Facebook' },
-        { label: 'Website', value: 'Website' },
-      ],
-    },
-  },
-];
-
-const getStatusType = (status: string) => {
-  if (status === 'New') return 'info';
-  if (status === 'TestDrive') return 'primary';
-  return 'success';
-};
-
-const getStatusLabel = (status: string) => {
-  if (status === 'New') return 'Mới đăng ký';
-  if (status === 'TestDrive') return 'Đang lái thử';
-  return 'Đang tư vấn';
-};
-
-const getFunnelStep = (status: string) => {
-  if (status === 'New') return 'Tiếp cận';
-  return 'Cân nhắc';
-};
-
-const getVehicleBrandType = (v: string) =>
-  v.toLowerCase().includes('honda') ? 'danger' : 'primary';
-const getBrand = (v: string) => (v.toLowerCase().includes('honda') ? 'Honda' : 'Hãng khác');
-const isNeglected = (lead: any) =>
-  dayjs().diff(dayjs(lead.createdAt), 'hour') > 24 && lead.status === 'New';
-const isToday = (date: string) => dayjs(date).isSame(dayjs(), 'day');
-</script>
 
 <style lang="scss" scoped>
 .lead-management {

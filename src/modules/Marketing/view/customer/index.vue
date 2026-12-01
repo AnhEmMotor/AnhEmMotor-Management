@@ -1,3 +1,43 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+defineOptions({ name: 'CustomerManagement' });
+
+const { t } = useI18n();
+
+const customerMenus = [
+  {
+    path: '/Marketing/customer/potential',
+    title: t('marketing.customer.potential'),
+    description: t('marketing.customer.potentialDesc'),
+    icon: 'ri:user-search-line',
+  },
+  {
+    path: '/Marketing/customer/profile',
+    title: t('marketing.customer.profile'),
+    description: t('marketing.customer.profileDesc'),
+    icon: 'ri:profile-line',
+  },
+  {
+    path: '/Marketing/customer/asset',
+    title: t('marketing.customer.asset'),
+    description: t('marketing.customer.assetDesc'),
+    icon: 'ri:car-line',
+  },
+  {
+    path: '/Marketing/customer/care',
+    title: t('marketing.customer.care'),
+    description: t('marketing.customer.careDesc'),
+    icon: 'ri:gift-line',
+  },
+  {
+    path: '/Marketing/customer/progress',
+    title: t('marketing.customer.progress'),
+    description: t('marketing.customer.progressDesc'),
+    icon: 'ri:git-commit-line',
+  },
+];
+</script>
+
 <template>
   <div
     v-if="
@@ -49,46 +89,6 @@
   </div>
   <router-view v-else />
 </template>
-
-<script setup lang="ts">
-import { useI18n } from 'vue-i18n';
-defineOptions({ name: 'CustomerManagement' });
-
-const { t } = useI18n();
-
-const customerMenus = [
-  {
-    path: '/Marketing/customer/potential',
-    title: t('marketing.customer.potential'),
-    description: t('marketing.customer.potentialDesc'),
-    icon: 'ri:user-search-line',
-  },
-  {
-    path: '/Marketing/customer/profile',
-    title: t('marketing.customer.profile'),
-    description: t('marketing.customer.profileDesc'),
-    icon: 'ri:profile-line',
-  },
-  {
-    path: '/Marketing/customer/asset',
-    title: t('marketing.customer.asset'),
-    description: t('marketing.customer.assetDesc'),
-    icon: 'ri:car-line',
-  },
-  {
-    path: '/Marketing/customer/care',
-    title: t('marketing.customer.care'),
-    description: t('marketing.customer.careDesc'),
-    icon: 'ri:gift-line',
-  },
-  {
-    path: '/Marketing/customer/progress',
-    title: t('marketing.customer.progress'),
-    description: t('marketing.customer.progressDesc'),
-    icon: 'ri:git-commit-line',
-  },
-];
-</script>
 
 <style scoped>
 .customer-management-page {

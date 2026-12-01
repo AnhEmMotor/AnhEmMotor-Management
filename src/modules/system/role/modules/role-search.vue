@@ -1,15 +1,3 @@
-<template>
-  <ArtSearchBar
-    ref="searchBarRef"
-    v-model="formData"
-    :items="formItems"
-    :rules="rules"
-    @reset="handleReset"
-    @search="handleSearch"
-  >
-  </ArtSearchBar>
-</template>
-
 <script setup lang="ts">
 type RoleSearchFormParams = {
   roleName?: string;
@@ -64,3 +52,15 @@ const handleSearch = async (params: RoleSearchFormParams) => {
   emit('search', params);
 };
 </script>
+
+<template>
+  <ArtSearchBar
+    ref="searchBarRef"
+    v-model="formData"
+    :items="formItems"
+    :rules="rules"
+    @reset="handleReset"
+    @search="handleSearch"
+  >
+  </ArtSearchBar>
+</template>

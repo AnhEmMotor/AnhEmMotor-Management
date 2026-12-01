@@ -1,355 +1,3 @@
-<template>
-  <main class="resp-page dashboard-workshop" aria-labelledby="workshop-dashboard-title">
-    <header class="workshop-header">
-      <div class="workshop-header__intro">
-        <div class="workshop-header__eyebrow">
-          <span class="live-dot" aria-hidden="true"></span>
-          Dữ liệu vận hành trực tiếp
-        </div>
-        <h1 id="workshop-dashboard-title">
-          {{ $t('menus.service.workshop.dashboard') }}
-        </h1>
-        <p>Theo dõi nhịp sửa chữa, việc cần xử lý và hiệu quả dịch vụ trong một màn hình.</p>
-      </div>
-
-      <div class="period-panel" aria-label="Bộ lọc thời gian">
-        <div class="period-panel__topline">
-          <div>
-            <span class="period-panel__label">Kỳ báo cáo</span>
-            <strong>{{ selectedRangeLabel }}</strong>
-          </div>
-          <span v-if="lastUpdated" class="last-updated">Cập nhật {{ lastUpdated }}</span>
-        </div>
-
-        <div class="period-scroll">
-          <ElRadioGroup v-model="cycle" size="default" @change="handleCycleChange">
-            <ElRadioButton value="today">Hôm nay</ElRadioButton>
-            <ElRadioButton value="this_month">Tháng này</ElRadioButton>
-            <ElRadioButton value="this_year">Năm nay</ElRadioButton>
-            <ElRadioButton value="custom">Tùy chọn</ElRadioButton>
-          </ElRadioGroup>
-        </div>
-
-        <div v-if="cycle === 'custom'" class="custom-range">
-          <ElDatePicker
-            v-model="fromDate"
-            type="date"
-            placeholder="Từ ngày"
-            format="DD/MM/YYYY"
-            @change="handleDateChange"
-          />
-          <ElDatePicker
-            v-model="toDate"
-            type="date"
-            placeholder="Đến ngày"
-            format="DD/MM/YYYY"
-            @change="handleDateChange"
-          />
-        </div>
-
-        <div class="period-panel__actions">
-          <ElButton :icon="Refresh" type="primary" :loading="loading" @click="refresh">
-            Làm mới dữ liệu
-          </ElButton>
-        </div>
-      </div>
-    </header>
-
-    <ElAlert
-      v-if="loadError"
-      class="dashboard-error"
-      type="error"
-      :closable="false"
-      show-icon
-      :title="loadError"
-    />
-
-    <section v-loading="loading" class="metric-grid" aria-label="Tổng quan vận hành xưởng">
-      <article class="metric-card metric-card--accent">
-        <div class="metric-card__icon"><Tools /></div>
-        <div class="metric-card__body">
-          <span>Xe đang xử lý</span>
-          <strong>{{ kpi.inProgress }}</strong>
-          <small>Đang nằm trong quy trình xưởng</small>
-        </div>
-      </article>
-
-      <article class="metric-card" :class="{ 'metric-card--danger': alerts.overdue.length > 0 }">
-        <div class="metric-card__icon"><WarningFilled /></div>
-        <div class="metric-card__body">
-          <span>Phiếu quá hạn</span>
-          <strong>{{ alerts.overdue.length }}</strong>
-          <small>{{
-            alerts.overdue.length > 0 ? 'Cần ưu tiên xử lý ngay' : 'Không có phiếu chậm tiến độ'
-          }}</small>
-        </div>
-      </article>
-
-      <article
-        class="metric-card"
-        :class="{ 'metric-card--warning': alerts.partsShortage.length > 0 }"
-      >
-        <div class="metric-card__icon"><Box /></div>
-        <div class="metric-card__body">
-          <span>Thiếu vật tư</span>
-          <strong>{{ alerts.partsShortage.length }}</strong>
-          <small>{{ shortageQuantity }} sản phẩm cần bổ sung</small>
-        </div>
-      </article>
-
-      <article class="metric-card">
-        <div class="metric-card__icon"><Timer /></div>
-        <div class="metric-card__body">
-          <span>Hoàn thành trung bình</span>
-          <strong>{{ formatHours(kpi.avgFinishHours) }}</strong>
-          <small>Từ lúc tiếp nhận đến hoàn tất</small>
-        </div>
-      </article>
-    </section>
-
-    <section class="dashboard-panel status-panel" aria-labelledby="workshop-flow-title">
-      <div class="panel-heading">
-        <div>
-          <span class="panel-heading__kicker">Nhịp xưởng</span>
-          <h2 id="workshop-flow-title">Tiến độ phiếu sửa chữa</h2>
-          <p>Phân bổ phiếu theo từng bước trong quy trình hiện tại.</p>
-        </div>
-        <strong class="panel-heading__total">{{ totalStatusCount }} phiếu</strong>
-      </div>
-
-      <div class="status-flow">
-        <div v-for="item in statusOverview" :key="item.key" class="status-step">
-          <div class="status-step__topline">
-            <span><i :class="`status-dot status-dot--${item.tone}`"></i>{{ item.label }}</span>
-            <strong>{{ item.count }}</strong>
-          </div>
-          <div class="status-step__track" aria-hidden="true">
-            <span
-              :class="`status-step__fill status-step__fill--${item.tone}`"
-              :style="{ width: statusWidth(item.count) }"
-            ></span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <div class="overview-grid">
-      <section class="dashboard-panel alerts-panel" aria-labelledby="priority-title">
-        <div class="panel-heading panel-heading--compact">
-          <div>
-            <span class="panel-heading__kicker">Ưu tiên hôm nay</span>
-            <h2 id="priority-title">Việc cần xử lý</h2>
-          </div>
-          <span class="attention-count">{{ totalAttentionCount }}</span>
-        </div>
-
-        <div v-if="totalAttentionCount === 0" class="empty-state">
-          <CircleCheck />
-          <strong>Xưởng đang vận hành ổn định</strong>
-          <span>Không có phiếu quá hạn hoặc vật tư thiếu.</span>
-        </div>
-
-        <div v-else class="alert-columns">
-          <div class="alert-group">
-            <div class="alert-group__heading">
-              <span>Phiếu quá hạn</span>
-              <strong>{{ alerts.overdue.length }}</strong>
-            </div>
-            <div v-if="alerts.overdue.length === 0" class="mini-empty">Không có phiếu quá hạn.</div>
-            <button
-              v-for="item in alerts.overdue"
-              v-else
-              :key="item.ticketId"
-              type="button"
-              class="alert-item"
-              @click="openRepairOrder(item.repairOrderId)"
-            >
-              <span class="alert-item__accent alert-item__accent--danger"></span>
-              <span class="alert-item__content">
-                <strong
-                  >{{ item.ticketId }} · {{ item.customerName || 'Chưa có tên khách' }}</strong
-                >
-                <small>{{ statusLabel(item.status) }} · chậm {{ item.overdueHours }} giờ</small>
-              </span>
-              <ArrowRight />
-            </button>
-          </div>
-
-          <div class="alert-group">
-            <div class="alert-group__heading">
-              <span>Thiếu vật tư</span>
-              <strong>{{ alerts.partsShortage.length }}</strong>
-            </div>
-            <div v-if="alerts.partsShortage.length === 0" class="mini-empty">
-              Đủ vật tư cho các phiếu đang xử lý.
-            </div>
-            <button
-              v-for="item in alerts.partsShortage"
-              v-else
-              :key="`${item.ticketId}-${item.partName}`"
-              type="button"
-              class="alert-item"
-              @click="openRepairOrder(item.affectedRepairOrderId)"
-            >
-              <span class="alert-item__accent alert-item__accent--warning"></span>
-              <span class="alert-item__content">
-                <strong>{{ item.partName || 'Vật tư chưa xác định' }}</strong>
-                <small
-                  >{{ item.ticketId }} · cần {{ item.requiredQuantity }}, còn
-                  {{ item.availableQuantity }}</small
-                >
-              </span>
-              <ArrowRight />
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <section class="dashboard-panel revenue-panel" aria-labelledby="revenue-title">
-        <div class="panel-heading panel-heading--compact">
-          <div>
-            <span class="panel-heading__kicker">Kết quả theo kỳ</span>
-            <h2 id="revenue-title">Doanh thu dịch vụ</h2>
-          </div>
-          <div class="revenue-icon"><Money /></div>
-        </div>
-
-        <div class="revenue-total">
-          <strong>{{ formatVnd(kpi.serviceRevenue) }}</strong>
-          <span>{{ selectedRangeLabel }}</span>
-        </div>
-
-        <div v-if="revenueBreakdown.length > 0" class="revenue-breakdown">
-          <div
-            v-for="(item, index) in revenueBreakdown"
-            :key="`${item.source}-${index}`"
-            class="revenue-row"
-          >
-            <div class="revenue-row__topline">
-              <span>{{ revenueSourceLabel(item.source) }}</span>
-              <strong>{{ formatCompactVnd(item.amount) }} · {{ item.percentage }}%</strong>
-            </div>
-            <div class="revenue-row__track" aria-hidden="true">
-              <span
-                :class="`revenue-row__fill revenue-row__fill--${(index % 3) + 1}`"
-                :style="{ width: `${item.percentage}%` }"
-              ></span>
-            </div>
-          </div>
-        </div>
-        <div v-else class="mini-empty mini-empty--revenue">
-          Chưa phát sinh doanh thu trong kỳ này.
-        </div>
-      </section>
-    </div>
-
-    <section class="chart-grid" aria-label="Biểu đồ phân tích xưởng">
-      <article class="dashboard-panel chart-panel" aria-labelledby="revenue-trend-title">
-        <div class="panel-heading panel-heading--compact">
-          <div>
-            <span class="panel-heading__kicker">Xu hướng 6 tháng</span>
-            <h2 id="revenue-trend-title">Doanh thu dịch vụ</h2>
-          </div>
-          <span class="panel-note">Đơn vị: VNĐ</span>
-        </div>
-        <div class="chart-canvas">
-          <ArtLineChart
-            :data="revenueTrendChart.data"
-            :x-axis-data="revenueTrendChart.xAxisData"
-            :loading="loading"
-            :colors="['#e84a4a']"
-            :show-legend="false"
-          />
-        </div>
-      </article>
-
-      <article class="dashboard-panel chart-panel" aria-labelledby="status-chart-title">
-        <div class="panel-heading panel-heading--compact">
-          <div>
-            <span class="panel-heading__kicker">Cơ cấu công việc</span>
-            <h2 id="status-chart-title">Phiếu theo trạng thái</h2>
-          </div>
-          <strong class="panel-heading__total">{{ totalStatusCount }} phiếu</strong>
-        </div>
-        <div class="chart-canvas chart-canvas--ring">
-          <ArtRingChart
-            :data="repairStatusChart"
-            :loading="loading"
-            :radius="['48%', '70%']"
-            :colors="['#9ca3af', '#e84a4a', '#e6a23c', '#18a66f', '#c5c7ce']"
-            :show-legend="true"
-            legend-position="bottom"
-          />
-        </div>
-      </article>
-    </section>
-
-    <div class="bottom-grid">
-      <section class="dashboard-panel technicians-panel" aria-labelledby="technicians-title">
-        <div class="panel-heading panel-heading--compact">
-          <div>
-            <span class="panel-heading__kicker">Năng suất</span>
-            <h2 id="technicians-title">Hiệu suất kỹ thuật viên</h2>
-          </div>
-          <span class="panel-note">Theo phiếu đã hoàn thành trong kỳ</span>
-        </div>
-
-        <div v-if="technicianRows.length === 0" class="empty-state empty-state--small">
-          <UserFilled />
-          <strong>Chưa có phiếu hoàn thành</strong>
-          <span>Hiệu suất sẽ xuất hiện khi kỹ thuật viên hoàn tất công việc.</span>
-        </div>
-        <div v-else class="technician-table" role="table" aria-label="Hiệu suất kỹ thuật viên">
-          <div class="technician-table__head" role="row">
-            <span role="columnheader">Kỹ thuật viên</span>
-            <span role="columnheader">Hoàn thành</span>
-            <span role="columnheader">Doanh thu</span>
-            <span role="columnheader">Hài lòng</span>
-          </div>
-          <div
-            v-for="(item, index) in technicianRows"
-            :key="`${item.technician}-${index}`"
-            class="technician-table__row"
-            role="row"
-          >
-            <span class="technician-name" role="cell">
-              <i>{{ index + 1 }}</i>
-              <strong>{{ item.technician }}</strong>
-            </span>
-            <strong role="cell">{{ item.completed }} phiếu</strong>
-            <span role="cell">{{ formatCompactVnd(item.revenue) }}</span>
-            <span role="cell" class="satisfaction">{{ item.customerSatisfaction }}%</span>
-          </div>
-        </div>
-      </section>
-
-      <section class="dashboard-panel quality-panel" aria-labelledby="quality-title">
-        <div class="panel-heading panel-heading--compact">
-          <div>
-            <span class="panel-heading__kicker">Chất lượng dịch vụ</span>
-            <h2 id="quality-title">Sau sửa chữa</h2>
-          </div>
-        </div>
-
-        <div class="quality-metrics">
-          <article>
-            <span>Yêu cầu bảo hành</span>
-            <strong>{{ warrantyAndComplaints.warrantyRequestsCount }}</strong>
-            <small>Phát sinh trong kỳ</small>
-          </article>
-          <article
-            :class="{ 'quality-metric--attention': warrantyAndComplaints.complaintsCount > 0 }"
-          >
-            <span>Khiếu nại khách hàng</span>
-            <strong>{{ warrantyAndComplaints.complaintsCount }}</strong>
-            <small>{{ qualitySummary }}</small>
-          </article>
-        </div>
-      </section>
-    </div>
-  </main>
-</template>
-
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -847,6 +495,358 @@ onMounted(() => {
   void refresh();
 });
 </script>
+
+<template>
+  <main class="resp-page dashboard-workshop" aria-labelledby="workshop-dashboard-title">
+    <header class="workshop-header">
+      <div class="workshop-header__intro">
+        <div class="workshop-header__eyebrow">
+          <span class="live-dot" aria-hidden="true"></span>
+          Dữ liệu vận hành trực tiếp
+        </div>
+        <h1 id="workshop-dashboard-title">
+          {{ $t('menus.service.workshop.dashboard') }}
+        </h1>
+        <p>Theo dõi nhịp sửa chữa, việc cần xử lý và hiệu quả dịch vụ trong một màn hình.</p>
+      </div>
+
+      <div class="period-panel" aria-label="Bộ lọc thời gian">
+        <div class="period-panel__topline">
+          <div>
+            <span class="period-panel__label">Kỳ báo cáo</span>
+            <strong>{{ selectedRangeLabel }}</strong>
+          </div>
+          <span v-if="lastUpdated" class="last-updated">Cập nhật {{ lastUpdated }}</span>
+        </div>
+
+        <div class="period-scroll">
+          <ElRadioGroup v-model="cycle" size="default" @change="handleCycleChange">
+            <ElRadioButton value="today">Hôm nay</ElRadioButton>
+            <ElRadioButton value="this_month">Tháng này</ElRadioButton>
+            <ElRadioButton value="this_year">Năm nay</ElRadioButton>
+            <ElRadioButton value="custom">Tùy chọn</ElRadioButton>
+          </ElRadioGroup>
+        </div>
+
+        <div v-if="cycle === 'custom'" class="custom-range">
+          <ElDatePicker
+            v-model="fromDate"
+            type="date"
+            placeholder="Từ ngày"
+            format="DD/MM/YYYY"
+            @change="handleDateChange"
+          />
+          <ElDatePicker
+            v-model="toDate"
+            type="date"
+            placeholder="Đến ngày"
+            format="DD/MM/YYYY"
+            @change="handleDateChange"
+          />
+        </div>
+
+        <div class="period-panel__actions">
+          <ElButton :icon="Refresh" type="primary" :loading="loading" @click="refresh">
+            Làm mới dữ liệu
+          </ElButton>
+        </div>
+      </div>
+    </header>
+
+    <ElAlert
+      v-if="loadError"
+      class="dashboard-error"
+      type="error"
+      :closable="false"
+      show-icon
+      :title="loadError"
+    />
+
+    <section v-loading="loading" class="metric-grid" aria-label="Tổng quan vận hành xưởng">
+      <article class="metric-card metric-card--accent">
+        <div class="metric-card__icon"><Tools /></div>
+        <div class="metric-card__body">
+          <span>Xe đang xử lý</span>
+          <strong>{{ kpi.inProgress }}</strong>
+          <small>Đang nằm trong quy trình xưởng</small>
+        </div>
+      </article>
+
+      <article class="metric-card" :class="{ 'metric-card--danger': alerts.overdue.length > 0 }">
+        <div class="metric-card__icon"><WarningFilled /></div>
+        <div class="metric-card__body">
+          <span>Phiếu quá hạn</span>
+          <strong>{{ alerts.overdue.length }}</strong>
+          <small>{{
+            alerts.overdue.length > 0 ? 'Cần ưu tiên xử lý ngay' : 'Không có phiếu chậm tiến độ'
+          }}</small>
+        </div>
+      </article>
+
+      <article
+        class="metric-card"
+        :class="{ 'metric-card--warning': alerts.partsShortage.length > 0 }"
+      >
+        <div class="metric-card__icon"><Box /></div>
+        <div class="metric-card__body">
+          <span>Thiếu vật tư</span>
+          <strong>{{ alerts.partsShortage.length }}</strong>
+          <small>{{ shortageQuantity }} sản phẩm cần bổ sung</small>
+        </div>
+      </article>
+
+      <article class="metric-card">
+        <div class="metric-card__icon"><Timer /></div>
+        <div class="metric-card__body">
+          <span>Hoàn thành trung bình</span>
+          <strong>{{ formatHours(kpi.avgFinishHours) }}</strong>
+          <small>Từ lúc tiếp nhận đến hoàn tất</small>
+        </div>
+      </article>
+    </section>
+
+    <section class="dashboard-panel status-panel" aria-labelledby="workshop-flow-title">
+      <div class="panel-heading">
+        <div>
+          <span class="panel-heading__kicker">Nhịp xưởng</span>
+          <h2 id="workshop-flow-title">Tiến độ phiếu sửa chữa</h2>
+          <p>Phân bổ phiếu theo từng bước trong quy trình hiện tại.</p>
+        </div>
+        <strong class="panel-heading__total">{{ totalStatusCount }} phiếu</strong>
+      </div>
+
+      <div class="status-flow">
+        <div v-for="item in statusOverview" :key="item.key" class="status-step">
+          <div class="status-step__topline">
+            <span><i :class="`status-dot status-dot--${item.tone}`"></i>{{ item.label }}</span>
+            <strong>{{ item.count }}</strong>
+          </div>
+          <div class="status-step__track" aria-hidden="true">
+            <span
+              :class="`status-step__fill status-step__fill--${item.tone}`"
+              :style="{ width: statusWidth(item.count) }"
+            ></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="overview-grid">
+      <section class="dashboard-panel alerts-panel" aria-labelledby="priority-title">
+        <div class="panel-heading panel-heading--compact">
+          <div>
+            <span class="panel-heading__kicker">Ưu tiên hôm nay</span>
+            <h2 id="priority-title">Việc cần xử lý</h2>
+          </div>
+          <span class="attention-count">{{ totalAttentionCount }}</span>
+        </div>
+
+        <div v-if="totalAttentionCount === 0" class="empty-state">
+          <CircleCheck />
+          <strong>Xưởng đang vận hành ổn định</strong>
+          <span>Không có phiếu quá hạn hoặc vật tư thiếu.</span>
+        </div>
+
+        <div v-else class="alert-columns">
+          <div class="alert-group">
+            <div class="alert-group__heading">
+              <span>Phiếu quá hạn</span>
+              <strong>{{ alerts.overdue.length }}</strong>
+            </div>
+            <div v-if="alerts.overdue.length === 0" class="mini-empty">Không có phiếu quá hạn.</div>
+            <button
+              v-for="item in alerts.overdue"
+              v-else
+              :key="item.ticketId"
+              type="button"
+              class="alert-item"
+              @click="openRepairOrder(item.repairOrderId)"
+            >
+              <span class="alert-item__accent alert-item__accent--danger"></span>
+              <span class="alert-item__content">
+                <strong
+                  >{{ item.ticketId }} · {{ item.customerName || 'Chưa có tên khách' }}</strong
+                >
+                <small>{{ statusLabel(item.status) }} · chậm {{ item.overdueHours }} giờ</small>
+              </span>
+              <ArrowRight />
+            </button>
+          </div>
+
+          <div class="alert-group">
+            <div class="alert-group__heading">
+              <span>Thiếu vật tư</span>
+              <strong>{{ alerts.partsShortage.length }}</strong>
+            </div>
+            <div v-if="alerts.partsShortage.length === 0" class="mini-empty">
+              Đủ vật tư cho các phiếu đang xử lý.
+            </div>
+            <button
+              v-for="item in alerts.partsShortage"
+              v-else
+              :key="`${item.ticketId}-${item.partName}`"
+              type="button"
+              class="alert-item"
+              @click="openRepairOrder(item.affectedRepairOrderId)"
+            >
+              <span class="alert-item__accent alert-item__accent--warning"></span>
+              <span class="alert-item__content">
+                <strong>{{ item.partName || 'Vật tư chưa xác định' }}</strong>
+                <small
+                  >{{ item.ticketId }} · cần {{ item.requiredQuantity }}, còn
+                  {{ item.availableQuantity }}</small
+                >
+              </span>
+              <ArrowRight />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="dashboard-panel revenue-panel" aria-labelledby="revenue-title">
+        <div class="panel-heading panel-heading--compact">
+          <div>
+            <span class="panel-heading__kicker">Kết quả theo kỳ</span>
+            <h2 id="revenue-title">Doanh thu dịch vụ</h2>
+          </div>
+          <div class="revenue-icon"><Money /></div>
+        </div>
+
+        <div class="revenue-total">
+          <strong>{{ formatVnd(kpi.serviceRevenue) }}</strong>
+          <span>{{ selectedRangeLabel }}</span>
+        </div>
+
+        <div v-if="revenueBreakdown.length > 0" class="revenue-breakdown">
+          <div
+            v-for="(item, index) in revenueBreakdown"
+            :key="`${item.source}-${index}`"
+            class="revenue-row"
+          >
+            <div class="revenue-row__topline">
+              <span>{{ revenueSourceLabel(item.source) }}</span>
+              <strong>{{ formatCompactVnd(item.amount) }} · {{ item.percentage }}%</strong>
+            </div>
+            <div class="revenue-row__track" aria-hidden="true">
+              <span
+                :class="`revenue-row__fill revenue-row__fill--${(index % 3) + 1}`"
+                :style="{ width: `${item.percentage}%` }"
+              ></span>
+            </div>
+          </div>
+        </div>
+        <div v-else class="mini-empty mini-empty--revenue">
+          Chưa phát sinh doanh thu trong kỳ này.
+        </div>
+      </section>
+    </div>
+
+    <section class="chart-grid" aria-label="Biểu đồ phân tích xưởng">
+      <article class="dashboard-panel chart-panel" aria-labelledby="revenue-trend-title">
+        <div class="panel-heading panel-heading--compact">
+          <div>
+            <span class="panel-heading__kicker">Xu hướng 6 tháng</span>
+            <h2 id="revenue-trend-title">Doanh thu dịch vụ</h2>
+          </div>
+          <span class="panel-note">Đơn vị: VNĐ</span>
+        </div>
+        <div class="chart-canvas">
+          <ArtLineChart
+            :data="revenueTrendChart.data"
+            :x-axis-data="revenueTrendChart.xAxisData"
+            :loading="loading"
+            :colors="['#e84a4a']"
+            :show-legend="false"
+          />
+        </div>
+      </article>
+
+      <article class="dashboard-panel chart-panel" aria-labelledby="status-chart-title">
+        <div class="panel-heading panel-heading--compact">
+          <div>
+            <span class="panel-heading__kicker">Cơ cấu công việc</span>
+            <h2 id="status-chart-title">Phiếu theo trạng thái</h2>
+          </div>
+          <strong class="panel-heading__total">{{ totalStatusCount }} phiếu</strong>
+        </div>
+        <div class="chart-canvas chart-canvas--ring">
+          <ArtRingChart
+            :data="repairStatusChart"
+            :loading="loading"
+            :radius="['48%', '70%']"
+            :colors="['#9ca3af', '#e84a4a', '#e6a23c', '#18a66f', '#c5c7ce']"
+            :show-legend="true"
+            legend-position="bottom"
+          />
+        </div>
+      </article>
+    </section>
+
+    <div class="bottom-grid">
+      <section class="dashboard-panel technicians-panel" aria-labelledby="technicians-title">
+        <div class="panel-heading panel-heading--compact">
+          <div>
+            <span class="panel-heading__kicker">Năng suất</span>
+            <h2 id="technicians-title">Hiệu suất kỹ thuật viên</h2>
+          </div>
+          <span class="panel-note">Theo phiếu đã hoàn thành trong kỳ</span>
+        </div>
+
+        <div v-if="technicianRows.length === 0" class="empty-state empty-state--small">
+          <UserFilled />
+          <strong>Chưa có phiếu hoàn thành</strong>
+          <span>Hiệu suất sẽ xuất hiện khi kỹ thuật viên hoàn tất công việc.</span>
+        </div>
+        <div v-else class="technician-table" role="table" aria-label="Hiệu suất kỹ thuật viên">
+          <div class="technician-table__head" role="row">
+            <span role="columnheader">Kỹ thuật viên</span>
+            <span role="columnheader">Hoàn thành</span>
+            <span role="columnheader">Doanh thu</span>
+            <span role="columnheader">Hài lòng</span>
+          </div>
+          <div
+            v-for="(item, index) in technicianRows"
+            :key="`${item.technician}-${index}`"
+            class="technician-table__row"
+            role="row"
+          >
+            <span class="technician-name" role="cell">
+              <i>{{ index + 1 }}</i>
+              <strong>{{ item.technician }}</strong>
+            </span>
+            <strong role="cell">{{ item.completed }} phiếu</strong>
+            <span role="cell">{{ formatCompactVnd(item.revenue) }}</span>
+            <span role="cell" class="satisfaction">{{ item.customerSatisfaction }}%</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="dashboard-panel quality-panel" aria-labelledby="quality-title">
+        <div class="panel-heading panel-heading--compact">
+          <div>
+            <span class="panel-heading__kicker">Chất lượng dịch vụ</span>
+            <h2 id="quality-title">Sau sửa chữa</h2>
+          </div>
+        </div>
+
+        <div class="quality-metrics">
+          <article>
+            <span>Yêu cầu bảo hành</span>
+            <strong>{{ warrantyAndComplaints.warrantyRequestsCount }}</strong>
+            <small>Phát sinh trong kỳ</small>
+          </article>
+          <article
+            :class="{ 'quality-metric--attention': warrantyAndComplaints.complaintsCount > 0 }"
+          >
+            <span>Khiếu nại khách hàng</span>
+            <strong>{{ warrantyAndComplaints.complaintsCount }}</strong>
+            <small>{{ qualitySummary }}</small>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+</template>
 
 <style scoped>
 .dashboard-workshop {

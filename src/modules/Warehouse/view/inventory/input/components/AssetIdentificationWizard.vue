@@ -1,3 +1,47 @@
+<script setup lang="ts">
+import { ref, reactive } from 'vue';
+import { Plus, Delete, WarningFilled } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
+
+const emit = defineEmits(['cancel', 'complete']);
+const activeStep = ref(0);
+
+const form = reactive({
+  supplierId: null,
+  productId: null,
+  costPrice: 0,
+  units: [
+    {
+      frameNo: '',
+      engineNo: '',
+      quality: 'new',
+      keyCount: 2,
+      location: 'showroom',
+    },
+  ],
+});
+
+const addUnit = () => {
+  form.units.push({
+    frameNo: '',
+    engineNo: '',
+    quality: 'new',
+    keyCount: 2,
+    location: 'showroom',
+  });
+};
+
+const checkDuplicate = (val: string, field: string, index: number) => {
+  if (!val) return false;
+  return form.units.some((u, i) => i !== index && u[field as keyof typeof u] === val);
+};
+
+const handleComplete = () => {
+  ElMessage.success('Hoàn tất nhập kho và sinh nhật ký định danh!');
+  emit('complete');
+};
+</script>
+
 <template>
   <div class="resp-page asset-wizard pb-4">
     <ElSteps :active="activeStep" finish-status="success" align-center class="mb-8">
@@ -196,50 +240,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, reactive } from 'vue';
-import { Plus, Delete, WarningFilled } from '@element-plus/icons-vue';
-import { ElMessage } from 'element-plus';
-
-const emit = defineEmits(['cancel', 'complete']);
-const activeStep = ref(0);
-
-const form = reactive({
-  supplierId: null,
-  productId: null,
-  costPrice: 0,
-  units: [
-    {
-      frameNo: '',
-      engineNo: '',
-      quality: 'new',
-      keyCount: 2,
-      location: 'showroom',
-    },
-  ],
-});
-
-const addUnit = () => {
-  form.units.push({
-    frameNo: '',
-    engineNo: '',
-    quality: 'new',
-    keyCount: 2,
-    location: 'showroom',
-  });
-};
-
-const checkDuplicate = (val: string, field: string, index: number) => {
-  if (!val) return false;
-  return form.units.some((u, i) => i !== index && u[field as keyof typeof u] === val);
-};
-
-const handleComplete = () => {
-  ElMessage.success('Hoàn tất nhập kho và sinh nhật ký định danh!');
-  emit('complete');
-};
-</script>
 
 <style scoped>
 .asset-wizard :deep(.el-step__title) {

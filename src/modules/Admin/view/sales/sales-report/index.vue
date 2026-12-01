@@ -1,3 +1,377 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref, computed } from 'vue';
+import * as echarts from 'echarts';
+import { ElMessage } from 'element-plus';
+import {
+  Download,
+  Document,
+  Money,
+  TrendCharts,
+  ShoppingCart,
+  CloseBold,
+  Search,
+  ShoppingBag,
+} from '@element-plus/icons-vue';
+import { statisticsApi } from '@/api/operations/statistics.api';
+import type {
+  AdminRevenueAnalysisResponse,
+  DailyRevenueDetailResponse,
+} from '@/types/api/statistical';
+
+defineOptions({ name: 'SalesReport' });
+
+const filterBranch = ref('all');
+const filterPeriod = ref('month');
+const filterCategory = ref('all');
+
+const tableSearch = ref('');
+const tablePage = ref(1);
+const tablePageSize = ref(10);
+
+const drawerVisible = ref(false);
+const drawerData = ref<any>(null);
+
+const trendChartRef = ref<HTMLElement | null>(null);
+const pieChartRef = ref<HTMLElement | null>(null);
+let trendChart: echarts.ECharts | null = null;
+let pieChart: echarts.ECharts | null = null;
+
+const kpis = ref({
+  grossRevenue: 0,
+  revenueChange: 0,
+  grossProfit: 0,
+  profitChange: 0,
+  totalOrders: 0,
+  orderChange: 0,
+  cancelledOrders: 0,
+  aov: 0,
+  aovChange: 0,
+});
+
+const revenueTrendData = ref<any[]>([]);
+
+const topMotorbikes = ref<any[]>([]);
+
+const topParts = ref<any[]>([]);
+
+const topEmployees = ref<any[]>([]);
+
+const detailData = ref<any[]>([]);
+
+const filteredDetailData = computed(() => {
+  let data = detailData.value;
+  if (filterCategory.value !== 'all') {
+    data = data.map((item) => {
+      let catRevenue = 0;
+      if (filterCategory.value === 'motorbike') catRevenue = item.motorbikeRevenue;
+      else if (filterCategory.value === 'parts') catRevenue = item.partsRevenue;
+      else if (filterCategory.value === 'service') catRevenue = item.serviceRevenue;
+      return { ...item, totalRevenue: catRevenue };
+    });
+  }
+  if (tableSearch.value) {
+    const q = tableSearch.value.toLowerCase();
+    data = data.filter((item) => item.date.toLowerCase().includes(q));
+  }
+  return data;
+});
+
+const paginatedDetailData = computed(() => {
+  const start = (tablePage.value - 1) * tablePageSize.value;
+  return filteredDetailData.value.slice(start, start + tablePageSize.value);
+});
+
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+function formatDate(dateStr: string) {
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
+
+function getOrderTypeTag(type: string): 'success' | 'warning' | 'info' {
+  const map: Record<string, 'success' | 'warning' | 'info'> = {
+    motorbike: 'success',
+    parts: 'warning',
+    service: 'info',
+  };
+  return map[type] || 'info';
+}
+
+function getStatusTag(status: string): 'success' | 'warning' | 'info' {
+  const map: Record<string, 'success' | 'warning' | 'info'> = {
+    'Đã thanh toán': 'success',
+    'Chưa TT': 'warning',
+    COD: 'info',
+  };
+  return map[status] || 'info';
+}
+
+function handleFilterChange() {
+  tablePage.value = 1;
+}
+
+function handleTableSearch() {
+  tablePage.value = 1;
+}
+
+function handleSizeChange() {
+  tablePage.value = 1;
+}
+
+function handlePageChange() {}
+
+function handleViewDetail(row: any) {
+  drawerData.value = row;
+  drawerVisible.value = true;
+}
+
+function handleExportExcel() {
+  ElMessage.success('Đang xuất Excel... (chức năng demo)');
+}
+
+function handleExportPdf() {
+  ElMessage.success('Đang xuất PDF... (chức năng demo)');
+}
+
+async function fetchData() {
+  try {
+    const res: AdminRevenueAnalysisResponse = await statisticsApi.getRevenueAnalysis();
+
+    if (res.summary) {
+      kpis.value = {
+        grossRevenue: Number(res.summary.monthlyRevenue || 0),
+        revenueChange: Number(res.summary.revenueChangePercentage || 0),
+        grossProfit: Number(res.summary.monthlyProfit || 0),
+        profitChange: 0,
+        totalOrders: res.summary.pendingOrdersCount || 0,
+        orderChange: 0,
+        cancelledOrders: res.summary.overdueOrdersCount || 0,
+        aov:
+          res.summary.monthlyRevenue && res.summary.pendingOrdersCount
+            ? Math.round(Number(res.summary.monthlyRevenue) / res.summary.pendingOrdersCount)
+            : 0,
+        aovChange: 0,
+      };
+    }
+
+    if (res.revenueTrend && res.revenueTrend.length > 0) {
+      revenueTrendData.value = res.revenueTrend.map((r) => ({
+        date: r.reportDay,
+        motorbike: 0,
+        parts: 0,
+        service: 0,
+      }));
+    }
+
+    if (res.topProductsByRevenue && res.topProductsByRevenue.length > 0) {
+      topMotorbikes.value = res.topProductsByRevenue.slice(0, 5).map((p) => ({
+        name: p.productName || '',
+        quantity: p.unitsSold || 0,
+        revenue: Number(p.revenue || 0),
+      }));
+      topParts.value = [];
+    }
+
+    if (res.dailyTableData && res.dailyTableData.length > 0) {
+      const mapped = res.dailyTableData.map((r) => ({
+        date: r.reportDay,
+        motorbikeRevenue: 0,
+        partsRevenue: 0,
+        serviceRevenue: 0,
+        totalRevenue: Number(r.totalRevenue || 0),
+        orderCount: r.orderCount || 0,
+        orders: [],
+      }));
+      detailData.value.splice(0, detailData.value.length, ...mapped);
+    }
+  } catch (error) {
+    console.error('Failed to fetch sales report:', error);
+    ElMessage.error('Không thể tải dữ liệu báo cáo');
+  }
+}
+
+function renderCharts() {
+  if (trendChartRef.value) {
+    if (!trendChart) {
+      trendChart = echarts.init(trendChartRef.value);
+    }
+    const dates = revenueTrendData.value.map((r) => {
+      const d = new Date(r.date);
+      return `${d.getDate()}/${d.getMonth() + 1}`;
+    });
+    trendChart.setOption({
+      backgroundColor: 'transparent',
+      tooltip: {
+        trigger: 'axis',
+        formatter: (params: any) => {
+          let html = `<strong>${params[0].axisValue}</strong><br/>`;
+          params.forEach((p: any) => {
+            html += `${p.marker} ${p.seriesName}: ${formatCurrency(p.value)}<br/>`;
+          });
+          return html;
+        },
+      },
+      legend: {
+        data: ['Xe máy', 'Phụ tùng', 'Dịch vụ xưởng'],
+        textStyle: { color: 'var(--el-text-color-secondary, #909399)' },
+        top: 0,
+      },
+      grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+      xAxis: {
+        type: 'category',
+        boundaryGap: false,
+        data: dates,
+        axisLabel: { color: 'var(--el-text-color-secondary, #909399)' },
+        axisLine: {
+          lineStyle: { color: 'var(--el-border-color-light, #e4e7ed)' },
+        },
+      },
+      yAxis: {
+        type: 'value',
+        axisLabel: {
+          color: 'var(--el-text-color-secondary, #909399)',
+          formatter: (v: number) => (v >= 1000000 ? `${v / 1000000}tr` : `${v / 1000}k`),
+        },
+        splitLine: {
+          lineStyle: { color: 'var(--el-border-color-lighter, #f0f0f0)' },
+        },
+      },
+      series: [
+        {
+          name: 'Xe máy',
+          type: 'line',
+          smooth: true,
+          data: revenueTrendData.value.map((r) => r.motorbike),
+          itemStyle: { color: '#409eff' },
+          lineStyle: { color: '#409eff' },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: 'rgba(64, 158, 255, 0.25)' },
+              { offset: 1, color: 'rgba(64, 158, 255, 0)' },
+            ]),
+          },
+        },
+        {
+          name: 'Phụ tùng',
+          type: 'line',
+          smooth: true,
+          data: revenueTrendData.value.map((r) => r.parts),
+          itemStyle: { color: '#67c23a' },
+          lineStyle: { color: '#67c23a' },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: 'rgba(103, 194, 58, 0.2)' },
+              { offset: 1, color: 'rgba(103, 194, 58, 0)' },
+            ]),
+          },
+        },
+        {
+          name: 'Dịch vụ xưởng',
+          type: 'line',
+          smooth: true,
+          data: revenueTrendData.value.map((r) => r.service),
+          itemStyle: { color: '#e6a23c' },
+          lineStyle: { color: '#e6a23c' },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: 'rgba(230, 162, 60, 0.2)' },
+              { offset: 1, color: 'rgba(230, 162, 60, 0)' },
+            ]),
+          },
+        },
+      ],
+    });
+  }
+
+  if (pieChartRef.value) {
+    if (!pieChart) pieChart = echarts.init(pieChartRef.value);
+    const totalMotorbike = revenueTrendData.value.reduce((s, r) => s + r.motorbike, 0);
+    const totalParts = revenueTrendData.value.reduce((s, r) => s + r.parts, 0);
+    const totalService = revenueTrendData.value.reduce((s, r) => s + r.service, 0);
+    const grandTotal = totalMotorbike + totalParts + totalService;
+    pieChart.setOption({
+      backgroundColor: 'transparent',
+      tooltip: {
+        trigger: 'item',
+        formatter: (params: any) =>
+          `${params.name}<br/>${formatCurrency(params.value)} (${((params.value / grandTotal) * 100).toFixed(1)}%)`,
+      },
+      legend: {
+        orient: 'vertical',
+        right: 10,
+        top: 'center',
+        textStyle: { color: 'var(--el-text-color-regular, #606266)' },
+      },
+      series: [
+        {
+          type: 'pie',
+          radius: ['40%', '70%'],
+          center: ['35%', '50%'],
+          avoidLabelOverlap: false,
+          itemStyle: {
+            borderRadius: 6,
+            borderColor: 'var(--el-bg-color-overlay, #fff)',
+            borderWidth: 2,
+          },
+          label: {
+            show: true,
+            formatter: '{b}\n{d}%',
+            color: 'var(--el-text-color-regular, #606266)',
+          },
+          emphasis: {
+            label: { show: true, fontSize: 16, fontWeight: 'bold' },
+          },
+          data: [
+            {
+              value: totalMotorbike,
+              name: 'Xe máy',
+              itemStyle: { color: '#409eff' },
+            },
+            {
+              value: totalParts,
+              name: 'Phụ tùng',
+              itemStyle: { color: '#67c23a' },
+            },
+            {
+              value: totalService,
+              name: 'Dịch vụ xưởng',
+              itemStyle: { color: '#e6a23c' },
+            },
+          ],
+        },
+      ],
+    });
+  }
+}
+
+function handleResize() {
+  trendChart?.resize();
+  pieChart?.resize();
+}
+
+onMounted(async () => {
+  await fetchData();
+  renderCharts();
+  window.addEventListener('resize', handleResize);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize);
+  trendChart?.dispose();
+  pieChart?.dispose();
+});
+</script>
+
 <template>
   <div class="resp-page sales-report-page">
     <div class="filter-bar">
@@ -364,380 +738,6 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { onMounted, onUnmounted, ref, computed } from 'vue';
-import * as echarts from 'echarts';
-import { ElMessage } from 'element-plus';
-import {
-  Download,
-  Document,
-  Money,
-  TrendCharts,
-  ShoppingCart,
-  CloseBold,
-  Search,
-  ShoppingBag,
-} from '@element-plus/icons-vue';
-import { statisticsApi } from '@/api/operations/statistics.api';
-import type {
-  AdminRevenueAnalysisResponse,
-  DailyRevenueDetailResponse,
-} from '@/types/api/statistical';
-
-defineOptions({ name: 'SalesReport' });
-
-const filterBranch = ref('all');
-const filterPeriod = ref('month');
-const filterCategory = ref('all');
-
-const tableSearch = ref('');
-const tablePage = ref(1);
-const tablePageSize = ref(10);
-
-const drawerVisible = ref(false);
-const drawerData = ref<any>(null);
-
-const trendChartRef = ref<HTMLElement | null>(null);
-const pieChartRef = ref<HTMLElement | null>(null);
-let trendChart: echarts.ECharts | null = null;
-let pieChart: echarts.ECharts | null = null;
-
-const kpis = ref({
-  grossRevenue: 0,
-  revenueChange: 0,
-  grossProfit: 0,
-  profitChange: 0,
-  totalOrders: 0,
-  orderChange: 0,
-  cancelledOrders: 0,
-  aov: 0,
-  aovChange: 0,
-});
-
-const revenueTrendData = ref<any[]>([]);
-
-const topMotorbikes = ref<any[]>([]);
-
-const topParts = ref<any[]>([]);
-
-const topEmployees = ref<any[]>([]);
-
-const detailData = ref<any[]>([]);
-
-const filteredDetailData = computed(() => {
-  let data = detailData.value;
-  if (filterCategory.value !== 'all') {
-    data = data.map((item) => {
-      let catRevenue = 0;
-      if (filterCategory.value === 'motorbike') catRevenue = item.motorbikeRevenue;
-      else if (filterCategory.value === 'parts') catRevenue = item.partsRevenue;
-      else if (filterCategory.value === 'service') catRevenue = item.serviceRevenue;
-      return { ...item, totalRevenue: catRevenue };
-    });
-  }
-  if (tableSearch.value) {
-    const q = tableSearch.value.toLowerCase();
-    data = data.filter((item) => item.date.toLowerCase().includes(q));
-  }
-  return data;
-});
-
-const paginatedDetailData = computed(() => {
-  const start = (tablePage.value - 1) * tablePageSize.value;
-  return filteredDetailData.value.slice(start, start + tablePageSize.value);
-});
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
-function formatDate(dateStr: string) {
-  const d = new Date(dateStr);
-  return d.toLocaleDateString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-}
-
-function getOrderTypeTag(type: string): 'success' | 'warning' | 'info' {
-  const map: Record<string, 'success' | 'warning' | 'info'> = {
-    motorbike: 'success',
-    parts: 'warning',
-    service: 'info',
-  };
-  return map[type] || 'info';
-}
-
-function getStatusTag(status: string): 'success' | 'warning' | 'info' {
-  const map: Record<string, 'success' | 'warning' | 'info'> = {
-    'Đã thanh toán': 'success',
-    'Chưa TT': 'warning',
-    COD: 'info',
-  };
-  return map[status] || 'info';
-}
-
-function handleFilterChange() {
-  tablePage.value = 1;
-}
-
-function handleTableSearch() {
-  tablePage.value = 1;
-}
-
-function handleSizeChange() {
-  tablePage.value = 1;
-}
-
-function handlePageChange() {
-}
-
-function handleViewDetail(row: any) {
-  drawerData.value = row;
-  drawerVisible.value = true;
-}
-
-function handleExportExcel() {
-  ElMessage.success('Đang xuất Excel... (chức năng demo)');
-}
-
-function handleExportPdf() {
-  ElMessage.success('Đang xuất PDF... (chức năng demo)');
-}
-
-async function fetchData() {
-  try {
-    const res: AdminRevenueAnalysisResponse = await statisticsApi.getRevenueAnalysis();
-
-    if (res.summary) {
-      kpis.value = {
-        grossRevenue: Number(res.summary.monthlyRevenue || 0),
-        revenueChange: Number(res.summary.revenueChangePercentage || 0),
-        grossProfit: Number(res.summary.monthlyProfit || 0),
-        profitChange: 0,
-        totalOrders: res.summary.pendingOrdersCount || 0,
-        orderChange: 0,
-        cancelledOrders: res.summary.overdueOrdersCount || 0,
-        aov:
-          res.summary.monthlyRevenue && res.summary.pendingOrdersCount
-            ? Math.round(Number(res.summary.monthlyRevenue) / res.summary.pendingOrdersCount)
-            : 0,
-        aovChange: 0,
-      };
-    }
-
-    if (res.revenueTrend && res.revenueTrend.length > 0) {
-      revenueTrendData.value = res.revenueTrend.map((r) => ({
-        date: r.reportDay,
-        motorbike: 0,
-        parts: 0,
-        service: 0,
-      }));
-    }
-
-    if (res.topProductsByRevenue && res.topProductsByRevenue.length > 0) {
-      topMotorbikes.value = res.topProductsByRevenue.slice(0, 5).map((p) => ({
-        name: p.productName || '',
-        quantity: p.unitsSold || 0,
-        revenue: Number(p.revenue || 0),
-      }));
-      topParts.value = [];
-    }
-
-    if (res.dailyTableData && res.dailyTableData.length > 0) {
-      const mapped = res.dailyTableData.map((r) => ({
-        date: r.reportDay,
-        motorbikeRevenue: 0,
-        partsRevenue: 0,
-        serviceRevenue: 0,
-        totalRevenue: Number(r.totalRevenue || 0),
-        orderCount: r.orderCount || 0,
-        orders: [],
-      }));
-      detailData.value.splice(0, detailData.value.length, ...mapped);
-    }
-  } catch (error) {
-    console.error('Failed to fetch sales report:', error);
-    ElMessage.error('Không thể tải dữ liệu báo cáo');
-  }
-}
-
-function renderCharts() {
-  if (trendChartRef.value) {
-    if (!trendChart) {
-      trendChart = echarts.init(trendChartRef.value);
-    }
-    const dates = revenueTrendData.value.map((r) => {
-      const d = new Date(r.date);
-      return `${d.getDate()}/${d.getMonth() + 1}`;
-    });
-    trendChart.setOption({
-      backgroundColor: 'transparent',
-      tooltip: {
-        trigger: 'axis',
-        formatter: (params: any) => {
-          let html = `<strong>${params[0].axisValue}</strong><br/>`;
-          params.forEach((p: any) => {
-            html += `${p.marker} ${p.seriesName}: ${formatCurrency(p.value)}<br/>`;
-          });
-          return html;
-        },
-      },
-      legend: {
-        data: ['Xe máy', 'Phụ tùng', 'Dịch vụ xưởng'],
-        textStyle: { color: 'var(--el-text-color-secondary, #909399)' },
-        top: 0,
-      },
-      grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-      xAxis: {
-        type: 'category',
-        boundaryGap: false,
-        data: dates,
-        axisLabel: { color: 'var(--el-text-color-secondary, #909399)' },
-        axisLine: {
-          lineStyle: { color: 'var(--el-border-color-light, #e4e7ed)' },
-        },
-      },
-      yAxis: {
-        type: 'value',
-        axisLabel: {
-          color: 'var(--el-text-color-secondary, #909399)',
-          formatter: (v: number) => (v >= 1000000 ? `${v / 1000000}tr` : `${v / 1000}k`),
-        },
-        splitLine: {
-          lineStyle: { color: 'var(--el-border-color-lighter, #f0f0f0)' },
-        },
-      },
-      series: [
-        {
-          name: 'Xe máy',
-          type: 'line',
-          smooth: true,
-          data: revenueTrendData.value.map((r) => r.motorbike),
-          itemStyle: { color: '#409eff' },
-          lineStyle: { color: '#409eff' },
-          areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(64, 158, 255, 0.25)' },
-              { offset: 1, color: 'rgba(64, 158, 255, 0)' },
-            ]),
-          },
-        },
-        {
-          name: 'Phụ tùng',
-          type: 'line',
-          smooth: true,
-          data: revenueTrendData.value.map((r) => r.parts),
-          itemStyle: { color: '#67c23a' },
-          lineStyle: { color: '#67c23a' },
-          areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(103, 194, 58, 0.2)' },
-              { offset: 1, color: 'rgba(103, 194, 58, 0)' },
-            ]),
-          },
-        },
-        {
-          name: 'Dịch vụ xưởng',
-          type: 'line',
-          smooth: true,
-          data: revenueTrendData.value.map((r) => r.service),
-          itemStyle: { color: '#e6a23c' },
-          lineStyle: { color: '#e6a23c' },
-          areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(230, 162, 60, 0.2)' },
-              { offset: 1, color: 'rgba(230, 162, 60, 0)' },
-            ]),
-          },
-        },
-      ],
-    });
-  }
-
-  if (pieChartRef.value) {
-    if (!pieChart) pieChart = echarts.init(pieChartRef.value);
-    const totalMotorbike = revenueTrendData.value.reduce((s, r) => s + r.motorbike, 0);
-    const totalParts = revenueTrendData.value.reduce((s, r) => s + r.parts, 0);
-    const totalService = revenueTrendData.value.reduce((s, r) => s + r.service, 0);
-    const grandTotal = totalMotorbike + totalParts + totalService;
-    pieChart.setOption({
-      backgroundColor: 'transparent',
-      tooltip: {
-        trigger: 'item',
-        formatter: (params: any) =>
-          `${params.name}<br/>${formatCurrency(params.value)} (${((params.value / grandTotal) * 100).toFixed(1)}%)`,
-      },
-      legend: {
-        orient: 'vertical',
-        right: 10,
-        top: 'center',
-        textStyle: { color: 'var(--el-text-color-regular, #606266)' },
-      },
-      series: [
-        {
-          type: 'pie',
-          radius: ['40%', '70%'],
-          center: ['35%', '50%'],
-          avoidLabelOverlap: false,
-          itemStyle: {
-            borderRadius: 6,
-            borderColor: 'var(--el-bg-color-overlay, #fff)',
-            borderWidth: 2,
-          },
-          label: {
-            show: true,
-            formatter: '{b}\n{d}%',
-            color: 'var(--el-text-color-regular, #606266)',
-          },
-          emphasis: {
-            label: { show: true, fontSize: 16, fontWeight: 'bold' },
-          },
-          data: [
-            {
-              value: totalMotorbike,
-              name: 'Xe máy',
-              itemStyle: { color: '#409eff' },
-            },
-            {
-              value: totalParts,
-              name: 'Phụ tùng',
-              itemStyle: { color: '#67c23a' },
-            },
-            {
-              value: totalService,
-              name: 'Dịch vụ xưởng',
-              itemStyle: { color: '#e6a23c' },
-            },
-          ],
-        },
-      ],
-    });
-  }
-}
-
-function handleResize() {
-  trendChart?.resize();
-  pieChart?.resize();
-}
-
-onMounted(async () => {
-  await fetchData();
-  renderCharts();
-  window.addEventListener('resize', handleResize);
-});
-
-onUnmounted(() => {
-  window.removeEventListener('resize', handleResize);
-  trendChart?.dispose();
-  pieChart?.dispose();
-});
-</script>
 <style scoped lang="scss">
 .sales-report-page {
   padding: 16px;

@@ -1,3 +1,186 @@
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import {
+  Box,
+  Picture,
+  Check,
+  Camera,
+  CircleCheck,
+  SuccessFilled,
+  Back,
+} from '@element-plus/icons-vue';
+import { getReturnDetail, inspectReturn } from '@/api/logistics/returns';
+import type { ReturnDetailDto, InspectReturnCommand } from '@/domain/logistics/returns.types';
+import { FileApi } from '@/api/operations/file.api';
+
+defineOptions({ name: 'ReturnDetail' });
+
+const route = useRoute();
+const router = useRouter();
+
+const detail = ref<ReturnDetailDto | null>(null);
+const loadingDetail = ref(false);
+
+const inspectForm = ref<InspectReturnCommand>({
+  boxCondition: '',
+  productCondition: '',
+  returnProofImage: '',
+  returnInternalNote: '',
+  action: '',
+  refundAmount: 0,
+  returnShippingCost: 0,
+});
+const submitting = ref(false);
+const fileInput = ref<HTMLInputElement | null>(null);
+
+onMounted(() => {
+  const id = Number(route.params.id);
+  if (id) {
+    fetchDetail(id);
+  }
+});
+
+const fetchDetail = async (id: number) => {
+  loadingDetail.value = true;
+  try {
+    const res = await getReturnDetail(id);
+    detail.value = res as unknown as ReturnDetailDto;
+
+    inspectForm.value = {
+      boxCondition: detail.value?.boxCondition || 'Còn nguyên vẹn',
+      productCondition: detail.value?.productCondition || 'Sử dụng tốt',
+      returnProofImage: detail.value?.returnProofImage || '',
+      returnInternalNote: detail.value?.returnInternalNote || '',
+      action: '',
+      refundAmount:
+        detail.value?.refundAmount !== undefined && detail.value?.refundAmount > 0
+          ? detail.value.refundAmount
+          : detail.value?.codAmount || 0,
+      returnShippingCost:
+        detail.value?.returnShippingCost !== undefined && detail.value?.returnShippingCost > 0
+          ? detail.value.returnShippingCost
+          : Math.round((detail.value?.shippingCost || 0) * 0.5),
+    };
+  } catch (_error) {
+    ElMessage.error('Lỗi khi tải chi tiết hàng hoàn');
+    goBack();
+  } finally {
+    loadingDetail.value = false;
+  }
+};
+
+const goBack = () => {
+  router.push({ name: 'OrderLogisticsReturns' });
+};
+
+const handleUploadClick = () => {
+  fileInput.value?.click();
+};
+
+const onFileChange = async (e: Event) => {
+  const target = e.target as HTMLInputElement;
+  if (target.files && target.files.length > 0) {
+    const file = target.files[0];
+    try {
+      const res = await FileApi.uploadProductImage(file);
+      const data = (res as any).data || res;
+      inspectForm.value.returnProofImage = data.publicUrl;
+      ElMessage.success('Tải ảnh bằng chứng thành công!');
+    } catch (error) {
+      console.error(error);
+      ElMessage.error('Không thể tải ảnh lên hệ thống.');
+    }
+  }
+};
+
+const submitInspection = async () => {
+  if (!detail.value) return;
+
+  if (!inspectForm.value.boxCondition || !inspectForm.value.productCondition) {
+    ElMessage.warning('Vui lòng nhập tình trạng hộp và phụ tùng');
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm(
+      `Xác nhận lưu thông tin kiểm định và chuyển Admin phê duyệt?`,
+      'Xác nhận chuyển',
+      {
+        confirmButtonText: 'Xác nhận',
+        cancelButtonText: 'Hủy',
+        type: 'info',
+      }
+    );
+
+    submitting.value = true;
+    inspectForm.value.action = '';
+
+    await inspectReturn(detail.value.id, inspectForm.value);
+
+    ElMessage.success(`Chuyển Admin phê duyệt thành công`);
+
+    fetchDetail(detail.value.id);
+  } catch (e: any) {
+    if (e !== 'cancel') {
+      ElMessage.error('Có lỗi xảy ra khi xử lý');
+    }
+  } finally {
+    submitting.value = false;
+  }
+};
+
+const getReasonAlertType = (reason: string) => {
+  const r = reason.toLowerCase();
+  if (r.includes('bom') || r.includes('không nhận')) return 'warning';
+  return 'error';
+};
+
+const getStatusTag = (status: string | number): 'danger' | 'warning' | 'success' | 'info' => {
+  const strStatus = String(status).toLowerCase();
+  const map: Record<string, 'danger' | 'warning' | 'success' | 'info'> = {
+    pending: 'danger',
+    '0': 'danger',
+    inspecting: 'warning',
+    '1': 'warning',
+    completed: 'success',
+    '2': 'success',
+  };
+  return map[strStatus] || 'info';
+};
+
+const getStatusLabel = (status: string | number) => {
+  const strStatus = String(status).toLowerCase();
+  const map: Record<string, string> = {
+    pending: 'Chờ kiểm tra',
+    '0': 'Chờ kiểm tra',
+    inspecting: 'Đang kiểm tra',
+    '1': 'Đang kiểm tra',
+    completed: 'Đã hoàn tất',
+    '2': 'Đã hoàn tất',
+  };
+  return map[strStatus] || String(status);
+};
+
+const getActionLabel = (action?: string) => {
+  if (!action) return 'Chưa xử lý';
+  const map: Record<string, string> = {
+    restock: 'Nhập lại kho bán lẻ',
+    defect: 'Cách ly chờ hủy',
+    refund: 'Hoàn tiền cho khách',
+  };
+  return map[action] || action;
+};
+
+const formatCurrency = (value: number) => {
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(value);
+};
+</script>
+
 <template>
   <div
     class="resp-page returns-detail-page p-6 flex flex-col gap-6 animate__animated animate__fadeIn"
@@ -233,189 +416,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { ElMessage, ElMessageBox } from 'element-plus';
-import {
-  Box,
-  Picture,
-  Check,
-  Camera,
-  CircleCheck,
-  SuccessFilled,
-  Back,
-} from '@element-plus/icons-vue';
-import { getReturnDetail, inspectReturn } from '@/api/logistics/returns';
-import type { ReturnDetailDto, InspectReturnCommand } from '@/domain/logistics/returns.types';
-import { FileApi } from '@/api/operations/file.api';
-
-defineOptions({ name: 'ReturnDetail' });
-
-const route = useRoute();
-const router = useRouter();
-
-const detail = ref<ReturnDetailDto | null>(null);
-const loadingDetail = ref(false);
-
-const inspectForm = ref<InspectReturnCommand>({
-  boxCondition: '',
-  productCondition: '',
-  returnProofImage: '',
-  returnInternalNote: '',
-  action: '',
-  refundAmount: 0,
-  returnShippingCost: 0,
-});
-const submitting = ref(false);
-const fileInput = ref<HTMLInputElement | null>(null);
-
-onMounted(() => {
-  const id = Number(route.params.id);
-  if (id) {
-    fetchDetail(id);
-  }
-});
-
-const fetchDetail = async (id: number) => {
-  loadingDetail.value = true;
-  try {
-    const res = await getReturnDetail(id);
-    detail.value = res as unknown as ReturnDetailDto;
-
-    inspectForm.value = {
-      boxCondition: detail.value?.boxCondition || 'Còn nguyên vẹn',
-      productCondition: detail.value?.productCondition || 'Sử dụng tốt',
-      returnProofImage: detail.value?.returnProofImage || '',
-      returnInternalNote: detail.value?.returnInternalNote || '',
-      action: '',
-      refundAmount:
-        detail.value?.refundAmount !== undefined && detail.value?.refundAmount > 0
-          ? detail.value.refundAmount
-          : detail.value?.codAmount || 0,
-      returnShippingCost:
-        detail.value?.returnShippingCost !== undefined && detail.value?.returnShippingCost > 0
-          ? detail.value.returnShippingCost
-          : Math.round((detail.value?.shippingCost || 0) * 0.5),
-    };
-  } catch (_error) {
-    ElMessage.error('Lỗi khi tải chi tiết hàng hoàn');
-    goBack();
-  } finally {
-    loadingDetail.value = false;
-  }
-};
-
-const goBack = () => {
-  router.push({ name: 'OrderLogisticsReturns' });
-};
-
-const handleUploadClick = () => {
-  fileInput.value?.click();
-};
-
-const onFileChange = async (e: Event) => {
-  const target = e.target as HTMLInputElement;
-  if (target.files && target.files.length > 0) {
-    const file = target.files[0];
-    try {
-      const res = await FileApi.uploadProductImage(file);
-      const data = (res as any).data || res;
-      inspectForm.value.returnProofImage = data.publicUrl;
-      ElMessage.success('Tải ảnh bằng chứng thành công!');
-    } catch (error) {
-      console.error(error);
-      ElMessage.error('Không thể tải ảnh lên hệ thống.');
-    }
-  }
-};
-
-const submitInspection = async () => {
-  if (!detail.value) return;
-
-  if (!inspectForm.value.boxCondition || !inspectForm.value.productCondition) {
-    ElMessage.warning('Vui lòng nhập tình trạng hộp và phụ tùng');
-    return;
-  }
-
-  try {
-    await ElMessageBox.confirm(
-      `Xác nhận lưu thông tin kiểm định và chuyển Admin phê duyệt?`,
-      'Xác nhận chuyển',
-      {
-        confirmButtonText: 'Xác nhận',
-        cancelButtonText: 'Hủy',
-        type: 'info',
-      }
-    );
-
-    submitting.value = true;
-    inspectForm.value.action = ''; 
-
-    await inspectReturn(detail.value.id, inspectForm.value);
-
-    ElMessage.success(`Chuyển Admin phê duyệt thành công`);
-
-    fetchDetail(detail.value.id);
-  } catch (e: any) {
-    if (e !== 'cancel') {
-      ElMessage.error('Có lỗi xảy ra khi xử lý');
-    }
-  } finally {
-    submitting.value = false;
-  }
-};
-
-const getReasonAlertType = (reason: string) => {
-  const r = reason.toLowerCase();
-  if (r.includes('bom') || r.includes('không nhận')) return 'warning';
-  return 'error';
-};
-
-const getStatusTag = (status: string | number): 'danger' | 'warning' | 'success' | 'info' => {
-  const strStatus = String(status).toLowerCase();
-  const map: Record<string, 'danger' | 'warning' | 'success' | 'info'> = {
-    pending: 'danger',
-    '0': 'danger',
-    inspecting: 'warning',
-    '1': 'warning',
-    completed: 'success',
-    '2': 'success',
-  };
-  return map[strStatus] || 'info';
-};
-
-const getStatusLabel = (status: string | number) => {
-  const strStatus = String(status).toLowerCase();
-  const map: Record<string, string> = {
-    pending: 'Chờ kiểm tra',
-    '0': 'Chờ kiểm tra',
-    inspecting: 'Đang kiểm tra',
-    '1': 'Đang kiểm tra',
-    completed: 'Đã hoàn tất',
-    '2': 'Đã hoàn tất',
-  };
-  return map[strStatus] || String(status);
-};
-
-const getActionLabel = (action?: string) => {
-  if (!action) return 'Chưa xử lý';
-  const map: Record<string, string> = {
-    restock: 'Nhập lại kho bán lẻ',
-    defect: 'Cách ly chờ hủy',
-    refund: 'Hoàn tiền cho khách',
-  };
-  return map[action] || action;
-};
-
-const formatCurrency = (value: number) => {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(value);
-};
-</script>
 
 <style scoped lang="scss">
 .border-color {

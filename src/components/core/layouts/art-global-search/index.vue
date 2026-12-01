@@ -1,100 +1,6 @@
-<template>
-  <div class="layout-search">
-    <ElDialog
-      v-model="showSearchDialog"
-      width="600"
-      :show-close="false"
-      :lock-scroll="false"
-      modal-class="search-modal"
-      @close="closeSearchDialog"
-    >
-      <ElInput
-        v-model.trim="searchVal"
-        :placeholder="$t('search.placeholder')"
-        @input="search"
-        @blur="searchBlur"
-        ref="searchInput"
-        :prefix-icon="Search"
-        class="h-12"
-      >
-        <template #suffix>
-          <div
-            class="h-4.5 flex-cc rounded border border-g-300 dark:!bg-g-200/50 !bg-box px-1.5 text-g-500"
-          >
-            <ArtSvgIcon icon="fluent:arrow-enter-left-20-filled" />
-          </div>
-        </template>
-      </ElInput>
-      <ElScrollbar class="mt-5" max-height="370px" ref="searchResultScrollbar" always>
-        <div class="result w-full" v-show="searchResult.length">
-          <div
-            class="box !mt-0 c-p text-base leading-none"
-            v-for="(item, index) in searchResult"
-            :key="index"
-          >
-            <div
-              class="mt-2 h-12 flex-cb rounded-custom-sm bg-g-200/80 px-4 text-sm text-g-700"
-              :class="isHighlighted(index) ? 'highlighted !bg-theme/70 !text-white' : ''"
-              @click="searchGoPage(item)"
-              @mouseenter="highlightOnHover(index)"
-            >
-              {{ formatMenuTitle(item.meta.title) }}
-              <ArtSvgIcon v-show="isHighlighted(index)" icon="fluent:arrow-enter-left-20-filled" />
-            </div>
-          </div>
-        </div>
-
-        <div v-show="!searchVal && searchResult.length === 0 && historyResult.length > 0">
-          <p class="text-xs text-g-500">{{ $t('search.historyTitle') }}</p>
-          <div class="mt-1.5 w-full">
-            <div
-              class="box mt-2 h-12 c-p flex-cb rounded-custom-sm bg-g-200/80 px-4 text-sm text-g-800"
-              v-for="(item, index) in historyResult"
-              :key="index"
-              :class="
-                historyHIndex === index
-                  ? 'highlighted !bg-theme/70 !text-white [&_.selected-icon]:!text-white'
-                  : ''
-              "
-              @click="searchGoPage(item)"
-              @mouseenter="highlightOnHoverHistory(index)"
-            >
-              {{ formatMenuTitle(item.meta.title) }}
-              <div
-                class="size-5 selected-icon select-none rounded-full text-g-500 flex-cc c-p"
-                @click.stop="deleteHistory(index)"
-              >
-                <ArtSvgIcon icon="ri:close-large-fill" class="text-xs" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </ElScrollbar>
-
-      <template #footer>
-        <div class="dialog-footer box-border flex-c border-t-d pt-4.5 pb-1">
-          <div class="flex-cc">
-            <ArtSvgIcon icon="fluent:arrow-enter-left-20-filled" class="keyboard" />
-            <span class="mr-3.5 text-xs text-g-700">{{ $t('search.selectKeydown') }}</span>
-          </div>
-          <div class="flex-c">
-            <ArtSvgIcon icon="ri:arrow-up-wide-fill" class="keyboard" />
-            <ArtSvgIcon icon="ri:arrow-down-wide-fill" class="keyboard" />
-            <span class="mr-3.5 text-xs text-g-700">{{ $t('search.switchKeydown') }}</span>
-          </div>
-          <div class="flex-c">
-            <i class="keyboard !w-8 flex-cc"><p class="text-[10px] font-medium">ESC</p></i>
-            <span class="mr-3.5 text-xs text-g-700">{{ $t('search.exitKeydown') }}</span>
-          </div>
-        </div>
-      </template>
-    </ElDialog>
-  </div>
-</template>
-
 <script lang="ts" setup>
 import { useUserStore } from '@/application/store/user';
-import { AppRouteRecord } from '@/types/router';
+import type { AppRouteRecord } from '@/types/router';
 import { Search } from '@element-plus/icons-vue';
 import { mittBus } from '@/common/utils/sys';
 import { useMenuStore } from '@/application/store/menu';
@@ -354,6 +260,101 @@ const highlightOnHoverHistory = (index: number) => {
   }
 };
 </script>
+
+<template>
+  <div class="layout-search">
+    <ElDialog
+      v-model="showSearchDialog"
+      width="600"
+      :show-close="false"
+      :lock-scroll="false"
+      modal-class="search-modal"
+      @close="closeSearchDialog"
+    >
+      <ElInput
+        v-model.trim="searchVal"
+        :placeholder="$t('search.placeholder')"
+        @input="search"
+        @blur="searchBlur"
+        ref="searchInput"
+        :prefix-icon="Search"
+        class="h-12"
+      >
+        <template #suffix>
+          <div
+            class="h-4.5 flex-cc rounded border border-g-300 dark:!bg-g-200/50 !bg-box px-1.5 text-g-500"
+          >
+            <ArtSvgIcon icon="fluent:arrow-enter-left-20-filled" />
+          </div>
+        </template>
+      </ElInput>
+      <ElScrollbar class="mt-5" max-height="370px" ref="searchResultScrollbar" always>
+        <div class="result w-full" v-show="searchResult.length">
+          <div
+            class="box !mt-0 c-p text-base leading-none"
+            v-for="(item, index) in searchResult"
+            :key="index"
+          >
+            <div
+              class="mt-2 h-12 flex-cb rounded-custom-sm bg-g-200/80 px-4 text-sm text-g-700"
+              :class="isHighlighted(index) ? 'highlighted !bg-theme/70 !text-white' : ''"
+              @click="searchGoPage(item)"
+              @mouseenter="highlightOnHover(index)"
+            >
+              {{ formatMenuTitle(item.meta.title) }}
+              <ArtSvgIcon v-show="isHighlighted(index)" icon="fluent:arrow-enter-left-20-filled" />
+            </div>
+          </div>
+        </div>
+
+        <div v-show="!searchVal && searchResult.length === 0 && historyResult.length > 0">
+          <p class="text-xs text-g-500">{{ $t('search.historyTitle') }}</p>
+          <div class="mt-1.5 w-full">
+            <div
+              class="box mt-2 h-12 c-p flex-cb rounded-custom-sm bg-g-200/80 px-4 text-sm text-g-800"
+              v-for="(item, index) in historyResult"
+              :key="index"
+              :class="
+                historyHIndex === index
+                  ? 'highlighted !bg-theme/70 !text-white [&_.selected-icon]:!text-white'
+                  : ''
+              "
+              @click="searchGoPage(item)"
+              @mouseenter="highlightOnHoverHistory(index)"
+            >
+              {{ formatMenuTitle(item.meta.title) }}
+              <div
+                class="size-5 selected-icon select-none rounded-full text-g-500 flex-cc c-p"
+                @click.stop="deleteHistory(index)"
+              >
+                <ArtSvgIcon icon="ri:close-large-fill" class="text-xs" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </ElScrollbar>
+
+      <template #footer>
+        <div class="dialog-footer box-border flex-c border-t-d pt-4.5 pb-1">
+          <div class="flex-cc">
+            <ArtSvgIcon icon="fluent:arrow-enter-left-20-filled" class="keyboard" />
+            <span class="mr-3.5 text-xs text-g-700">{{ $t('search.selectKeydown') }}</span>
+          </div>
+          <div class="flex-c">
+            <ArtSvgIcon icon="ri:arrow-up-wide-fill" class="keyboard" />
+            <ArtSvgIcon icon="ri:arrow-down-wide-fill" class="keyboard" />
+            <span class="mr-3.5 text-xs text-g-700">{{ $t('search.switchKeydown') }}</span>
+          </div>
+          <div class="flex-c">
+            <i class="keyboard !w-8 flex-cc"><p class="text-[10px] font-medium">ESC</p></i>
+            <span class="mr-3.5 text-xs text-g-700">{{ $t('search.exitKeydown') }}</span>
+          </div>
+        </div>
+      </template>
+    </ElDialog>
+  </div>
+</template>
+
 <style lang="scss" scoped>
 .layout-search {
   :deep(.search-modal) {

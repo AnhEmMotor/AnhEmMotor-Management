@@ -1,3 +1,158 @@
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
+import { ElMessage } from 'element-plus';
+import { getVoucherById } from '@/api/marketing/voucher.api';
+import dayjs from 'dayjs';
+
+defineOptions({ name: 'CustomerVoucherDetail' });
+
+const router = useRouter();
+const route = useRoute();
+
+interface VoucherDetail {
+  id: number;
+  code: string;
+  name: string;
+  applyFor: 'ALL' | 'VEHICLE' | 'PART';
+  channel: 'ALL' | 'STORE' | 'WEBSITE';
+  type: 'PUBLIC' | 'PRIVATE';
+  discountType: 'PERCENT' | 'AMOUNT';
+  discountValue: number;
+  maxDiscountAmount?: number;
+  validFrom: string;
+  validTo: string;
+  createdAt?: string;
+  assignedCustomerIds: number[];
+}
+
+const loading = ref(true);
+const voucher = ref<VoucherDetail | null>(null);
+
+const formatCurrency = (val?: number) => {
+  if (!val && val !== 0) return '0đ';
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(val);
+};
+const formatDateTime = (val: string) => dayjs(val).format('DD/MM/YYYY HH:mm');
+
+const isExpired = computed(() =>
+  voucher.value ? dayjs().isAfter(dayjs(voucher.value.validTo)) : false
+);
+const isUpcoming = computed(() =>
+  voucher.value ? dayjs().isBefore(dayjs(voucher.value.validFrom)) : false
+);
+
+const daysLeft = computed(() =>
+  voucher.value ? Math.max(0, dayjs(voucher.value.validTo).diff(dayjs(), 'day')) : 0
+);
+const daysToStart = computed(() =>
+  voucher.value ? Math.max(0, dayjs(voucher.value.validFrom).diff(dayjs(), 'day')) : 0
+);
+
+const progressPercent = computed(() => {
+  if (!voucher.value || isUpcoming.value) return 0;
+  if (isExpired.value) return 100;
+  const total = dayjs(voucher.value.validTo).diff(dayjs(voucher.value.validFrom), 'minute');
+  const elapsed = dayjs().diff(dayjs(voucher.value.validFrom), 'minute');
+  return Math.min(100, Math.max(0, Math.round((elapsed / total) * 100)));
+});
+
+const progressLabel = computed(() => {
+  if (isUpcoming.value) return 'Chưa bắt đầu';
+  if (isExpired.value) return 'Đã kết thúc';
+  return `${progressPercent.value}% đã qua`;
+});
+
+const statusTag = computed(() => {
+  if (isUpcoming.value)
+    return {
+      label: 'Sắp diễn ra',
+      type: 'primary' as const,
+      progressColor: 'bg-blue-400',
+    };
+  if (isExpired.value)
+    return {
+      label: 'Đã hết hạn',
+      type: 'info' as const,
+      progressColor: 'bg-gray-400',
+    };
+  return {
+    label: 'Đang hoạt động',
+    type: 'success' as const,
+    progressColor: 'bg-emerald-500',
+  };
+});
+
+const applyForConfig = computed(() => {
+  switch (voucher.value?.applyFor) {
+    case 'VEHICLE':
+      return {
+        label: 'Chỉ Xe máy',
+        icon: 'ri:motorbike-line',
+        color: 'text-emerald-500',
+      };
+    case 'PART':
+      return {
+        label: 'Chỉ Phụ tùng',
+        icon: 'ri:tools-line',
+        color: 'text-purple-500',
+      };
+    default:
+      return {
+        label: 'Xe & Phụ tùng',
+        icon: 'ri:function-line',
+        color: 'text-blue-500',
+      };
+  }
+});
+const channelConfig = computed(() => {
+  switch (voucher.value?.channel) {
+    case 'STORE':
+      return {
+        label: 'Cửa hàng',
+        icon: 'ri:store-2-line',
+        color: 'text-emerald-500',
+      };
+    case 'WEBSITE':
+      return {
+        label: 'Website',
+        icon: 'ri:global-line',
+        color: 'text-orange-500',
+      };
+    default:
+      return {
+        label: 'Tất cả kênh',
+        icon: 'ri:store-3-line',
+        color: 'text-blue-500',
+      };
+  }
+});
+
+const goBack = () => router.push('/Marketing/customer/voucher');
+const goEdit = () => router.push(`/Marketing/customer/voucher/save?id=${voucher.value?.id}`);
+
+onMounted(async () => {
+  const id = Number(route.params.id);
+  if (!id) {
+    ElMessage.error('ID voucher không hợp lệ');
+    goBack();
+    return;
+  }
+  try {
+    const res: any = await getVoucherById(id);
+    voucher.value = res?.value ?? res?.data ?? res ?? null;
+    if (!voucher.value) ElMessage.error('Không tìm thấy voucher');
+  } catch {
+    ElMessage.error('Không thể tải thông tin voucher');
+  } finally {
+    loading.value = false;
+  }
+});
+</script>
+
 <template>
   <div class="resp-page voucher-detail-page flex flex-col gap-5 pb-10">
     <div v-if="loading" class="flex items-center justify-center py-20">
@@ -296,161 +451,6 @@
     </template>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { ElMessage } from 'element-plus';
-import { getVoucherById } from '@/api/marketing/voucher.api';
-import dayjs from 'dayjs';
-
-defineOptions({ name: 'CustomerVoucherDetail' });
-
-const router = useRouter();
-const route = useRoute();
-
-interface VoucherDetail {
-  id: number;
-  code: string;
-  name: string;
-  applyFor: 'ALL' | 'VEHICLE' | 'PART';
-  channel: 'ALL' | 'STORE' | 'WEBSITE';
-  type: 'PUBLIC' | 'PRIVATE';
-  discountType: 'PERCENT' | 'AMOUNT';
-  discountValue: number;
-  maxDiscountAmount?: number;
-  validFrom: string;
-  validTo: string;
-  createdAt?: string;
-  assignedCustomerIds: number[];
-}
-
-const loading = ref(true);
-const voucher = ref<VoucherDetail | null>(null);
-
-const formatCurrency = (val?: number) => {
-  if (!val && val !== 0) return '0đ';
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(val);
-};
-const formatDateTime = (val: string) => dayjs(val).format('DD/MM/YYYY HH:mm');
-
-const isExpired = computed(() =>
-  voucher.value ? dayjs().isAfter(dayjs(voucher.value.validTo)) : false
-);
-const isUpcoming = computed(() =>
-  voucher.value ? dayjs().isBefore(dayjs(voucher.value.validFrom)) : false
-);
-
-const daysLeft = computed(() =>
-  voucher.value ? Math.max(0, dayjs(voucher.value.validTo).diff(dayjs(), 'day')) : 0
-);
-const daysToStart = computed(() =>
-  voucher.value ? Math.max(0, dayjs(voucher.value.validFrom).diff(dayjs(), 'day')) : 0
-);
-
-const progressPercent = computed(() => {
-  if (!voucher.value || isUpcoming.value) return 0;
-  if (isExpired.value) return 100;
-  const total = dayjs(voucher.value.validTo).diff(dayjs(voucher.value.validFrom), 'minute');
-  const elapsed = dayjs().diff(dayjs(voucher.value.validFrom), 'minute');
-  return Math.min(100, Math.max(0, Math.round((elapsed / total) * 100)));
-});
-
-const progressLabel = computed(() => {
-  if (isUpcoming.value) return 'Chưa bắt đầu';
-  if (isExpired.value) return 'Đã kết thúc';
-  return `${progressPercent.value}% đã qua`;
-});
-
-const statusTag = computed(() => {
-  if (isUpcoming.value)
-    return {
-      label: 'Sắp diễn ra',
-      type: 'primary' as const,
-      progressColor: 'bg-blue-400',
-    };
-  if (isExpired.value)
-    return {
-      label: 'Đã hết hạn',
-      type: 'info' as const,
-      progressColor: 'bg-gray-400',
-    };
-  return {
-    label: 'Đang hoạt động',
-    type: 'success' as const,
-    progressColor: 'bg-emerald-500',
-  };
-});
-
-const applyForConfig = computed(() => {
-  switch (voucher.value?.applyFor) {
-    case 'VEHICLE':
-      return {
-        label: 'Chỉ Xe máy',
-        icon: 'ri:motorbike-line',
-        color: 'text-emerald-500',
-      };
-    case 'PART':
-      return {
-        label: 'Chỉ Phụ tùng',
-        icon: 'ri:tools-line',
-        color: 'text-purple-500',
-      };
-    default:
-      return {
-        label: 'Xe & Phụ tùng',
-        icon: 'ri:function-line',
-        color: 'text-blue-500',
-      };
-  }
-});
-const channelConfig = computed(() => {
-  switch (voucher.value?.channel) {
-    case 'STORE':
-      return {
-        label: 'Cửa hàng',
-        icon: 'ri:store-2-line',
-        color: 'text-emerald-500',
-      };
-    case 'WEBSITE':
-      return {
-        label: 'Website',
-        icon: 'ri:global-line',
-        color: 'text-orange-500',
-      };
-    default:
-      return {
-        label: 'Tất cả kênh',
-        icon: 'ri:store-3-line',
-        color: 'text-blue-500',
-      };
-  }
-});
-
-const goBack = () => router.push('/Marketing/customer/voucher');
-const goEdit = () => router.push(`/Marketing/customer/voucher/save?id=${voucher.value?.id}`);
-
-onMounted(async () => {
-  const id = Number(route.params.id);
-  if (!id) {
-    ElMessage.error('ID voucher không hợp lệ');
-    goBack();
-    return;
-  }
-  try {
-    const res: any = await getVoucherById(id);
-    voucher.value = res?.value ?? res?.data ?? res ?? null;
-    if (!voucher.value) ElMessage.error('Không tìm thấy voucher');
-  } catch {
-    ElMessage.error('Không thể tải thông tin voucher');
-  } finally {
-    loading.value = false;
-  }
-});
-</script>
 
 <style lang="scss" scoped>
 .voucher-detail-page {

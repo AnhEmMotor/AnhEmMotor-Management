@@ -1,3 +1,116 @@
+<script setup lang="ts">
+import { ref, computed, markRaw } from 'vue';
+import { useRouter } from 'vue-router';
+import {
+  Document,
+  Picture,
+  DataAnalysis,
+  UserFilled,
+  Box,
+  Service,
+  Wallet,
+  Back,
+} from '@element-plus/icons-vue';
+import { useAuth } from '@/common/composables/useAuth';
+import { Permissions } from '@/domain/constants/permissions';
+import ArtHeaderBar from '@/components/core/layouts/art-header-bar/index.vue';
+import ArtGlobalComponent from '@/components/core/layouts/art-global-component/index.vue';
+
+const { hasAuth } = useAuth();
+const router = useRouter();
+
+const activeSection = ref('overview');
+
+function openSection(section: any) {
+  if (section.id === 'admin') {
+    router.push('/admin/manual');
+  } else if (section.id === 'factory') {
+    router.push('/factory/manual');
+  } else if (section.id === 'accountant') {
+    router.push('/Accountant/manual');
+  } else if (section.id === 'marketing') {
+    router.push('/Marketing/manual');
+  } else if (section.id === 'order') {
+    router.push('/Order/manual');
+  } else if (section.id === 'warehouse') {
+    router.push('/Warehouse/manual');
+  } else {
+    activeSection.value = section.id;
+  }
+}
+
+const sections = [
+  {
+    id: 'overview',
+    title: 'Tổng quan hệ thống',
+    subtitle: 'System Overview',
+    icon: markRaw(Document),
+    color: '#0284c7',
+    shadowColor: 'rgba(2, 132, 199, 0.15)',
+    hasAccess: true,
+  },
+  {
+    id: 'admin',
+    title: 'Ban Điều Hành & Chủ Showroom',
+    subtitle: 'Executive Overview',
+    icon: markRaw(DataAnalysis),
+    color: '#e11d48',
+    shadowColor: 'rgba(225, 29, 72, 0.25)',
+    hasAccess: hasAuth(Permissions.Admin.Module),
+  },
+  {
+    id: 'marketing',
+    title: 'Marketing',
+    subtitle: 'MARKETING WORKSPACE',
+    icon: markRaw(UserFilled),
+    color: '#059669',
+    shadowColor: 'rgba(5, 150, 105, 0.25)',
+    hasAccess: hasAuth(Permissions.Marketing.Module),
+  },
+  {
+    id: 'warehouse',
+    title: 'Quản Lý Kho & Hậu Cần',
+    subtitle: 'Inventory & Asset Logistics',
+    icon: markRaw(Box),
+    color: '#d97706',
+    shadowColor: 'rgba(217, 119, 6, 0.15)',
+    hasAccess: hasAuth(Permissions.Warehouse.Module),
+  },
+  {
+    id: 'factory',
+    title: 'Dịch Vụ & Xưởng Sửa Chữa',
+    subtitle: 'Workshop Operations',
+    icon: markRaw(Service),
+    color: '#2563eb',
+    shadowColor: 'rgba(37, 99, 235, 0.15)',
+    hasAccess: hasAuth(Permissions.Factory.Module),
+  },
+  {
+    id: 'accountant',
+    title: 'Kế Toán, Lương & Thuế',
+    subtitle: 'Financial & Compliance',
+    icon: markRaw(Wallet),
+    color: '#7c3aed',
+    shadowColor: 'rgba(124, 58, 237, 0.15)',
+    hasAccess: hasAuth(Permissions.Accountant.Module),
+  },
+  {
+    id: 'order',
+    title: 'Đơn hàng & Vận chuyển',
+    subtitle: 'Order & Transer Workspace',
+    icon: markRaw(Wallet),
+    color: '#0284c7',
+    shadowColor: 'rgba(2, 132, 199, 0.15)',
+    hasAccess: hasAuth(Permissions.Order.Module),
+  },
+];
+
+const availableSections = computed(() => sections.filter((s) => s.hasAccess));
+const currentSectionData = computed(() =>
+  availableSections.value.find((s) => s.id === activeSection.value)
+);
+</script>
+
 <template>
   <div class="manual-layout h-screen flex flex-col overflow-hidden relative">
     <img src="@/assets/images/HDSD.jpg" class="manual-image-bg" alt="background" />
@@ -142,119 +255,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed, markRaw } from 'vue';
-import { useRouter } from 'vue-router';
-import {
-  Document,
-  Picture,
-  DataAnalysis,
-  UserFilled,
-  Box,
-  Service,
-  Wallet,
-  Back,
-} from '@element-plus/icons-vue';
-import { useAuth } from '@/common/composables/useAuth';
-import { Permissions } from '@/domain/constants/permissions';
-import ArtHeaderBar from '@/components/core/layouts/art-header-bar/index.vue';
-import ArtGlobalComponent from '@/components/core/layouts/art-global-component/index.vue';
-
-const { hasAuth } = useAuth();
-const router = useRouter();
-
-const activeSection = ref('overview');
-
-function openSection(section: any) {
-  if (section.id === 'admin') {
-    router.push('/admin/manual');
-  } else if (section.id === 'factory') {
-    router.push('/factory/manual');
-  } else if (section.id === 'accountant') {
-    router.push('/Accountant/manual');
-  } else if (section.id === 'marketing') {
-    router.push('/Marketing/manual');
-  } else if (section.id === 'order') {
-    router.push('/Order/manual');
-  } else if (section.id === 'warehouse') {
-    router.push('/Warehouse/manual');
-  } else {
-    activeSection.value = section.id;
-  }
-}
-
-const sections = [
-  {
-    id: 'overview',
-    title: 'Tổng quan hệ thống',
-    subtitle: 'System Overview',
-    icon: markRaw(Document),
-    color: '#0284c7',
-    shadowColor: 'rgba(2, 132, 199, 0.15)',
-    hasAccess: true,
-  },
-  {
-    id: 'admin',
-    title: 'Ban Điều Hành & Chủ Showroom',
-    subtitle: 'Executive Overview',
-    icon: markRaw(DataAnalysis),
-    color: '#e11d48',
-    shadowColor: 'rgba(225, 29, 72, 0.25)',
-    hasAccess: hasAuth(Permissions.Admin.Module),
-  },
-  {
-    id: 'marketing',
-    title: 'Marketing',
-    subtitle: 'MARKETING WORKSPACE',
-    icon: markRaw(UserFilled),
-    color: '#059669',
-    shadowColor: 'rgba(5, 150, 105, 0.25)',
-    hasAccess: hasAuth(Permissions.Marketing.Module),
-  },
-  {
-    id: 'warehouse',
-    title: 'Quản Lý Kho & Hậu Cần',
-    subtitle: 'Inventory & Asset Logistics',
-    icon: markRaw(Box),
-    color: '#d97706',
-    shadowColor: 'rgba(217, 119, 6, 0.15)',
-    hasAccess: hasAuth(Permissions.Warehouse.Module),
-  },
-  {
-    id: 'factory',
-    title: 'Dịch Vụ & Xưởng Sửa Chữa',
-    subtitle: 'Workshop Operations',
-    icon: markRaw(Service),
-    color: '#2563eb',
-    shadowColor: 'rgba(37, 99, 235, 0.15)',
-    hasAccess: hasAuth(Permissions.Factory.Module),
-  },
-  {
-    id: 'accountant',
-    title: 'Kế Toán, Lương & Thuế',
-    subtitle: 'Financial & Compliance',
-    icon: markRaw(Wallet),
-    color: '#7c3aed',
-    shadowColor: 'rgba(124, 58, 237, 0.15)',
-    hasAccess: hasAuth(Permissions.Accountant.Module),
-  },
-  {
-    id: 'order',
-    title: 'Đơn hàng & Vận chuyển',
-    subtitle: 'Order & Transer Workspace',
-    icon: markRaw(Wallet),
-    color: '#0284c7',
-    shadowColor: 'rgba(2, 132, 199, 0.15)',
-    hasAccess: hasAuth(Permissions.Order.Module),
-  },
-];
-
-const availableSections = computed(() => sections.filter((s) => s.hasAccess));
-const currentSectionData = computed(() =>
-  availableSections.value.find((s) => s.id === activeSection.value)
-);
-</script>
 
 <style lang="scss" scoped>
 .manual-image-bg {

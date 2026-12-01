@@ -1,24 +1,3 @@
-<template>
-  <div class="resp-page art-card h-82 p-5 mb-5 max-sm:mb-4">
-    <div class="art-card-header">
-      <div class="title">
-        <h4>{{ $t('admin.t49') }}</h4>
-      </div>
-    </div>
-
-    <ArtBarChart
-      class="mt-6"
-      height="14.3rem"
-      :data="volumeServiceData"
-      :xAxisData="serviceCategories"
-      :showLegend="true"
-      :showAxisLine="false"
-      :stack="true"
-      barWidth="22%"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
 interface VolumeServiceDataItem {
   name: string;
@@ -47,3 +26,24 @@ const volumeServiceData = ref<VolumeServiceDataItem[]>([
   },
 ]);
 </script>
+
+<template>
+  <div class="resp-page art-card h-82 p-5 mb-5 max-sm:mb-4">
+    <div class="art-card-header">
+      <div class="title">
+        <h4>{{ $t('admin.t49') }}</h4>
+      </div>
+    </div>
+
+    <ArtBarChart
+      class="mt-6"
+      height="14.3rem"
+      :data="volumeServiceData"
+      :xAxisData="serviceCategories"
+      :showLegend="true"
+      :showAxisLine="false"
+      :stack="true"
+      barWidth="22%"
+    />
+  </div>
+</template>

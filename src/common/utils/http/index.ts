@@ -1,27 +1,12 @@
 import { API_BASE_URL } from '@/config/endpoints';
-import axios, { AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import { refreshAccessToken } from '@/common/auth/refresh-token';
+import type { AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import axios from 'axios';
 import { useUserStore } from '@/application/store/user';
 import { ApiStatus } from './status';
 import { HttpError, handleError, showError, showSuccess } from './error';
 import i18n, { $t } from '@/i18n';
-import { BaseResponse } from '@/types';
-
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (value?: any) => void;
-  reject: (reason?: any) => void;
-}> = [];
-
-const processQueue = (error: any, token: string | null = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
-    }
-  });
-  failedQueue = [];
-};
+import type { BaseResponse } from '@/types';
 
 const REQUEST_TIMEOUT = 60000;
 const LOGOUT_DELAY = 500;
@@ -121,6 +106,7 @@ axiosInstance.interceptors.response.use(
     return response;
   },
   async (error) => {
+    if (axios.isCancel(error)) return Promise.reject(error);
     const { response } = error;
     if (response) {
       const { status, data } = response;
@@ -134,48 +120,32 @@ axiosInstance.interceptors.response.use(
         if (
           originalRequest &&
           !originalRequest._retry &&
-          originalRequest.url !== '/api/v1/auth/refresh-token' &&
-          originalRequest.url !== '/api/v1/Auth/refresh-token'
+          !originalRequest.url?.toLowerCase().startsWith('/api/v1/auth/')
         ) {
-          if (isRefreshing) {
-            return new Promise((resolve, reject) => {
-              failedQueue.push({ resolve, reject });
-            })
-              .then((token) => {
-                originalRequest.headers = originalRequest.headers || {};
-                originalRequest.headers['Authorization'] = `Bearer ${token}`;
-                return axiosInstance(originalRequest);
-              })
-              .catch((err) => Promise.reject(err));
-          }
-
           originalRequest._retry = true;
-          isRefreshing = true;
+          const userStore = useUserStore();
+          const previousToken = userStore.accessToken;
 
           try {
-            const refreshResponse = await axios.post(
-              '/api/v1/auth/refresh-token',
-              {},
-              {
-                withCredentials: import.meta.env.VITE_WITH_CREDENTIALS !== 'false',
-              }
-            );
-
-            const newAccessToken =
-              refreshResponse.data?.data?.accessToken || refreshResponse.data?.accessToken;
-
+            const newAccessToken = await refreshAccessToken();
+            if (
+              originalRequest.signal?.aborted ||
+              (userStore.accessToken !== previousToken && userStore.accessToken !== newAccessToken)
+            ) {
+              return Promise.reject(new axios.CanceledError());
+            }
             if (newAccessToken) {
-              const userStore = useUserStore();
               userStore.setToken(newAccessToken);
               originalRequest.headers = originalRequest.headers || {};
               originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
-              processQueue(null, newAccessToken);
               return axiosInstance(originalRequest);
             } else {
               throw new Error('No token returned');
             }
           } catch (err) {
-            processQueue(err, null);
+            if (userStore.accessToken !== previousToken) {
+              return Promise.reject(new axios.CanceledError());
+            }
             backendMsg =
               data?.errors?.[0]?.message ||
               data?.Message ||
@@ -184,8 +154,6 @@ axiosInstance.interceptors.response.use(
               'Truy cập không được phép, vui lòng đăng nhập lại';
             handleUnauthorizedError(backendMsg);
             return Promise.reject(err);
-          } finally {
-            isRefreshing = false;
           }
         } else {
           backendMsg =

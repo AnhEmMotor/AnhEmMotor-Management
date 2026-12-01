@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sanitizeHtml } from '@/common/utils/html';
 import { API_BASE_URL } from '@/config/endpoints';
 
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue';
@@ -483,7 +484,7 @@ const sendMessage = async () => {
                 <div
                   v-else-if="msg.content"
                   class="prose prose-sm max-w-none text-sm [&_p]:my-1 [&_ul]:my-1 [&_li]:my-0 !text-inherit [&_*]:!text-inherit"
-                  v-html="renderMessageContent(msg)"
+                  v-html="sanitizeHtml(renderMessageContent(msg))"
                 />
                 <div
                   v-for="(block, idx) in parseCards(msg.cardsJson)"

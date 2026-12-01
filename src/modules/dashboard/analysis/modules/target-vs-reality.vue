@@ -1,3 +1,38 @@
+<script setup lang="ts">
+interface RevenueDataItem {
+  name: string;
+  data: number[];
+}
+
+const weekDays = ref(['tuầnmột', 'tuầnhai', 'tuầnba', 'tuầnbốn', 'tuầnnăm', 'tuầnsáu', 'tuầnngày']);
+
+const revenueData = ref<RevenueDataItem[]>([
+  {
+    name: 'Bán hàng trực tuyến',
+    data: [12, 13, 5, 15, 10, 15, 18],
+  },
+]);
+
+const totalItems = [
+  {
+    icon: 'ri:shopping-bag-line',
+    iconClass: 'text-theme bg-theme/12',
+    label: 'thựctếtácbántrán',
+    subLabel: 'toàncầu',
+    value: '8,823',
+    valueClass: 'text-theme',
+  },
+  {
+    icon: 'ri:money-dollar-circle-line',
+    iconClass: 'text-theme bg-theme/12',
+    label: 'mụctiêutácbántrán',
+    subLabel: 'thươngnghiệp',
+    value: '12,122',
+    valueClass: 'text-theme',
+  },
+];
+</script>
+
 <template>
   <div class="art-card h-100 p-5 mb-5 max-sm:mb-4">
     <div class="art-card-header">
@@ -34,38 +69,3 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-interface RevenueDataItem {
-  name: string;
-  data: number[];
-}
-
-const weekDays = ref(['tuầnmột', 'tuầnhai', 'tuầnba', 'tuầnbốn', 'tuầnnăm', 'tuầnsáu', 'tuầnngày']);
-
-const revenueData = ref<RevenueDataItem[]>([
-  {
-    name: 'Bán hàng trực tuyến',
-    data: [12, 13, 5, 15, 10, 15, 18],
-  },
-]);
-
-const totalItems = [
-  {
-    icon: 'ri:shopping-bag-line',
-    iconClass: 'text-theme bg-theme/12',
-    label: 'thựctếtácbántrán',
-    subLabel: 'toàncầu',
-    value: '8,823',
-    valueClass: 'text-theme',
-  },
-  {
-    icon: 'ri:money-dollar-circle-line',
-    iconClass: 'text-theme bg-theme/12',
-    label: 'mụctiêutácbántrán',
-    subLabel: 'thươngnghiệp',
-    value: '12,122',
-    valueClass: 'text-theme',
-  },
-];
-</script>

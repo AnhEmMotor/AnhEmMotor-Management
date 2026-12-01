@@ -1,3 +1,134 @@
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import { Search, Plus } from '@element-plus/icons-vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { getVouchers, deleteVoucher } from '@/api/marketing/voucher.api';
+import dayjs from 'dayjs';
+
+defineOptions({ name: 'CustomerVoucherManagement' });
+
+const router = useRouter();
+
+interface Voucher {
+  id: number;
+  code: string;
+  name: string;
+  applyFor: 'ALL' | 'VEHICLE' | 'PART';
+  channel: 'ALL' | 'STORE' | 'WEBSITE';
+  type: 'PUBLIC' | 'PRIVATE';
+  discountType: 'PERCENT' | 'AMOUNT';
+  discountValue: number;
+  maxDiscountAmount?: number;
+  validFrom: string;
+  validTo: string;
+  status: 'ACTIVE' | 'UPCOMING' | 'EXPIRED';
+  assignedCustomers: number[];
+}
+
+const vouchers = ref<Voucher[]>([]);
+
+const filters = ref({ keyword: '', type: 'ALL' });
+
+const filteredVouchers = computed(() => {
+  let result = vouchers.value;
+
+  if (filters.value.type !== 'ALL') {
+    result = result.filter((v) => v.type === filters.value.type);
+  }
+
+  if (filters.value.keyword) {
+    const kw = filters.value.keyword.toLowerCase();
+    result = result.filter(
+      (v) => v.code.toLowerCase().includes(kw) || v.name.toLowerCase().includes(kw)
+    );
+  }
+
+  return result;
+});
+
+const formatCurrency = (val?: number) => {
+  if (val === undefined || val === null) return '0đ';
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(val);
+};
+
+const formatDate = (val: string) => dayjs(val).format('DD/MM/YYYY HH:mm');
+
+const isExpired = (val: string) => dayjs().isAfter(dayjs(val));
+
+const getApplyForLabel = (val: string) => {
+  switch (val) {
+    case 'ALL':
+      return 'Xe & Phụ tùng';
+    case 'VEHICLE':
+      return 'Chỉ Xe máy';
+    case 'PART':
+      return 'Chỉ Phụ tùng';
+    default:
+      return val;
+  }
+};
+
+const getChannelLabel = (val: string) => {
+  switch (val) {
+    case 'ALL':
+      return 'Tất cả';
+    case 'STORE':
+      return 'Cửa hàng';
+    case 'WEBSITE':
+      return 'Website';
+    default:
+      return val;
+  }
+};
+
+const fetchVouchers = async () => {
+  try {
+    const res: any = await getVouchers({});
+    vouchers.value = res?.value?.items || res?.items || res?.data || [];
+  } catch (error) {
+    console.error('Failed to fetch vouchers', error);
+  }
+};
+
+const openCreateDialog = () => {
+  router.push('/Marketing/customer/voucher/save');
+};
+
+const viewDetail = (row: Voucher) => {
+  router.push(`/Marketing/customer/voucher/detail/${row.id}`);
+};
+
+const editVoucher = (row: Voucher) => {
+  router.push(`/Marketing/customer/voucher/save?id=${row.id}`);
+};
+
+const handleDeleteVoucher = (row: Voucher) => {
+  ElMessageBox.confirm('Bạn có chắc chắn muốn xóa voucher này không?', 'Cảnh báo', {
+    confirmButtonText: 'Xóa',
+    cancelButtonText: 'Hủy',
+    type: 'warning',
+  })
+    .then(async () => {
+      try {
+        await deleteVoucher(row.id);
+        ElMessage.success('Xóa voucher thành công');
+        fetchVouchers();
+      } catch (error) {
+        ElMessage.error('Có lỗi xảy ra khi xóa voucher');
+      }
+    })
+    .catch(() => {});
+};
+
+onMounted(() => {
+  fetchVouchers();
+});
+</script>
+
 <template>
   <div
     class="resp-page voucher-management-page flex flex-col h-screen bg-[#F8F9FA] dark:bg-[#020617] overflow-hidden"
@@ -231,137 +362,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import { Search, Plus } from '@element-plus/icons-vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
-import { getVouchers, deleteVoucher } from '@/api/marketing/voucher.api';
-import dayjs from 'dayjs';
-
-defineOptions({ name: 'CustomerVoucherManagement' });
-
-const router = useRouter();
-
-interface Voucher {
-  id: number;
-  code: string;
-  name: string;
-  applyFor: 'ALL' | 'VEHICLE' | 'PART';
-  channel: 'ALL' | 'STORE' | 'WEBSITE';
-  type: 'PUBLIC' | 'PRIVATE';
-  discountType: 'PERCENT' | 'AMOUNT';
-  discountValue: number;
-  maxDiscountAmount?: number;
-  validFrom: string;
-  validTo: string;
-  status: 'ACTIVE' | 'UPCOMING' | 'EXPIRED';
-  assignedCustomers: number[];
-}
-
-const vouchers = ref<Voucher[]>([]);
-
-const filters = ref({ keyword: '', type: 'ALL' });
-
-const filteredVouchers = computed(() => {
-  let result = vouchers.value;
-
-  if (filters.value.type !== 'ALL') {
-    result = result.filter((v) => v.type === filters.value.type);
-  }
-
-  if (filters.value.keyword) {
-    const kw = filters.value.keyword.toLowerCase();
-    result = result.filter(
-      (v) => v.code.toLowerCase().includes(kw) || v.name.toLowerCase().includes(kw)
-    );
-  }
-
-  return result;
-});
-
-const formatCurrency = (val?: number) => {
-  if (val === undefined || val === null) return '0đ';
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(val);
-};
-
-const formatDate = (val: string) => dayjs(val).format('DD/MM/YYYY HH:mm');
-
-const isExpired = (val: string) => dayjs().isAfter(dayjs(val));
-
-const getApplyForLabel = (val: string) => {
-  switch (val) {
-    case 'ALL':
-      return 'Xe & Phụ tùng';
-    case 'VEHICLE':
-      return 'Chỉ Xe máy';
-    case 'PART':
-      return 'Chỉ Phụ tùng';
-    default:
-      return val;
-  }
-};
-
-const getChannelLabel = (val: string) => {
-  switch (val) {
-    case 'ALL':
-      return 'Tất cả';
-    case 'STORE':
-      return 'Cửa hàng';
-    case 'WEBSITE':
-      return 'Website';
-    default:
-      return val;
-  }
-};
-
-const fetchVouchers = async () => {
-  try {
-    const res: any = await getVouchers({});
-    vouchers.value = res?.value?.items || res?.items || res?.data || [];
-  } catch (error) {
-    console.error('Failed to fetch vouchers', error);
-  }
-};
-
-const openCreateDialog = () => {
-  router.push('/Marketing/customer/voucher/save');
-};
-
-const viewDetail = (row: Voucher) => {
-  router.push(`/Marketing/customer/voucher/detail/${row.id}`);
-};
-
-const editVoucher = (row: Voucher) => {
-  router.push(`/Marketing/customer/voucher/save?id=${row.id}`);
-};
-
-const handleDeleteVoucher = (row: Voucher) => {
-  ElMessageBox.confirm('Bạn có chắc chắn muốn xóa voucher này không?', 'Cảnh báo', {
-    confirmButtonText: 'Xóa',
-    cancelButtonText: 'Hủy',
-    type: 'warning',
-  })
-    .then(async () => {
-      try {
-        await deleteVoucher(row.id);
-        ElMessage.success('Xóa voucher thành công');
-        fetchVouchers();
-      } catch (error) {
-        ElMessage.error('Có lỗi xảy ra khi xóa voucher');
-      }
-    })
-    .catch(() => {});
-};
-
-onMounted(() => {
-  fetchVouchers();
-});
-</script>
 
 <style lang="scss" scoped>
 .voucher-management-page {

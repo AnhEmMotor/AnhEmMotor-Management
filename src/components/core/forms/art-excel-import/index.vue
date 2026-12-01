@@ -1,18 +1,3 @@
-<template>
-  <div class="inline-block">
-    <ElUpload
-      :auto-upload="false"
-      accept=".xlsx, .xls"
-      :show-file-list="false"
-      @change="handleFileChange"
-    >
-      <ElButton type="primary" v-ripple>
-        <slot>{{ $t('admin.t10') }}</slot>
-      </ElButton>
-    </ElUpload>
-  </div>
-</template>
-
 <script setup lang="ts">
 import * as XLSX from 'xlsx';
 import type { UploadFile } from 'element-plus';
@@ -56,3 +41,18 @@ const handleFileChange = async (uploadFile: UploadFile) => {
   }
 };
 </script>
+
+<template>
+  <div class="inline-block">
+    <ElUpload
+      :auto-upload="false"
+      accept=".xlsx, .xls"
+      :show-file-list="false"
+      @change="handleFileChange"
+    >
+      <ElButton type="primary" v-ripple>
+        <slot>{{ $t('admin.t10') }}</slot>
+      </ElButton>
+    </ElUpload>
+  </div>
+</template>

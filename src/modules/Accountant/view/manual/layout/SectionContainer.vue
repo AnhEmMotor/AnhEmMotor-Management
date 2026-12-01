@@ -1,3 +1,10 @@
+<script setup lang="ts">
+import type { GuideSection } from '../data/guideData';
+import { Location, Back } from '@element-plus/icons-vue';
+defineProps<{ section: GuideSection }>();
+defineEmits<{ back: [] }>();
+</script>
+
 <template>
   <div class="section-container">
     <el-button class="back-btn" @click="$emit('back')" :icon="Back" type="primary" plain>
@@ -47,13 +54,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import type { GuideSection } from '../data/guideData';
-import { Location, Back } from '@element-plus/icons-vue';
-defineProps<{ section: GuideSection }>();
-defineEmits<{ back: [] }>();
-</script>
 
 <style scoped lang="scss">
 .section-container {

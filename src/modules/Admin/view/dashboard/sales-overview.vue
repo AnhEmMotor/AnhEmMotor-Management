@@ -1,39 +1,3 @@
-<template>
-  <div class="dashboard-panel mb-5">
-    <div class="panel-header">
-      <div class="panel-header__left">
-        <div class="panel-icon panel-icon--blue">
-          <ArtSvgIcon icon="ri:bar-chart-2-line" class="text-2xl" />
-        </div>
-        <div>
-          <h4 class="panel-title">Sức khỏe Tài chính & Hiệu suất Bán hàng</h4>
-          <p class="panel-desc">Theo dõi biến động doanh thu, lợi nhuận gộp & cơ cấu ngành hàng</p>
-        </div>
-      </div>
-      <div class="header-actions">
-        <ElRadioGroup v-model="viewMode" size="small" @change="onViewChange">
-          <ElRadioButton value="trend">Xu hướng 12 tháng</ElRadioButton>
-          <ElRadioButton value="category">Cơ cấu doanh thu</ElRadioButton>
-        </ElRadioGroup>
-      </div>
-    </div>
-
-    <div v-if="isLoading" class="mt-4"><ElSkeleton :rows="4" animated /></div>
-    <div v-else-if="viewMode === 'trend' && months.length === 0" class="empty-state">
-      <ArtSvgIcon icon="ri:bar-chart-2-line" class="text-3xl text-gray-300 mb-2" />
-      <span>Chưa có dữ liệu doanh thu & lợi nhuận trong 12 tháng</span>
-    </div>
-    <div v-else-if="viewMode === 'category' && categoryData.length === 0" class="empty-state">
-      <ArtSvgIcon icon="ri:pie-chart-line" class="text-3xl text-gray-300 mb-2" />
-      <span>Chưa có dữ liệu phân loại cơ cấu ngành hàng</span>
-    </div>
-    <div v-else class="chart-content">
-      <div v-show="viewMode === 'trend'" class="chart-wrap" ref="trendChartRef"></div>
-      <div v-show="viewMode === 'category'" class="chart-wrap" ref="pieChartRef"></div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import * as echarts from 'echarts';
@@ -273,6 +237,42 @@ onUnmounted(() => {
   window.removeEventListener('resize', resizeAll);
 });
 </script>
+
+<template>
+  <div class="dashboard-panel mb-5">
+    <div class="panel-header">
+      <div class="panel-header__left">
+        <div class="panel-icon panel-icon--blue">
+          <ArtSvgIcon icon="ri:bar-chart-2-line" class="text-2xl" />
+        </div>
+        <div>
+          <h4 class="panel-title">Sức khỏe Tài chính & Hiệu suất Bán hàng</h4>
+          <p class="panel-desc">Theo dõi biến động doanh thu, lợi nhuận gộp & cơ cấu ngành hàng</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <ElRadioGroup v-model="viewMode" size="small" @change="onViewChange">
+          <ElRadioButton value="trend">Xu hướng 12 tháng</ElRadioButton>
+          <ElRadioButton value="category">Cơ cấu doanh thu</ElRadioButton>
+        </ElRadioGroup>
+      </div>
+    </div>
+
+    <div v-if="isLoading" class="mt-4"><ElSkeleton :rows="4" animated /></div>
+    <div v-else-if="viewMode === 'trend' && months.length === 0" class="empty-state">
+      <ArtSvgIcon icon="ri:bar-chart-2-line" class="text-3xl text-gray-300 mb-2" />
+      <span>Chưa có dữ liệu doanh thu & lợi nhuận trong 12 tháng</span>
+    </div>
+    <div v-else-if="viewMode === 'category' && categoryData.length === 0" class="empty-state">
+      <ArtSvgIcon icon="ri:pie-chart-line" class="text-3xl text-gray-300 mb-2" />
+      <span>Chưa có dữ liệu phân loại cơ cấu ngành hàng</span>
+    </div>
+    <div v-else class="chart-content">
+      <div v-show="viewMode === 'trend'" class="chart-wrap" ref="trendChartRef"></div>
+      <div v-show="viewMode === 'category'" class="chart-wrap" ref="pieChartRef"></div>
+    </div>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .dashboard-panel {

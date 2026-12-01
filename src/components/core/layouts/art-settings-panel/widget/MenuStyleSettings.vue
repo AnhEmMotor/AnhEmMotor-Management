@@ -1,25 +1,3 @@
-<template>
-  <SectionTitle :title="$t('setting.menu.title')" />
-  <div class="setting-box-wrap">
-    <div
-      class="setting-item"
-      v-for="item in menuThemeList"
-      :key="item.theme"
-      @click="switchMenuStyles(item.theme)"
-    >
-      <div
-        class="box"
-        :class="{ 'is-active': item.theme === menuThemeType }"
-        :style="{
-          cursor: disabled ? 'no-drop' : 'pointer',
-        }"
-      >
-        <img :src="item.img" />
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import AppConfig from '@/config';
 import SectionTitle from './SectionTitle.vue';
@@ -41,3 +19,25 @@ const switchMenuStyles = (theme: MenuThemeEnum) => {
   settingStore.switchMenuStyles(theme);
 };
 </script>
+
+<template>
+  <SectionTitle :title="$t('setting.menu.title')" />
+  <div class="setting-box-wrap">
+    <div
+      class="setting-item"
+      v-for="item in menuThemeList"
+      :key="item.theme"
+      @click="switchMenuStyles(item.theme)"
+    >
+      <div
+        class="box"
+        :class="{ 'is-active': item.theme === menuThemeType }"
+        :style="{
+          cursor: disabled ? 'no-drop' : 'pointer',
+        }"
+      >
+        <img :src="item.img" />
+      </div>
+    </div>
+  </div>
+</template>

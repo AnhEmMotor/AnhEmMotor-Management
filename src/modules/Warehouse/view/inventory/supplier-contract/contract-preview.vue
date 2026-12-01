@@ -1,3 +1,194 @@
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  UploadFilled,
+  Document,
+  EditPen,
+  Printer,
+  CircleCheck,
+  Check,
+  ArrowLeft,
+  Promotion,
+} from '@element-plus/icons-vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import type { UploadRawFile, UploadRequestOptions } from 'element-plus';
+import { SupplierContractApi } from '@/api/supplier/supplier-contract.api';
+import type { SupplierContractStatus, SupplierContractDto } from '@/domain/supplier/contract.types';
+import ReportPageHeader from '@/modules/Accountant/view/reporting/ReportPageHeader.vue';
+import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue';
+
+const route = useRoute();
+const router = useRouter();
+
+const contractData = ref<SupplierContractDto>({
+  id: '',
+  contractNumber: '',
+  status: 'Draft',
+  effectiveDate: '',
+  contractValue: 0,
+});
+
+const isUploading = ref(false);
+const isUpdatingStatus = ref(false);
+const MAX_SCAN_FILE_SIZE = 15 * 1024 * 1024;
+const ALLOWED_SCAN_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png'];
+
+const lifecycleSteps = [
+  { label: 'Bản nháp', desc: 'Soạn thảo' },
+  { label: 'Chờ duyệt', desc: 'Kế toán trưởng duyệt' },
+  { label: 'Hiệu lực', desc: 'Đang chạy' },
+  { label: 'Kết thúc', desc: 'Hết hạn/Thanh lý' },
+];
+
+const activeStep = computed(() => {
+  if (['Completed', 'Expired', 'Terminated'].includes(contractData.value.status)) return 3;
+  if (contractData.value.status === 'Active') return 2;
+  if (contractData.value.status === 'PendingApproval') return 1;
+  return 0;
+});
+
+const isContractLocked = computed(() => {
+  return !['Draft', 'Active'].includes(contractData.value.status);
+});
+
+const canPrintContract = computed(() => true);
+
+const getStatusLabel = (status: SupplierContractStatus): string => {
+  const map: Record<SupplierContractStatus, string> = {
+    Draft: 'Bản nháp',
+    PendingApproval: 'Chờ duyệt',
+    Active: 'Đang hiệu lực',
+    Expired: 'Đã hết hạn',
+    Terminated: 'Đã chấm dứt',
+    Completed: 'Đã hoàn thành',
+  };
+  return map[status] || status;
+};
+
+const loadData = async () => {
+  const contractId = route.params?.id as string | undefined;
+  if (!contractId) {
+    ElMessage.error('Thiếu ID hợp đồng.');
+    return;
+  }
+
+  try {
+    const c = await SupplierContractApi.getById(contractId);
+    contractData.value = c;
+  } catch (_e) {
+    ElMessage.error('Không tải được dữ liệu hợp đồng.');
+  }
+};
+
+onMounted(loadData);
+
+const handleBack = () => {
+  router.push({ name: 'WarehouseSupplierContract' });
+};
+
+const handlePrint = () => {
+  window.print();
+};
+
+const handleSaveDraft = async () => {
+  try {
+    const dataToSave = {
+      ...contractData.value,
+    };
+    await SupplierContractApi.update(contractData.value.id, dataToSave as any);
+    ElMessage.success('Đã lưu thông tin hợp đồng.');
+  } catch (_e) {
+    ElMessage.error('Lưu thông tin thất bại.');
+  }
+};
+
+const handleUpdateStatus = async (newStatus: SupplierContractStatus) => {
+  const statusLabels: Record<string, string> = {
+    PendingApproval: 'gửi duyệt',
+    Active: 'duyệt',
+    Completed: 'hoàn tất',
+  };
+
+  try {
+    await ElMessageBox.confirm(
+      `Bạn có chắc chắn muốn ${statusLabels[newStatus]} hợp đồng này không?`,
+      'Xác nhận',
+      {
+        confirmButtonText: 'Đồng ý',
+        cancelButtonText: 'Hủy',
+        type: 'warning',
+      }
+    );
+
+    isUpdatingStatus.value = true;
+
+    const updated = await SupplierContractApi.updateStatus(contractData.value.id, {
+      status: newStatus,
+    });
+    contractData.value.status = updated.status;
+
+    ElMessage.success(`Đã chuyển trạng thái hợp đồng thành: ${getStatusLabel(newStatus)}`);
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') {
+      ElMessage.error('Không thể cập nhật trạng thái hợp đồng.');
+    }
+  } finally {
+    isUpdatingStatus.value = false;
+  }
+};
+
+const validateScanFile = (file: UploadRawFile) => {
+  const fileName = file.name.toLowerCase();
+  const hasAllowedExtension = ALLOWED_SCAN_EXTENSIONS.some((extension) =>
+    fileName.endsWith(extension)
+  );
+  if (!hasAllowedExtension) {
+    ElMessage.error('Chỉ hỗ trợ file PDF, JPG, JPEG hoặc PNG.');
+    return false;
+  }
+  if (file.size > MAX_SCAN_FILE_SIZE) {
+    ElMessage.error('File hợp đồng không được vượt quá 15MB.');
+    return false;
+  }
+  return true;
+};
+
+const customUploadRequest = async (options: UploadRequestOptions) => {
+  isUploading.value = true;
+  try {
+    const res = await SupplierContractApi.uploadFile(contractData.value.id, options.file);
+    contractData.value.contractFilePath = res.contractFilePath;
+    ElMessage.success('Đã lưu file bản quét hợp đồng.');
+    options.onSuccess(res);
+  } catch (_e) {
+    ElMessage.error('Không thể tải bản quét lên. Vui lòng thử lại.');
+    options.onError(new Error('Upload failed') as any);
+  } finally {
+    isUploading.value = false;
+  }
+};
+
+const handleViewScannedFile = () => {
+  if (!contractData.value.contractFilePath) return;
+  window.open(contractData.value.contractFilePath, '_blank', 'noopener,noreferrer');
+};
+
+const formatCurrency = (value: number) => {
+  if (value === undefined || value === null) return '0 ₫';
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(value);
+};
+
+const formatDate = (dateString?: string) => {
+  if (!dateString) return 'Chưa xác định';
+  const date = new Date(dateString);
+  return Number.isNaN(date.getTime()) ? 'Chưa xác định' : date.toLocaleDateString('vi-VN');
+};
+</script>
+
 <template>
   <div class="resp-page contract-preview-container">
     <ReportPageHeader
@@ -148,10 +339,7 @@
               </el-col>
               <el-col :span="12">
                 <el-form-item label="Tên ngân hàng">
-                  <el-input
-                    v-model="contractData.bankName"
-                    placeholder="VD: Vietcombank..."
-                  />
+                  <el-input v-model="contractData.bankName" placeholder="VD: Vietcombank..." />
                 </el-form-item>
               </el-col>
             </el-row>
@@ -286,7 +474,9 @@
                 <h3 class="font-bold mb-2">BÊN B (BÊN BÁN): {{ contractData.supplierName }}</h3>
                 <p><strong>Tên đơn vị:</strong> {{ contractData.supplierName }}</p>
                 <p><strong>Mã nhà cung cấp:</strong> {{ contractData.supplierCode || 'N/A' }}</p>
-                <p><strong>Người liên hệ:</strong> {{ contractData.supplierContactName || 'N/A' }}</p>
+                <p>
+                  <strong>Người liên hệ:</strong> {{ contractData.supplierContactName || 'N/A' }}
+                </p>
                 <p><strong>Điện thoại:</strong> {{ contractData.supplierPhone || 'N/A' }}</p>
                 <p><strong>Email:</strong> {{ contractData.supplierEmail || 'N/A' }}</p>
                 <p><strong>Địa chỉ:</strong> {{ contractData.supplierAddress || 'N/A' }}</p>
@@ -328,15 +518,30 @@
                 </p>
                 <p class="mt-2"><strong>Thông tin chuyển khoản Bên B:</strong></p>
                 <ul class="list-disc pl-5">
-                  <li>Ngân hàng: {{ contractData.bankName || '..........................................................' }}</li>
-                  <li>Số tài khoản: {{ contractData.bankAccountNumber || '..........................................................' }}</li>
+                  <li>
+                    Ngân hàng:
+                    {{
+                      contractData.bankName ||
+                      '..........................................................'
+                    }}
+                  </li>
+                  <li>
+                    Số tài khoản:
+                    {{
+                      contractData.bankAccountNumber ||
+                      '..........................................................'
+                    }}
+                  </li>
                 </ul>
               </div>
 
               <div class="section mb-4">
                 <h3 class="font-bold mb-2">ĐIỀU 3: ĐIỀU KHOẢN CHUNG & CAM KẾT</h3>
                 <p>
-                  {{ contractData.terms || 'Hai bên cam kết thực hiện đúng và đầy đủ các điều khoản trong hợp đồng.' }}
+                  {{
+                    contractData.terms ||
+                    'Hai bên cam kết thực hiện đúng và đầy đủ các điều khoản trong hợp đồng.'
+                  }}
                 </p>
               </div>
 
@@ -357,197 +562,6 @@
     </el-row>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import {
-  UploadFilled,
-  Document,
-  EditPen,
-  Printer,
-  CircleCheck,
-  Check,
-  ArrowLeft,
-  Promotion,
-} from '@element-plus/icons-vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
-import type { UploadRawFile, UploadRequestOptions } from 'element-plus';
-import { SupplierContractApi } from '@/api/supplier/supplier-contract.api';
-import type { SupplierContractStatus, SupplierContractDto } from '@/domain/supplier/contract.types';
-import ReportPageHeader from '@/modules/Accountant/view/reporting/ReportPageHeader.vue';
-import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue';
-
-const route = useRoute();
-const router = useRouter();
-
-const contractData = ref<SupplierContractDto>({
-  id: '',
-  contractNumber: '',
-  status: 'Draft',
-  effectiveDate: '',
-  contractValue: 0,
-});
-
-const isUploading = ref(false);
-const isUpdatingStatus = ref(false);
-const MAX_SCAN_FILE_SIZE = 15 * 1024 * 1024;
-const ALLOWED_SCAN_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png'];
-
-const lifecycleSteps = [
-  { label: 'Bản nháp', desc: 'Soạn thảo' },
-  { label: 'Chờ duyệt', desc: 'Kế toán trưởng duyệt' },
-  { label: 'Hiệu lực', desc: 'Đang chạy' },
-  { label: 'Kết thúc', desc: 'Hết hạn/Thanh lý' },
-];
-
-const activeStep = computed(() => {
-  if (['Completed', 'Expired', 'Terminated'].includes(contractData.value.status)) return 3;
-  if (contractData.value.status === 'Active') return 2;
-  if (contractData.value.status === 'PendingApproval') return 1;
-  return 0;
-});
-
-const isContractLocked = computed(() => {
-  return !['Draft', 'Active'].includes(contractData.value.status);
-});
-
-const canPrintContract = computed(() => true);
-
-const getStatusLabel = (status: SupplierContractStatus): string => {
-  const map: Record<SupplierContractStatus, string> = {
-    Draft: 'Bản nháp',
-    PendingApproval: 'Chờ duyệt',
-    Active: 'Đang hiệu lực',
-    Expired: 'Đã hết hạn',
-    Terminated: 'Đã chấm dứt',
-    Completed: 'Đã hoàn thành',
-  };
-  return map[status] || status;
-};
-
-const loadData = async () => {
-  const contractId = route.params?.id as string | undefined;
-  if (!contractId) {
-    ElMessage.error('Thiếu ID hợp đồng.');
-    return;
-  }
-
-  try {
-    const c = await SupplierContractApi.getById(contractId);
-    contractData.value = c;
-  } catch (_e) {
-    ElMessage.error('Không tải được dữ liệu hợp đồng.');
-  }
-};
-
-onMounted(loadData);
-
-const handleBack = () => {
-  router.push({ name: 'WarehouseSupplierContract' });
-};
-
-const handlePrint = () => {
-  window.print();
-};
-
-const handleSaveDraft = async () => {
-  try {
-    const dataToSave = {
-      ...contractData.value,
-    };
-    await SupplierContractApi.update(contractData.value.id, dataToSave as any);
-    ElMessage.success('Đã lưu thông tin hợp đồng.');
-  } catch (_e) {
-    ElMessage.error('Lưu thông tin thất bại.');
-  }
-};
-
-const handleUpdateStatus = async (newStatus: SupplierContractStatus) => {
-  const statusLabels: Record<string, string> = {
-    PendingApproval: 'gửi duyệt',
-    Active: 'duyệt',
-    Completed: 'hoàn tất',
-  };
-  
-  try {
-    await ElMessageBox.confirm(
-      `Bạn có chắc chắn muốn ${statusLabels[newStatus]} hợp đồng này không?`,
-      'Xác nhận',
-      {
-        confirmButtonText: 'Đồng ý',
-        cancelButtonText: 'Hủy',
-        type: 'warning',
-      }
-    );
-    
-    isUpdatingStatus.value = true;
-    
-    const updated = await SupplierContractApi.updateStatus(contractData.value.id, {
-      status: newStatus,
-    });
-    contractData.value.status = updated.status;
-    
-    ElMessage.success(`Đã chuyển trạng thái hợp đồng thành: ${getStatusLabel(newStatus)}`);
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') {
-      ElMessage.error('Không thể cập nhật trạng thái hợp đồng.');
-    }
-  } finally {
-    isUpdatingStatus.value = false;
-  }
-};
-
-const validateScanFile = (file: UploadRawFile) => {
-  const fileName = file.name.toLowerCase();
-  const hasAllowedExtension = ALLOWED_SCAN_EXTENSIONS.some((extension) =>
-    fileName.endsWith(extension)
-  );
-  if (!hasAllowedExtension) {
-    ElMessage.error('Chỉ hỗ trợ file PDF, JPG, JPEG hoặc PNG.');
-    return false;
-  }
-  if (file.size > MAX_SCAN_FILE_SIZE) {
-    ElMessage.error('File hợp đồng không được vượt quá 15MB.');
-    return false;
-  }
-  return true;
-};
-
-const customUploadRequest = async (options: UploadRequestOptions) => {
-  isUploading.value = true;
-  try {
-    const res = await SupplierContractApi.uploadFile(contractData.value.id, options.file);
-    contractData.value.contractFilePath = res.contractFilePath;
-    ElMessage.success('Đã lưu file bản quét hợp đồng.');
-    options.onSuccess(res);
-  } catch (_e) {
-    ElMessage.error('Không thể tải bản quét lên. Vui lòng thử lại.');
-    options.onError(new Error('Upload failed') as any);
-  } finally {
-    isUploading.value = false;
-  }
-};
-
-const handleViewScannedFile = () => {
-  if (!contractData.value.contractFilePath) return;
-  window.open(contractData.value.contractFilePath, '_blank', 'noopener,noreferrer');
-};
-
-const formatCurrency = (value: number) => {
-  if (value === undefined || value === null) return '0 ₫';
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(value);
-};
-
-const formatDate = (dateString?: string) => {
-  if (!dateString) return 'Chưa xác định';
-  const date = new Date(dateString);
-  return Number.isNaN(date.getTime()) ? 'Chưa xác định' : date.toLocaleDateString('vi-VN');
-};
-</script>
 
 <style scoped lang="scss">
 .contract-preview-container {

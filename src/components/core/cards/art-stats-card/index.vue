@@ -1,3 +1,36 @@
+<script setup lang="ts">
+defineOptions({ name: 'ArtStatsCard' });
+
+interface StatsCardProps {
+  boxStyle?: string;
+
+  icon?: string;
+
+  iconStyle?: string;
+
+  title?: string;
+
+  count?: string | number;
+
+  decimals?: number;
+
+  separator?: string;
+
+  description?: string;
+
+  textColor?: string;
+
+  showArrow?: boolean;
+}
+
+withDefaults(defineProps<StatsCardProps>(), {
+  iconSize: 30,
+  iconBgRadius: 50,
+  decimals: 0,
+  separator: ',',
+});
+</script>
+
 <template>
   <div
     class="art-card min-h-25 py-3 flex-c px-5 transition-transform duration-200 hover:-translate-y-0.5"
@@ -49,36 +82,3 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-defineOptions({ name: 'ArtStatsCard' });
-
-interface StatsCardProps {
-  boxStyle?: string;
-
-  icon?: string;
-
-  iconStyle?: string;
-
-  title?: string;
-
-  count?: string | number;
-
-  decimals?: number;
-
-  separator?: string;
-
-  description?: string;
-
-  textColor?: string;
-
-  showArrow?: boolean;
-}
-
-withDefaults(defineProps<StatsCardProps>(), {
-  iconSize: 30,
-  iconBgRadius: 50,
-  decimals: 0,
-  separator: ',',
-});
-</script>

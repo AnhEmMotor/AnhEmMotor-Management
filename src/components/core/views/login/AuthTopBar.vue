@@ -1,3 +1,37 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { useSettingStore } from '@/application/store/setting';
+import { useUserStore } from '@/application/store/user';
+import { useHeaderBar } from '@/common/composables/useHeaderBar';
+import { themeAnimation } from '@/common/utils/ui/animation';
+import { languageOptions } from '@/i18n';
+import type { LanguageEnum } from '@/common/enums/appEnum';
+import AppConfig from '@/config';
+
+defineOptions({ name: 'AuthTopBar' });
+
+const settingStore = useSettingStore();
+const userStore = useUserStore();
+const { isDark, systemThemeColor } = storeToRefs(settingStore);
+const { shouldShowThemeToggle, shouldShowLanguage } = useHeaderBar();
+const { locale } = useI18n();
+
+const mainColors = AppConfig.systemMainColor;
+const color = systemThemeColor;
+
+const changeLanguage = (lang: LanguageEnum) => {
+  if (locale.value === lang) return;
+  locale.value = lang;
+  userStore.setLanguage(lang);
+};
+
+const changeThemeColor = (color: string) => {
+  if (systemThemeColor.value === color) return;
+  settingStore.setElementTheme(color);
+  settingStore.reload();
+};
+</script>
+
 <template>
   <div
     class="absolute w-full flex-cb top-4.5 z-10 flex-c !justify-end max-[1180px]:!justify-between"
@@ -68,40 +102,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { useI18n } from 'vue-i18n';
-import { useSettingStore } from '@/application/store/setting';
-import { useUserStore } from '@/application/store/user';
-import { useHeaderBar } from '@/common/composables/useHeaderBar';
-import { themeAnimation } from '@/common/utils/ui/animation';
-import { languageOptions } from '@/i18n';
-import { LanguageEnum } from '@/common/enums/appEnum';
-import AppConfig from '@/config';
-
-defineOptions({ name: 'AuthTopBar' });
-
-const settingStore = useSettingStore();
-const userStore = useUserStore();
-const { isDark, systemThemeColor } = storeToRefs(settingStore);
-const { shouldShowThemeToggle, shouldShowLanguage } = useHeaderBar();
-const { locale } = useI18n();
-
-const mainColors = AppConfig.systemMainColor;
-const color = systemThemeColor;
-
-const changeLanguage = (lang: LanguageEnum) => {
-  if (locale.value === lang) return;
-  locale.value = lang;
-  userStore.setLanguage(lang);
-};
-
-const changeThemeColor = (color: string) => {
-  if (systemThemeColor.value === color) return;
-  settingStore.setElementTheme(color);
-  settingStore.reload();
-};
-</script>
 
 <style scoped>
 .color-dots {

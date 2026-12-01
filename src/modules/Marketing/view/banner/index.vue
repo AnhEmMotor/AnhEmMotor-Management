@@ -1,3 +1,217 @@
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { BannerApi } from '@/api/marketing';
+import { FileApi } from '@/api/operations';
+import type { Banner } from '@/domain/marketing/banner.types';
+
+import { useI18n } from 'vue-i18n';
+import { formatImageUrl } from '@/common/utils/image';
+
+defineOptions({ name: 'MarketingBannerManagement' });
+
+const { t } = useI18n();
+
+const viewMode = ref('Desktop');
+const dialogVisible = ref(false);
+const dialogTitle = ref('');
+const isEditing = ref(false);
+
+const banners = ref<Banner[]>([]);
+const placementOptions = ref<any[]>([]);
+const missingBannerImages = ref(new Set<string>());
+
+const apiMediaPathPrefix = '/api/v1/MediaFile/view-image/';
+
+const normalizeBannerImageUrl = (value?: string) => {
+  const imageUrl = value?.trim() || '';
+  if (!imageUrl || !/^https?:\/\//i.test(imageUrl)) {
+    return imageUrl;
+  }
+  try {
+    const parsedUrl = new URL(imageUrl);
+    if (parsedUrl.pathname.toLowerCase().startsWith(apiMediaPathPrefix.toLowerCase())) {
+      return `${parsedUrl.pathname}${parsedUrl.search}`;
+    }
+  } catch {
+    return imageUrl;
+  }
+  return imageUrl;
+};
+
+const resolveBannerImageUrl = (value?: string) => {
+  const normalizedUrl = normalizeBannerImageUrl(value);
+  return formatImageUrl(normalizedUrl);
+};
+
+const getBannerImageKey = (banner: Banner) => `${banner.id}:${viewMode.value.toLowerCase()}`;
+
+const getBannerImageUrl = (banner: Banner) =>
+  resolveBannerImageUrl(
+    viewMode.value === 'Desktop'
+      ? banner.desktopImageUrl
+      : banner.mobileImageUrl || banner.desktopImageUrl
+  );
+
+const isBannerImageMissing = (banner: Banner) =>
+  !getBannerImageUrl(banner) || missingBannerImages.value.has(getBannerImageKey(banner));
+
+const markBannerImageMissing = (banner: Banner) => {
+  missingBannerImages.value = new Set(missingBannerImages.value).add(getBannerImageKey(banner));
+};
+
+const getPlacementLabel = (value?: string) => {
+  if (!value) return '';
+  const opt = placementOptions.value.find((o) => o.value === value);
+  return opt ? opt.label : value;
+};
+
+const bannerForm = ref({
+  id: 0,
+  title: '',
+  description: '',
+  ctaLabel: 'Xem ngay',
+  ctaLink: '',
+  desktopImageUrl: '',
+  mobileImageUrl: '',
+  placement: 'Home',
+});
+
+const fetchBanners = async () => {
+  try {
+    const res = await BannerApi.getList({ size: 100 });
+    banners.value = res.items || [];
+    missingBannerImages.value = new Set();
+  } catch {
+    ElMessage.error('Lỗi khi tải danh sách banner');
+  }
+};
+
+const fetchPlacements = async () => {
+  try {
+    const res: any = await BannerApi.getPlacements();
+    placementOptions.value = res.data || res || [];
+  } catch {
+    ElMessage.error('Lỗi khi tải danh sách vị trí');
+  }
+};
+
+onMounted(() => {
+  fetchPlacements();
+  fetchBanners();
+});
+
+const handleUploadDesktop = async (options: any) => {
+  try {
+    const res = await FileApi.uploadBannerImage(options.file);
+    bannerForm.value.desktopImageUrl = res.publicUrl;
+    ElMessage.success('Tải ảnh Desktop lên thành công');
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Tải ảnh thất bại');
+  }
+};
+
+const handleUploadMobile = async (options: any) => {
+  try {
+    const res = await FileApi.uploadBannerImage(options.file);
+    bannerForm.value.mobileImageUrl = res.publicUrl;
+    ElMessage.success('Tải ảnh Mobile lên thành công');
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Tải ảnh thất bại');
+  }
+};
+
+const handleAddBanner = () => {
+  isEditing.value = false;
+  dialogTitle.value = t('marketing.bannerManagement.createTitle');
+  bannerForm.value = {
+    id: 0,
+    title: '',
+    description: '',
+    ctaLabel: 'Xem ngay',
+    ctaLink: '',
+    desktopImageUrl: '',
+    mobileImageUrl: '',
+    placement: 'Home',
+  };
+  dialogVisible.value = true;
+};
+
+const handleEdit = (banner: any) => {
+  isEditing.value = true;
+  dialogTitle.value = t('marketing.bannerManagement.editTitle');
+  bannerForm.value = {
+    ...banner,
+    placement: banner.placement || 'Home',
+  };
+  dialogVisible.value = true;
+};
+
+const saveBanner = async () => {
+  if (!bannerForm.value.title) {
+    ElMessage.warning('Vui lòng nhập tiêu đề banner');
+    return;
+  }
+  if (!bannerForm.value.placement) {
+    ElMessage.warning('Vui lòng chọn vị trí hiển thị');
+    return;
+  }
+  if (!bannerForm.value.description) {
+    ElMessage.warning('Vui lòng nhập mô tả banner');
+    return;
+  }
+  if (!bannerForm.value.ctaLabel) {
+    ElMessage.warning('Vui lòng nhập nhãn nút bấm (CTA Label)');
+    return;
+  }
+  if (!bannerForm.value.ctaLink) {
+    ElMessage.warning('Vui lòng nhập đường dẫn đích (CTA Link)');
+    return;
+  }
+  if (!bannerForm.value.desktopImageUrl && !bannerForm.value.mobileImageUrl) {
+    ElMessage.warning('Vui lòng tải lên ít nhất 1 ảnh (Desktop hoặc Mobile)');
+    return;
+  }
+  try {
+    const payload = {
+      ...bannerForm.value,
+      desktopImageUrl: normalizeBannerImageUrl(bannerForm.value.desktopImageUrl),
+      mobileImageUrl: normalizeBannerImageUrl(bannerForm.value.mobileImageUrl) || undefined,
+    };
+
+    if (isEditing.value && bannerForm.value.id) {
+      await BannerApi.update(bannerForm.value.id, payload);
+      ElMessage.success('Cập nhật banner thành công');
+    } else {
+      await BannerApi.create(payload);
+      ElMessage.success('Tạo banner thành công');
+    }
+    dialogVisible.value = false;
+    fetchBanners();
+  } catch {
+    ElMessage.error('Có lỗi xảy ra khi lưu banner');
+  }
+};
+
+const handleDelete = (banner: any) => {
+  ElMessageBox.confirm('Bạn có chắc chắn muốn xóa banner này?', 'Cảnh báo', {
+    confirmButtonText: 'Xóa',
+    cancelButtonText: 'Hủy',
+    type: 'warning',
+  })
+    .then(async () => {
+      try {
+        await BannerApi.delete(banner.id);
+        ElMessage.success('Xóa banner thành công');
+        fetchBanners();
+      } catch {
+        ElMessage.error('Lỗi khi xóa banner');
+      }
+    })
+    .catch(() => {});
+};
+</script>
+
 <template>
   <div class="resp-page banner-management-page min-h-full text-[#0F172A] dark:text-slate-100 pb-10">
     <div
@@ -318,220 +532,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
-import { BannerApi } from '@/api/marketing';
-import { FileApi } from '@/api/operations';
-import type { Banner } from '@/domain/marketing/banner.types';
-
-import { useI18n } from 'vue-i18n';
-import { formatImageUrl } from '@/common/utils/image';
-
-defineOptions({ name: 'MarketingBannerManagement' });
-
-const { t } = useI18n();
-
-const viewMode = ref('Desktop');
-const dialogVisible = ref(false);
-const dialogTitle = ref('');
-const isEditing = ref(false);
-
-const banners = ref<Banner[]>([]);
-const placementOptions = ref<any[]>([]);
-const missingBannerImages = ref(new Set<string>());
-
-const apiMediaPathPrefix = '/api/v1/MediaFile/view-image/';
-
-const normalizeBannerImageUrl = (value?: string) => {
-  const imageUrl = value?.trim() || '';
-  if (!imageUrl || !/^https?:\/\//i.test(imageUrl)) {
-    return imageUrl;
-  }
-  try {
-    const parsedUrl = new URL(imageUrl);
-    if (parsedUrl.pathname.toLowerCase().startsWith(apiMediaPathPrefix.toLowerCase())) {
-      return `${parsedUrl.pathname}${parsedUrl.search}`;
-    }
-  } catch {
-    return imageUrl;
-  }
-  return imageUrl;
-};
-
-const resolveBannerImageUrl = (value?: string) => {
-  const normalizedUrl = normalizeBannerImageUrl(value);
-  return formatImageUrl(normalizedUrl);
-};
-
-const getBannerImageKey = (banner: Banner) => `${banner.id}:${viewMode.value.toLowerCase()}`;
-
-const getBannerImageUrl = (banner: Banner) =>
-  resolveBannerImageUrl(
-    viewMode.value === 'Desktop'
-      ? banner.desktopImageUrl
-      : banner.mobileImageUrl || banner.desktopImageUrl
-  );
-
-const isBannerImageMissing = (banner: Banner) =>
-  !getBannerImageUrl(banner) || missingBannerImages.value.has(getBannerImageKey(banner));
-
-const markBannerImageMissing = (banner: Banner) => {
-  missingBannerImages.value = new Set(missingBannerImages.value).add(getBannerImageKey(banner));
-};
-
-const getPlacementLabel = (value?: string) => {
-  if (!value) return '';
-  const opt = placementOptions.value.find((o) => o.value === value);
-  return opt ? opt.label : value;
-};
-
-const bannerForm = ref({
-  id: 0,
-  title: '',
-  description: '',
-  ctaLabel: 'Xem ngay',
-  ctaLink: '',
-  desktopImageUrl: '',
-  mobileImageUrl: '',
-  placement: 'Home',
-});
-
-const fetchBanners = async () => {
-  try {
-    const res = await BannerApi.getList({ size: 100 });
-    banners.value = res.items || [];
-    missingBannerImages.value = new Set();
-  } catch {
-    ElMessage.error('Lỗi khi tải danh sách banner');
-  }
-};
-
-const fetchPlacements = async () => {
-  try {
-    const res: any = await BannerApi.getPlacements();
-    placementOptions.value = res.data || res || [];
-  } catch {
-    ElMessage.error('Lỗi khi tải danh sách vị trí');
-  }
-};
-
-onMounted(() => {
-  fetchPlacements();
-  fetchBanners();
-});
-
-const handleUploadDesktop = async (options: any) => {
-  try {
-    const res = await FileApi.uploadBannerImage(options.file);
-    bannerForm.value.desktopImageUrl = res.publicUrl;
-    ElMessage.success('Tải ảnh Desktop lên thành công');
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Tải ảnh thất bại');
-  }
-};
-
-const handleUploadMobile = async (options: any) => {
-  try {
-    const res = await FileApi.uploadBannerImage(options.file);
-    bannerForm.value.mobileImageUrl = res.publicUrl;
-    ElMessage.success('Tải ảnh Mobile lên thành công');
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Tải ảnh thất bại');
-  }
-};
-
-const handleAddBanner = () => {
-  isEditing.value = false;
-  dialogTitle.value = t('marketing.bannerManagement.createTitle');
-  bannerForm.value = {
-    id: 0,
-    title: '',
-    description: '',
-    ctaLabel: 'Xem ngay',
-    ctaLink: '',
-    desktopImageUrl: '',
-    mobileImageUrl: '',
-    placement: 'Home',
-  };
-  dialogVisible.value = true;
-};
-
-const handleEdit = (banner: any) => {
-  isEditing.value = true;
-  dialogTitle.value = t('marketing.bannerManagement.editTitle');
-  bannerForm.value = {
-    ...banner,
-    placement: banner.placement || 'Home',
-  };
-  dialogVisible.value = true;
-};
-
-const saveBanner = async () => {
-  if (!bannerForm.value.title) {
-    ElMessage.warning('Vui lòng nhập tiêu đề banner');
-    return;
-  }
-  if (!bannerForm.value.placement) {
-    ElMessage.warning('Vui lòng chọn vị trí hiển thị');
-    return;
-  }
-  if (!bannerForm.value.description) {
-    ElMessage.warning('Vui lòng nhập mô tả banner');
-    return;
-  }
-  if (!bannerForm.value.ctaLabel) {
-    ElMessage.warning('Vui lòng nhập nhãn nút bấm (CTA Label)');
-    return;
-  }
-  if (!bannerForm.value.ctaLink) {
-    ElMessage.warning('Vui lòng nhập đường dẫn đích (CTA Link)');
-    return;
-  }
-  if (!bannerForm.value.desktopImageUrl && !bannerForm.value.mobileImageUrl) {
-    ElMessage.warning('Vui lòng tải lên ít nhất 1 ảnh (Desktop hoặc Mobile)');
-    return;
-  }
-  try {
-    const payload = {
-      ...bannerForm.value,
-      desktopImageUrl: normalizeBannerImageUrl(bannerForm.value.desktopImageUrl),
-      mobileImageUrl: normalizeBannerImageUrl(bannerForm.value.mobileImageUrl) || undefined,
-    };
-
-    if (isEditing.value && bannerForm.value.id) {
-      await BannerApi.update(bannerForm.value.id, payload);
-      ElMessage.success('Cập nhật banner thành công');
-    } else {
-      await BannerApi.create(payload);
-      ElMessage.success('Tạo banner thành công');
-    }
-    dialogVisible.value = false;
-    fetchBanners();
-  } catch {
-    ElMessage.error('Có lỗi xảy ra khi lưu banner');
-  }
-};
-
-const handleDelete = (banner: any) => {
-  ElMessageBox.confirm('Bạn có chắc chắn muốn xóa banner này?', 'Cảnh báo', {
-    confirmButtonText: 'Xóa',
-    cancelButtonText: 'Hủy',
-    type: 'warning',
-  })
-    .then(async () => {
-      try {
-        await BannerApi.delete(banner.id);
-        ElMessage.success('Xóa banner thành công');
-        fetchBanners();
-      } catch {
-        ElMessage.error('Lỗi khi xóa banner');
-      }
-    })
-    .catch(() => {});
-};
-</script>
 
 <style lang="scss" scoped>
 .banner-management-page {

@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue';
+</script>
+
 <template>
   <div class="resp-page banner-container">
     <div class="banner-image">
@@ -112,10 +116,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue';
-</script>
 
 <style scoped lang="scss">
 .banner-container {

@@ -1,91 +1,3 @@
-<template>
-  <ElDialog
-    v-model="dialogVisible"
-    :title="dialogType === 'add' ? 'Thêm người dùng mới' : 'Chỉnh sửa người dùng'"
-    width="40%"
-    align-center
-    class="el-dialog-border"
-  >
-    <ElForm
-      ref="formRef"
-      :model="formData"
-      :rules="rules"
-      label-width="120px"
-      label-position="left"
-    >
-      <ElFormItem
-        v-if="dialogType === 'add'"
-        label="Tên đăng nhập"
-        prop="username"
-        :error="formErrors.username"
-      >
-        <ElInput v-model="formData.username" placeholder="Nhập tên đăng nhập..." />
-      </ElFormItem>
-      <ElFormItem label="Tên đầy đủ" prop="fullName" :error="formErrors.fullName">
-        <ElInput v-model="formData.fullName" placeholder="Nhập họ và tên đầy đủ..." />
-      </ElFormItem>
-      <ElFormItem v-if="dialogType === 'add'" label="Email" prop="email" :error="formErrors.email">
-        <ElInput v-model="formData.email" placeholder="Nhập địa chỉ email..." />
-      </ElFormItem>
-      <ElFormItem
-        v-if="dialogType === 'add'"
-        label="Mật khẩu"
-        prop="password"
-        :error="formErrors.password"
-      >
-        <ElInput
-          v-model="formData.password"
-          type="password"
-          show-password
-          placeholder="Nhập mật khẩu khởi tạo..."
-        />
-      </ElFormItem>
-      <ElFormItem label="Số điện thoại" prop="phone" :error="formErrors.phone">
-        <ElInput v-model="formData.phone" placeholder="Nhập số điện thoại..." maxlength="11" />
-      </ElFormItem>
-      <ElFormItem label="Giới tính" prop="gender" :error="formErrors.gender">
-        <ElSelect
-          v-model="formData.gender"
-          clearable
-          placeholder="Chọn giới tính..."
-          class="w-full"
-        >
-          <ElOption label="Nam" value="Male" />
-          <ElOption label="Nữ" value="Female" />
-          <ElOption label="Khác" value="Other" />
-        </ElSelect>
-      </ElFormItem>
-      <ElFormItem label="Vai trò" prop="roles" :error="formErrors.roles">
-        <ElSelect v-model="formData.roles" multiple collapse-tags class="w-full">
-          <ElOption
-            v-for="role in availableRoles"
-            :key="role.id"
-            :value="role.name"
-            :label="role.name"
-          />
-        </ElSelect>
-      </ElFormItem>
-      <ElFormItem
-        v-if="dialogType === 'add'"
-        label="Trạng thái"
-        prop="status"
-        :error="formErrors.status"
-      >
-        <ElSelect v-model="formData.status" class="w-full">
-          <ElOption label="Hoạt động" value="Active" />
-          <ElOption label="Bị khóa" value="Banned" />
-        </ElSelect>
-      </ElFormItem>
-    </ElForm>
-    <template #footer>
-      <div class="dialog-footer">
-        <ElButton @click="dialogVisible = false">Hủy</ElButton>
-        <ElButton type="primary" @click="handleSubmit" :loading="submitting">Lưu</ElButton>
-      </div>
-    </template>
-  </ElDialog>
-</template>
-
 <script setup lang="ts">
 import type { FormInstance, FormRules } from 'element-plus';
 import {
@@ -305,3 +217,91 @@ const handleSubmit = async () => {
   }
 };
 </script>
+
+<template>
+  <ElDialog
+    v-model="dialogVisible"
+    :title="dialogType === 'add' ? 'Thêm người dùng mới' : 'Chỉnh sửa người dùng'"
+    width="40%"
+    align-center
+    class="el-dialog-border"
+  >
+    <ElForm
+      ref="formRef"
+      :model="formData"
+      :rules="rules"
+      label-width="120px"
+      label-position="left"
+    >
+      <ElFormItem
+        v-if="dialogType === 'add'"
+        label="Tên đăng nhập"
+        prop="username"
+        :error="formErrors.username"
+      >
+        <ElInput v-model="formData.username" placeholder="Nhập tên đăng nhập..." />
+      </ElFormItem>
+      <ElFormItem label="Tên đầy đủ" prop="fullName" :error="formErrors.fullName">
+        <ElInput v-model="formData.fullName" placeholder="Nhập họ và tên đầy đủ..." />
+      </ElFormItem>
+      <ElFormItem v-if="dialogType === 'add'" label="Email" prop="email" :error="formErrors.email">
+        <ElInput v-model="formData.email" placeholder="Nhập địa chỉ email..." />
+      </ElFormItem>
+      <ElFormItem
+        v-if="dialogType === 'add'"
+        label="Mật khẩu"
+        prop="password"
+        :error="formErrors.password"
+      >
+        <ElInput
+          v-model="formData.password"
+          type="password"
+          show-password
+          placeholder="Nhập mật khẩu khởi tạo..."
+        />
+      </ElFormItem>
+      <ElFormItem label="Số điện thoại" prop="phone" :error="formErrors.phone">
+        <ElInput v-model="formData.phone" placeholder="Nhập số điện thoại..." maxlength="11" />
+      </ElFormItem>
+      <ElFormItem label="Giới tính" prop="gender" :error="formErrors.gender">
+        <ElSelect
+          v-model="formData.gender"
+          clearable
+          placeholder="Chọn giới tính..."
+          class="w-full"
+        >
+          <ElOption label="Nam" value="Male" />
+          <ElOption label="Nữ" value="Female" />
+          <ElOption label="Khác" value="Other" />
+        </ElSelect>
+      </ElFormItem>
+      <ElFormItem label="Vai trò" prop="roles" :error="formErrors.roles">
+        <ElSelect v-model="formData.roles" multiple collapse-tags class="w-full">
+          <ElOption
+            v-for="role in availableRoles"
+            :key="role.id"
+            :value="role.name"
+            :label="role.name"
+          />
+        </ElSelect>
+      </ElFormItem>
+      <ElFormItem
+        v-if="dialogType === 'add'"
+        label="Trạng thái"
+        prop="status"
+        :error="formErrors.status"
+      >
+        <ElSelect v-model="formData.status" class="w-full">
+          <ElOption label="Hoạt động" value="Active" />
+          <ElOption label="Bị khóa" value="Banned" />
+        </ElSelect>
+      </ElFormItem>
+    </ElForm>
+    <template #footer>
+      <div class="dialog-footer">
+        <ElButton @click="dialogVisible = false">Hủy</ElButton>
+        <ElButton type="primary" @click="handleSubmit" :loading="submitting">Lưu</ElButton>
+      </div>
+    </template>
+  </ElDialog>
+</template>

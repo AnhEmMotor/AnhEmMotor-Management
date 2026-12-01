@@ -1,3 +1,24 @@
+<script setup lang="ts">
+defineOptions({ name: 'ArtResultPage' });
+
+interface ResultPageProps {
+  type: 'success' | 'fail';
+
+  title: string;
+
+  message: string;
+
+  iconCode: string;
+}
+
+withDefaults(defineProps<ResultPageProps>(), {
+  type: 'success',
+  title: '',
+  message: '',
+  iconCode: '',
+});
+</script>
+
 <template>
   <div class="page-content box-border !px-20 py-3.5 text-center max-md:!px-5" :class="type">
     <ArtSvgIcon
@@ -19,24 +40,3 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-defineOptions({ name: 'ArtResultPage' });
-
-interface ResultPageProps {
-  type: 'success' | 'fail';
-
-  title: string;
-
-  message: string;
-
-  iconCode: string;
-}
-
-withDefaults(defineProps<ResultPageProps>(), {
-  type: 'success',
-  title: '',
-  message: '',
-  iconCode: '',
-});
-</script>

@@ -1,3 +1,270 @@
+<script setup lang="ts">
+import { API_BASE_URL } from '@/config/endpoints';
+import { formatImageUrl } from '@/common/utils/image';
+import { ref } from 'vue';
+import {
+  Plus,
+  Picture,
+  Download,
+  Upload,
+  DocumentCopy,
+  Delete,
+  RefreshRight,
+  RefreshLeft,
+  ArrowDown,
+  SuccessFilled,
+  WarningFilled,
+  Help,
+} from '@element-plus/icons-vue';
+import { useBrandTable } from '@/modules/Order/logic/product/brand/hooks/useBrandTable';
+import { FileApi } from '@/api/operations';
+import { ElMessage } from 'element-plus';
+import { driver } from 'driver.js';
+import 'driver.js/dist/driver.css';
+
+const apiUrl = API_BASE_URL;
+
+defineOptions({ name: 'ProductBrand' });
+
+const searchForm = ref({});
+
+const startTour = () => {
+  const driverObj = driver({
+    showProgress: true,
+    animate: true,
+    nextBtnText: 'Tiếp theo',
+    prevBtnText: 'Quay lại',
+    doneBtnText: 'Hoàn thành',
+    steps: [
+      {
+        element: '#tour-stats',
+        popover: {
+          title: 'Thống kê tổng quan',
+          description:
+            'Khu vực này hiển thị các thông tin thống kê chung về thương hiệu như tổng số lượng, xuất xứ phổ biến và thời gian cập nhật mới nhất.',
+          side: 'bottom',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-search',
+        popover: {
+          title: 'Tìm kiếm',
+          description:
+            'Sử dụng thanh tìm kiếm để nhanh chóng lọc các thương hiệu theo tên hoặc xuất xứ.',
+          side: 'bottom',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-add-btn',
+        popover: {
+          title: 'Thêm mới',
+          description: 'Nhấn vào đây để tạo một thương hiệu mới trên hệ thống.',
+          side: 'bottom',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-guide-btn',
+        popover: {
+          title: 'Hướng dẫn sử dụng',
+          description:
+            'Bạn có thể xem lại hướng dẫn này bất cứ lúc nào bằng cách nhấn vào nút này.',
+          side: 'bottom',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-table',
+        popover: {
+          title: 'Danh sách thương hiệu',
+          description:
+            'Bảng hiển thị chi tiết các thương hiệu. Bạn có thể xem logo, tên, xuất xứ và thực hiện các thao tác sửa/xóa tại đây.',
+          side: 'top',
+          align: 'start',
+        },
+      },
+    ],
+  });
+  driverObj.drive();
+};
+
+const startDialogTour = () => {
+  const driverObj = driver({
+    showProgress: true,
+    animate: true,
+    nextBtnText: 'Tiếp theo',
+    prevBtnText: 'Quay lại',
+    doneBtnText: 'Hoàn thành',
+    steps: [
+      {
+        element: '#tour-form-name',
+        popover: {
+          title: 'Tên thương hiệu',
+          description: 'Nhập tên của thương hiệu (bắt buộc).',
+          side: 'right',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-form-origin',
+        popover: {
+          title: 'Xuất xứ',
+          description: 'Nhập nơi xuất xứ của thương hiệu.',
+          side: 'right',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-form-logo',
+        popover: {
+          title: 'Logo',
+          description:
+            'Tải lên hình ảnh logo của thương hiệu. Hỗ trợ định dạng JPG, PNG tối đa 2MB.',
+          side: 'right',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-form-desc',
+        popover: {
+          title: 'Mô tả',
+          description: 'Thêm mô tả ngắn gọn về thương hiệu.',
+          side: 'right',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-form-actions',
+        popover: {
+          title: 'Thao tác',
+          description: 'Nhấn Xác nhận để lưu thay đổi hoặc Hủy để đóng.',
+          side: 'top',
+          align: 'end',
+        },
+      },
+    ],
+  });
+  driverObj.drive();
+};
+
+const startRestoreTour = () => {
+  const driverObj = driver({
+    showProgress: true,
+    animate: true,
+    nextBtnText: 'Tiếp theo',
+    prevBtnText: 'Quay lại',
+    doneBtnText: 'Hoàn thành',
+    steps: [
+      {
+        element: '#tour-restore-desc',
+        popover: {
+          title: 'Hướng dẫn khôi phục',
+          description: 'Danh sách các thương hiệu đã xóa sẽ hiển thị tại đây.',
+          side: 'bottom',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-restore-table',
+        popover: {
+          title: 'Chọn thương hiệu',
+          description: 'Tích chọn vào các thương hiệu mà bạn muốn khôi phục lại.',
+          side: 'top',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-restore-actions',
+        popover: {
+          title: 'Thực hiện khôi phục',
+          description: 'Sau khi chọn, nhấn nút "Khôi phục đã chọn" để hoàn tất.',
+          side: 'top',
+          align: 'end',
+        },
+      },
+    ],
+  });
+  driverObj.drive();
+};
+
+const {
+  data,
+  loading,
+  pagination,
+  columns,
+  columnChecks,
+  handleSizeChange,
+  handleCurrentChange,
+  handleSearch,
+  handleReset,
+  refreshData,
+  statistics,
+
+  selectedRows,
+  handleSelectionChange,
+  handleDeleteMany,
+  handleCloneMany,
+
+  restoreDialogVisible,
+  deletedBrandsData,
+  deletedBrandsLoading,
+  selectedDeletedBrands,
+  handleDeletedSelectionChange,
+  openRestoreDialog,
+  handleRestoreMany,
+
+  importing,
+  importResultData,
+  importResultDialogVisible,
+  handleImport,
+  handleDownloadTemplate,
+
+  dialogVisible,
+  dialogTitle,
+  formData,
+  submitting,
+  handleAdd,
+  handleEdit,
+  handleDelete,
+  submitForm,
+
+  exporting,
+  handleExport,
+} = useBrandTable();
+
+const formatDateTime = (val: string | null | undefined) => {
+  if (!val) return 'Chưa có cập nhật';
+  return new Date(val).toLocaleString('vi-VN');
+};
+
+const handleUpload = async (options: any) => {
+  try {
+    const res = await FileApi.uploadProductImage(options.file);
+    formData.value.logoUrl = res.publicUrl;
+    ElMessage.success('Tải ảnh lên thành công');
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Tải ảnh thất bại');
+  }
+};
+
+const searchItems = [
+  {
+    key: 'name',
+    label: 'Tên thương hiệu',
+    type: 'input',
+    props: { placeholder: 'Ví dụ: Honda, Yamaha...' },
+  },
+  {
+    key: 'origin',
+    label: 'Xuất xứ',
+    type: 'input',
+    props: { placeholder: 'Ví dụ: Nhật Bản, Ý...' },
+  },
+];
+</script>
+
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
     <div id="tour-stats" class="resp-stats-3 grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -359,273 +626,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { API_BASE_URL } from '@/config/endpoints';
-import { formatImageUrl } from '@/common/utils/image';
-import { ref } from 'vue';
-import {
-  Plus,
-  Picture,
-  Download,
-  Upload,
-  DocumentCopy,
-  Delete,
-  RefreshRight,
-  RefreshLeft,
-  ArrowDown,
-  SuccessFilled,
-  WarningFilled,
-  Help,
-} from '@element-plus/icons-vue';
-import { useBrandTable } from '@/modules/Order/logic/product/brand/hooks/useBrandTable';
-import { FileApi } from '@/api/operations';
-import { ElMessage } from 'element-plus';
-import { driver } from 'driver.js';
-import 'driver.js/dist/driver.css';
-
-const apiUrl = API_BASE_URL;
-
-defineOptions({ name: 'ProductBrand' });
-
-const searchForm = ref({});
-
-const startTour = () => {
-  const driverObj = driver({
-    showProgress: true,
-    animate: true,
-    nextBtnText: 'Tiếp theo',
-    prevBtnText: 'Quay lại',
-    doneBtnText: 'Hoàn thành',
-    steps: [
-      {
-        element: '#tour-stats',
-        popover: {
-          title: 'Thống kê tổng quan',
-          description:
-            'Khu vực này hiển thị các thông tin thống kê chung về thương hiệu như tổng số lượng, xuất xứ phổ biến và thời gian cập nhật mới nhất.',
-          side: 'bottom',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-search',
-        popover: {
-          title: 'Tìm kiếm',
-          description:
-            'Sử dụng thanh tìm kiếm để nhanh chóng lọc các thương hiệu theo tên hoặc xuất xứ.',
-          side: 'bottom',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-add-btn',
-        popover: {
-          title: 'Thêm mới',
-          description: 'Nhấn vào đây để tạo một thương hiệu mới trên hệ thống.',
-          side: 'bottom',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-guide-btn',
-        popover: {
-          title: 'Hướng dẫn sử dụng',
-          description:
-            'Bạn có thể xem lại hướng dẫn này bất cứ lúc nào bằng cách nhấn vào nút này.',
-          side: 'bottom',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-table',
-        popover: {
-          title: 'Danh sách thương hiệu',
-          description:
-            'Bảng hiển thị chi tiết các thương hiệu. Bạn có thể xem logo, tên, xuất xứ và thực hiện các thao tác sửa/xóa tại đây.',
-          side: 'top',
-          align: 'start',
-        },
-      },
-    ],
-  });
-  driverObj.drive();
-};
-
-const startDialogTour = () => {
-  const driverObj = driver({
-    showProgress: true,
-    animate: true,
-    nextBtnText: 'Tiếp theo',
-    prevBtnText: 'Quay lại',
-    doneBtnText: 'Hoàn thành',
-    steps: [
-      {
-        element: '#tour-form-name',
-        popover: {
-          title: 'Tên thương hiệu',
-          description: 'Nhập tên của thương hiệu (bắt buộc).',
-          side: 'right',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-form-origin',
-        popover: {
-          title: 'Xuất xứ',
-          description: 'Nhập nơi xuất xứ của thương hiệu.',
-          side: 'right',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-form-logo',
-        popover: {
-          title: 'Logo',
-          description:
-            'Tải lên hình ảnh logo của thương hiệu. Hỗ trợ định dạng JPG, PNG tối đa 2MB.',
-          side: 'right',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-form-desc',
-        popover: {
-          title: 'Mô tả',
-          description: 'Thêm mô tả ngắn gọn về thương hiệu.',
-          side: 'right',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-form-actions',
-        popover: {
-          title: 'Thao tác',
-          description: 'Nhấn Xác nhận để lưu thay đổi hoặc Hủy để đóng.',
-          side: 'top',
-          align: 'end',
-        },
-      },
-    ],
-  });
-  driverObj.drive();
-};
-
-const startRestoreTour = () => {
-  const driverObj = driver({
-    showProgress: true,
-    animate: true,
-    nextBtnText: 'Tiếp theo',
-    prevBtnText: 'Quay lại',
-    doneBtnText: 'Hoàn thành',
-    steps: [
-      {
-        element: '#tour-restore-desc',
-        popover: {
-          title: 'Hướng dẫn khôi phục',
-          description: 'Danh sách các thương hiệu đã xóa sẽ hiển thị tại đây.',
-          side: 'bottom',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-restore-table',
-        popover: {
-          title: 'Chọn thương hiệu',
-          description: 'Tích chọn vào các thương hiệu mà bạn muốn khôi phục lại.',
-          side: 'top',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-restore-actions',
-        popover: {
-          title: 'Thực hiện khôi phục',
-          description: 'Sau khi chọn, nhấn nút "Khôi phục đã chọn" để hoàn tất.',
-          side: 'top',
-          align: 'end',
-        },
-      },
-    ],
-  });
-  driverObj.drive();
-};
-
-const {
-  data,
-  loading,
-  pagination,
-  columns,
-  columnChecks,
-  handleSizeChange,
-  handleCurrentChange,
-  handleSearch,
-  handleReset,
-  refreshData,
-  statistics,
-
-  selectedRows,
-  handleSelectionChange,
-  handleDeleteMany,
-  handleCloneMany,
-
-  restoreDialogVisible,
-  deletedBrandsData,
-  deletedBrandsLoading,
-  selectedDeletedBrands,
-  handleDeletedSelectionChange,
-  openRestoreDialog,
-  handleRestoreMany,
-
-  importing,
-  importResultData,
-  importResultDialogVisible,
-  handleImport,
-  handleDownloadTemplate,
-
-  dialogVisible,
-  dialogTitle,
-  formData,
-  submitting,
-  handleAdd,
-  handleEdit,
-  handleDelete,
-  submitForm,
-
-  exporting,
-  handleExport,
-} = useBrandTable();
-
-const formatDateTime = (val: string | null | undefined) => {
-  if (!val) return 'Chưa có cập nhật';
-  return new Date(val).toLocaleString('vi-VN');
-};
-
-const handleUpload = async (options: any) => {
-  try {
-    const res = await FileApi.uploadProductImage(options.file);
-    formData.value.logoUrl = res.publicUrl;
-    ElMessage.success('Tải ảnh lên thành công');
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Tải ảnh thất bại');
-  }
-};
-
-const searchItems = [
-  {
-    key: 'name',
-    label: 'Tên thương hiệu',
-    type: 'input',
-    props: { placeholder: 'Ví dụ: Honda, Yamaha...' },
-  },
-  {
-    key: 'origin',
-    label: 'Xuất xứ',
-    type: 'input',
-    props: { placeholder: 'Ví dụ: Nhật Bản, Ý...' },
-  },
-];
-</script>
 
 <style scoped>
 .art-table-card :deep(.el-card__header) {

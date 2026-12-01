@@ -1,50 +1,3 @@
-<template>
-  <div class="resp-page menu-page art-full-height">
-    <ArtSearchBar
-      v-model="formFilters"
-      :items="formItems"
-      :showExpand="false"
-      @reset="handleReset"
-      @search="handleSearch"
-    />
-
-    <ElCard class="art-table-card">
-      <ArtTableHeader
-        :showZebra="false"
-        :loading="loading"
-        v-model:columns="columnChecks"
-        @refresh="handleRefresh"
-      >
-        <template #left>
-          <ElButton v-auth="'add'" @click="handleAddMenu" v-ripple>{{ $t('admin.t124') }}</ElButton>
-          <ElButton @click="toggleExpand" v-ripple>
-            {{ isExpanded ? 'Thu gọn' : 'Mở rộng' }}
-          </ElButton>
-        </template>
-      </ArtTableHeader>
-
-      <ArtTable
-        ref="tableRef"
-        rowKey="path"
-        :loading="loading"
-        :columns="columns"
-        :data="filteredTableData"
-        :stripe="false"
-        :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
-        :default-expand-all="false"
-      />
-
-      <MenuDialog
-        v-model:visible="dialogVisible"
-        :type="dialogType"
-        :editData="editData"
-        :lockType="lockMenuType"
-        @submit="handleSubmit"
-      />
-    </ElCard>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { formatMenuTitle } from '@/common/utils/router';
 import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue';
@@ -346,8 +299,6 @@ interface MenuFormData {
 }
 
 const handleSubmit = (formData: MenuFormData): void => {
-  console.log('GửiDữ liệu:', formData);
-
   getMenuList();
 };
 
@@ -400,3 +351,50 @@ const toggleExpand = (): void => {
   });
 };
 </script>
+
+<template>
+  <div class="resp-page menu-page art-full-height">
+    <ArtSearchBar
+      v-model="formFilters"
+      :items="formItems"
+      :showExpand="false"
+      @reset="handleReset"
+      @search="handleSearch"
+    />
+
+    <ElCard class="art-table-card">
+      <ArtTableHeader
+        :showZebra="false"
+        :loading="loading"
+        v-model:columns="columnChecks"
+        @refresh="handleRefresh"
+      >
+        <template #left>
+          <ElButton v-auth="'add'" @click="handleAddMenu" v-ripple>{{ $t('admin.t124') }}</ElButton>
+          <ElButton @click="toggleExpand" v-ripple>
+            {{ isExpanded ? 'Thu gọn' : 'Mở rộng' }}
+          </ElButton>
+        </template>
+      </ArtTableHeader>
+
+      <ArtTable
+        ref="tableRef"
+        rowKey="path"
+        :loading="loading"
+        :columns="columns"
+        :data="filteredTableData"
+        :stripe="false"
+        :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
+        :default-expand-all="false"
+      />
+
+      <MenuDialog
+        v-model:visible="dialogVisible"
+        :type="dialogType"
+        :editData="editData"
+        :lockType="lockMenuType"
+        @submit="handleSubmit"
+      />
+    </ElCard>
+  </div>
+</template>

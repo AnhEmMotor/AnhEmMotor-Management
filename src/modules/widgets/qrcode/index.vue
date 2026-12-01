@@ -1,30 +1,3 @@
-<template>
-  <div class="resp-page page-content">
-    <ElRow :gutter="20">
-      <ElCol
-        :span="6"
-        :md="12"
-        :sm="12"
-        :xs="24"
-        v-for="preset in qrcodePresets"
-        :key="preset.title"
-      >
-        <ElCard class="mb-5">
-          <template #header>
-            <div>
-              <span class="text-base font-bold">{{ preset.title }}</span>
-            </div>
-          </template>
-
-          <div class="flex-cc p-5 rounded">
-            <QrcodeVue :value="qrValue" v-bind="preset.config" />
-          </div>
-        </ElCard>
-      </ElCol>
-    </ElRow>
-  </div>
-</template>
-
 <script setup lang="ts">
 import QrcodeVue from 'qrcode.vue';
 import type { Level, RenderAs, ImageSettings } from 'qrcode.vue';
@@ -115,3 +88,30 @@ watch(isShowLogo, (val) => {
   }
 });
 </script>
+
+<template>
+  <div class="resp-page page-content">
+    <ElRow :gutter="20">
+      <ElCol
+        :span="6"
+        :md="12"
+        :sm="12"
+        :xs="24"
+        v-for="preset in qrcodePresets"
+        :key="preset.title"
+      >
+        <ElCard class="mb-5">
+          <template #header>
+            <div>
+              <span class="text-base font-bold">{{ preset.title }}</span>
+            </div>
+          </template>
+
+          <div class="flex-cc p-5 rounded">
+            <QrcodeVue :value="qrValue" v-bind="preset.config" />
+          </div>
+        </ElCard>
+      </ElCol>
+    </ElRow>
+  </div>
+</template>

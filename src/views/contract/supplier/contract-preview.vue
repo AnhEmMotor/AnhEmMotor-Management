@@ -1,3 +1,260 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { Document, Download, Plus, Search } from '@element-plus/icons-vue';
+import type {
+  SupplierContractAuditLogDto,
+  SupplierContractDto,
+  SupplierContractStatus,
+} from '@/domain/supplier/contract.types';
+import { createSupplierContractUseCases } from '@/infrastructure/supplier/usecasesFactory';
+
+defineOptions({ name: 'ContractSupplierPreview' });
+
+const usecases = createSupplierContractUseCases();
+
+const route = useRoute();
+const router = useRouter();
+
+const contract = ref<SupplierContractDto>({
+  id: '',
+  contractNumber: '',
+  effectiveDate: '',
+  contractValue: 0,
+  status: 'Draft',
+});
+const showStatusDialog = ref(false);
+const newStatus = ref<SupplierContractStatus | ''>('');
+const updatingStatus = ref(false);
+const skuSearch = ref('');
+const auditLogs = ref<SupplierContractAuditLogDto[]>([]);
+
+const contractStatusType = computed(() => {
+  const st = contract.value.status;
+  if (st === 'Active') return 'success';
+  if (st === 'PendingApproval') return 'warning';
+  if (st === 'Expired' || st === 'Terminated') return 'danger';
+  if (st === 'Completed') return 'success';
+  return 'info';
+});
+
+const daysUntilExpiry = computed(() => {
+  if (!contract.value.expirationDate) return 0;
+  const now = new Date();
+  const expiry = new Date(contract.value.expirationDate);
+  const diff = expiry.getTime() - now.getTime();
+  return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+});
+
+const expiryProgressPercent = computed(() => {
+  if (!contract.value.expirationDate || !contract.value.effectiveDate) return 0;
+  const now = new Date();
+  const start = new Date(contract.value.effectiveDate);
+  const end = new Date(contract.value.expirationDate);
+  const total = end.getTime() - start.getTime();
+  const remaining = end.getTime() - now.getTime();
+  if (total <= 0) return 0;
+  return Math.max(0, Math.min(100, Math.round((remaining / total) * 100)));
+});
+
+const expiryProgressStatus = computed(() => {
+  const days = daysUntilExpiry.value;
+  if (days <= 0) return 'exception';
+  if (days <= 30) return 'warning';
+  return 'success';
+});
+
+const expirationWarningType = computed(() => {
+  const days = daysUntilExpiry.value;
+  if (days <= 0) return 'danger';
+  if (days <= 30) return 'warning';
+  return '';
+});
+
+const expirationWarningLabel = computed(() => {
+  const days = daysUntilExpiry.value;
+  if (days <= 0) return 'Đã quá hạn';
+  if (days <= 30) return `Sắp hết hạn (còn ${days} ngày)`;
+  return 'Đang hiệu lực';
+});
+
+const showExpirationAlert = computed(() => {
+  return expirationWarningType.value === 'warning' || expirationWarningType.value === 'danger';
+});
+
+const isLocked = computed(() => contract.value.status === 'Active');
+
+const canEditStatus = computed(() => {
+  return !isLocked.value && contract.value.status !== 'Completed';
+});
+
+const canSoftDelete = computed(() => {
+  return contract.value.status !== 'Active';
+});
+
+const supplierName = computed(() => contract.value.supplierName || '-');
+const supplierCode = computed(() => contract.value.supplierCode || '-');
+const supplierAddress = computed(() => contract.value.supplierAddress || '-');
+
+const supplierContactInfo = computed(() => ({
+  name: contract.value.supplierContactName || contract.value.supplierName || '',
+  phone: contract.value.supplierPhone || '',
+  email: contract.value.supplierEmail || '',
+}));
+
+const creditLimit = computed(() => contract.value.creditLimit || 0);
+const paymentWindowDays = computed(() => contract.value.paymentWindowDays || 0);
+const bankName = computed(() => contract.value.bankName || '');
+const bankAccountNumber = computed(() => contract.value.bankAccountNumber || '');
+const minimumMonthlyVolume = computed(() => contract.value.minimumVolumePerMonth || 0);
+const commissionRate = computed(() => contract.value.discountRate || 0);
+
+const skuList = ref<any[]>(contract.value.skuPriceList || []);
+const filteredSkuList = computed(() => {
+  if (!skuSearch.value) return skuList.value;
+  const q = skuSearch.value.toLowerCase();
+  return skuList.value.filter(
+    (item: any) =>
+      (item.skuCode || '').toLowerCase().includes(q) ||
+      (item.productName || '').toLowerCase().includes(q) ||
+      (item.category || '').toLowerCase().includes(q)
+  );
+});
+
+const contractFileInfo = computed(() => {
+  const path = contract.value.contractFilePath;
+  if (!path) return { name: '', url: '' };
+  const name = path.split('/').pop() || path.split('\\').pop() || 'contract-file';
+  return { name, url: path };
+});
+
+const getStatusLabel = (status: string) => {
+  const map: Record<string, string> = {
+    Draft: 'Nháp',
+    PendingApproval: 'Chờ phê duyệt',
+    Active: 'Đang hiệu lực',
+    Expired: 'Đã hết hạn',
+    Terminated: 'Đã thanh lý',
+    Completed: 'Đã hoàn thành',
+  };
+  return map[status] || status;
+};
+
+const formatCurrency = (value: number) => {
+  if (!value && value !== 0) return '-';
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(value);
+};
+
+const formatDate = (dateString?: string) => {
+  if (!dateString) return '-';
+  try {
+    return new Date(dateString).toLocaleDateString('vi-VN');
+  } catch {
+    return dateString;
+  }
+};
+
+const formatDateTime = (dateString?: string) => {
+  if (!dateString) return '-';
+  try {
+    return new Date(dateString).toLocaleString('vi-VN');
+  } catch {
+    return dateString;
+  }
+};
+
+const handlePrint = () => {
+  window.print();
+};
+const goBack = () => router.push({ name: 'SupplierContract' });
+
+const handleViewFile = () => {
+  const url = contractFileInfo.value.url;
+  if (url) window.open(url, '_blank');
+};
+
+const handleDownloadFile = () => {
+  const url = contractFileInfo.value.url;
+  if (!url) return;
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = contractFileInfo.value.name;
+  a.click();
+};
+
+const handleUpdateStatus = async () => {
+  if (!newStatus.value || !contract.value.id) return;
+  updatingStatus.value = true;
+  try {
+    await usecases.updateStatus.execute(contract.value.id, newStatus.value);
+    ElMessage.success('Cập nhật trạng thái thành công.');
+    contract.value.status = newStatus.value;
+    showStatusDialog.value = false;
+    newStatus.value = '';
+  } catch {
+    ElMessage.error('Không thể cập nhật trạng thái.');
+  } finally {
+    updatingStatus.value = false;
+  }
+};
+
+const handleSoftDelete = async () => {
+  if (!contract.value.id) return;
+  try {
+    await ElMessageBox.confirm(
+      `Bạn có chắc muốn xóa mềm hợp đồng "${contract.value.contractNumber}"? Bản ghi sẽ được lưu trữ với DeletedAt.`,
+      'Xác nhận xóa mềm',
+      {
+        confirmButtonText: 'Xóa mềm',
+        cancelButtonText: 'Hủy',
+        type: 'warning',
+      }
+    );
+    await usecases.delete.execute(contract.value.id);
+    ElMessage.success('Đã xóa mềm hợp đồng.');
+    router.push({ name: 'SupplierContract' });
+  } catch {}
+};
+
+const handleCreateAddendum = () => {
+  ElMessage.info('Tính năng tạo phụ lục đang được phát triển.');
+};
+
+const customUploadRequest = async (options: any) => {
+  try {
+    const url = URL.createObjectURL(options.file);
+    await usecases.update.execute(contract.value.id, { contractFilePath: url });
+    contract.value.contractFilePath = url;
+    ElMessage.success('Tải lên chứng từ thành công.');
+    options.onSuccess?.({});
+  } catch {
+    ElMessage.error('Tải lên thất bại.');
+    options.onError?.({});
+  }
+};
+
+const fetchDetail = async () => {
+  const id = route.params.id as string;
+  if (!id) return;
+  try {
+    const res = await usecases.getContractDetail.execute(id);
+    contract.value = res;
+    skuList.value = res.skuPriceList || [];
+    auditLogs.value = res.auditLogs || [];
+  } catch {
+    ElMessage.error('Không thể tải chi tiết hợp đồng.');
+  }
+};
+
+onMounted(() => {
+  fetchDetail();
+});
+</script>
+
 <template>
   <div class="supplier-contract-detail">
     <el-card shadow="never" class="mb-4">
@@ -312,264 +569,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { ElMessage, ElMessageBox } from 'element-plus';
-import { Document, Download, Plus, Search } from '@element-plus/icons-vue';
-import type {
-  SupplierContractAuditLogDto,
-  SupplierContractDto,
-  SupplierContractStatus,
-} from '@/domain/supplier/contract.types';
-import { createSupplierContractUseCases } from '@/infrastructure/supplier/usecasesFactory';
-
-defineOptions({ name: 'ContractSupplierPreview' });
-
-const usecases = createSupplierContractUseCases();
-
-const route = useRoute();
-const router = useRouter();
-
-const contract = ref<SupplierContractDto>({
-  id: '',
-  contractNumber: '',
-  effectiveDate: '',
-  contractValue: 0,
-  status: 'Draft',
-});
-const showStatusDialog = ref(false);
-const newStatus = ref<SupplierContractStatus | ''>('');
-const updatingStatus = ref(false);
-const skuSearch = ref('');
-const auditLogs = ref<SupplierContractAuditLogDto[]>([]);
-
-const contractStatusType = computed(() => {
-  const st = contract.value.status;
-  if (st === 'Active') return 'success';
-  if (st === 'PendingApproval') return 'warning';
-  if (st === 'Expired' || st === 'Terminated') return 'danger';
-  if (st === 'Completed') return 'success';
-  return 'info';
-});
-
-const daysUntilExpiry = computed(() => {
-  if (!contract.value.expirationDate) return 0;
-  const now = new Date();
-  const expiry = new Date(contract.value.expirationDate);
-  const diff = expiry.getTime() - now.getTime();
-  return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
-});
-
-const expiryProgressPercent = computed(() => {
-  if (!contract.value.expirationDate || !contract.value.effectiveDate) return 0;
-  const now = new Date();
-  const start = new Date(contract.value.effectiveDate);
-  const end = new Date(contract.value.expirationDate);
-  const total = end.getTime() - start.getTime();
-  const remaining = end.getTime() - now.getTime();
-  if (total <= 0) return 0;
-  return Math.max(0, Math.min(100, Math.round((remaining / total) * 100)));
-});
-
-const expiryProgressStatus = computed(() => {
-  const days = daysUntilExpiry.value;
-  if (days <= 0) return 'exception';
-  if (days <= 30) return 'warning';
-  return 'success';
-});
-
-const expirationWarningType = computed(() => {
-  const days = daysUntilExpiry.value;
-  if (days <= 0) return 'danger';
-  if (days <= 30) return 'warning';
-  return '';
-});
-
-const expirationWarningLabel = computed(() => {
-  const days = daysUntilExpiry.value;
-  if (days <= 0) return 'Đã quá hạn';
-  if (days <= 30) return `Sắp hết hạn (còn ${days} ngày)`;
-  return 'Đang hiệu lực';
-});
-
-const showExpirationAlert = computed(() => {
-  return expirationWarningType.value === 'warning' || expirationWarningType.value === 'danger';
-});
-
-const isLocked = computed(() => contract.value.status === 'Active');
-
-const canEditStatus = computed(() => {
-  return !isLocked.value && contract.value.status !== 'Completed';
-});
-
-const canSoftDelete = computed(() => {
-  return contract.value.status !== 'Active';
-});
-
-const supplierName = computed(() => contract.value.supplierName || '-');
-const supplierCode = computed(() => contract.value.supplierCode || '-');
-const supplierAddress = computed(() => contract.value.supplierAddress || '-');
-
-const supplierContactInfo = computed(() => ({
-  name: contract.value.supplierContactName || contract.value.supplierName || '',
-  phone: contract.value.supplierPhone || '',
-  email: contract.value.supplierEmail || '',
-}));
-
-const creditLimit = computed(() => contract.value.creditLimit || 0);
-const paymentWindowDays = computed(() => contract.value.paymentWindowDays || 0);
-const bankName = computed(() => contract.value.bankName || '');
-const bankAccountNumber = computed(() => contract.value.bankAccountNumber || '');
-const minimumMonthlyVolume = computed(() => contract.value.minimumVolumePerMonth || 0);
-const commissionRate = computed(() => contract.value.discountRate || 0);
-
-const skuList = ref<any[]>(contract.value.skuPriceList || []);
-const filteredSkuList = computed(() => {
-  if (!skuSearch.value) return skuList.value;
-  const q = skuSearch.value.toLowerCase();
-  return skuList.value.filter(
-    (item: any) =>
-      (item.skuCode || '').toLowerCase().includes(q) ||
-      (item.productName || '').toLowerCase().includes(q) ||
-      (item.category || '').toLowerCase().includes(q)
-  );
-});
-
-const contractFileInfo = computed(() => {
-  const path = contract.value.contractFilePath;
-  if (!path) return { name: '', url: '' };
-  const name = path.split('/').pop() || path.split('\\').pop() || 'contract-file';
-  return { name, url: path };
-});
-
-const getStatusLabel = (status: string) => {
-  const map: Record<string, string> = {
-    Draft: 'Nháp',
-    PendingApproval: 'Chờ phê duyệt',
-    Active: 'Đang hiệu lực',
-    Expired: 'Đã hết hạn',
-    Terminated: 'Đã thanh lý',
-    Completed: 'Đã hoàn thành',
-  };
-  return map[status] || status;
-};
-
-const formatCurrency = (value: number) => {
-  if (!value && value !== 0) return '-';
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(value);
-};
-
-const formatDate = (dateString?: string) => {
-  if (!dateString) return '-';
-  try {
-    return new Date(dateString).toLocaleDateString('vi-VN');
-  } catch {
-    return dateString;
-  }
-};
-
-const formatDateTime = (dateString?: string) => {
-  if (!dateString) return '-';
-  try {
-    return new Date(dateString).toLocaleString('vi-VN');
-  } catch {
-    return dateString;
-  }
-};
-
-const handlePrint = () => {
-  window.print();
-};
-const goBack = () => router.push({ name: 'SupplierContract' });
-
-const handleViewFile = () => {
-  const url = contractFileInfo.value.url;
-  if (url) window.open(url, '_blank');
-};
-
-const handleDownloadFile = () => {
-  const url = contractFileInfo.value.url;
-  if (!url) return;
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = contractFileInfo.value.name;
-  a.click();
-};
-
-const handleUpdateStatus = async () => {
-  if (!newStatus.value || !contract.value.id) return;
-  updatingStatus.value = true;
-  try {
-    await usecases.updateStatus.execute(contract.value.id, newStatus.value);
-    ElMessage.success('Cập nhật trạng thái thành công.');
-    contract.value.status = newStatus.value;
-    showStatusDialog.value = false;
-    newStatus.value = '';
-  } catch {
-    ElMessage.error('Không thể cập nhật trạng thái.');
-  } finally {
-    updatingStatus.value = false;
-  }
-};
-
-const handleSoftDelete = async () => {
-  if (!contract.value.id) return;
-  try {
-    await ElMessageBox.confirm(
-      `Bạn có chắc muốn xóa mềm hợp đồng "${contract.value.contractNumber}"? Bản ghi sẽ được lưu trữ với DeletedAt.`,
-      'Xác nhận xóa mềm',
-      {
-        confirmButtonText: 'Xóa mềm',
-        cancelButtonText: 'Hủy',
-        type: 'warning',
-      }
-    );
-    await usecases.delete.execute(contract.value.id);
-    ElMessage.success('Đã xóa mềm hợp đồng.');
-    router.push({ name: 'SupplierContract' });
-  } catch {
-  }
-};
-
-const handleCreateAddendum = () => {
-  ElMessage.info('Tính năng tạo phụ lục đang được phát triển.');
-};
-
-const customUploadRequest = async (options: any) => {
-  try {
-    const url = URL.createObjectURL(options.file);
-    await usecases.update.execute(contract.value.id, { contractFilePath: url });
-    contract.value.contractFilePath = url;
-    ElMessage.success('Tải lên chứng từ thành công.');
-    options.onSuccess?.({});
-  } catch {
-    ElMessage.error('Tải lên thất bại.');
-    options.onError?.({});
-  }
-};
-
-const fetchDetail = async () => {
-  const id = route.params.id as string;
-  if (!id) return;
-  try {
-    const res = await usecases.getContractDetail.execute(id);
-    contract.value = res;
-    skuList.value = res.skuPriceList || [];
-    auditLogs.value = res.auditLogs || [];
-  } catch {
-    ElMessage.error('Không thể tải chi tiết hợp đồng.');
-  }
-};
-
-onMounted(() => {
-  fetchDetail();
-});
-</script>
 
 <style scoped lang="scss">
 .supplier-contract-detail {

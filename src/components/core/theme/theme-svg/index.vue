@@ -1,10 +1,5 @@
-<template>
-  <div class="theme-svg" :style="sizeStyle">
-    <div v-if="src" class="svg-container" v-html="svgContent"></div>
-  </div>
-</template>
-
 <script setup lang="ts">
+import { sanitizeSvg } from '@/common/utils/html';
 import { ref, computed, watchEffect } from 'vue';
 
 interface Props {
@@ -73,6 +68,12 @@ watchEffect(() => {
   loadSvgContent();
 });
 </script>
+
+<template>
+  <div class="theme-svg" :style="sizeStyle">
+    <div v-if="src" class="svg-container" v-html="sanitizeSvg(svgContent)"></div>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .theme-svg {

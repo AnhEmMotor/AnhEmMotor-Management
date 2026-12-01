@@ -1,3 +1,306 @@
+<script setup lang="ts">
+import { ref, reactive, onMounted, onActivated, onDeactivated } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
+import { InfoFilled } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
+import { useDebounceFn } from '@vueuse/core';
+import { PageModeEnum } from '@/common/enums/formEnum';
+import { useCommon } from '@/common/composables/useCommon';
+import { NewsApi } from '@/api/marketing';
+import { ProductApi } from '@/api/product';
+import type { ProductVariantLiteForInput } from '@/domain/product/product.types';
+import { formatImageUrl } from '@/common/utils/image';
+
+defineOptions({ name: 'ArticlePublishWorkflow' });
+
+const router = useRouter();
+const route = useRoute();
+
+const articleName = ref('');
+const articleSlug = ref('');
+const articleType = ref<number>();
+const editorHtml = ref('');
+const ogImage = ref('');
+const isPublished = ref(false);
+const pageMode = ref(PageModeEnum.Add);
+const showEditor = ref(true);
+
+onActivated(() => {
+  showEditor.value = true;
+});
+
+onDeactivated(() => {
+  showEditor.value = false;
+});
+
+const resetForm = () => {
+  articleName.value = '';
+  articleSlug.value = '';
+  articleType.value = undefined;
+  editorHtml.value = '';
+  ogImage.value = '';
+  isPublished.value = false;
+  pageMode.value = PageModeEnum.Add;
+  selectedProducts.value = [];
+};
+
+const selectedProducts = ref<any[]>([]);
+const productDialogVisible = ref(false);
+
+const articleTypes = ref<any[]>([]);
+
+const loadArticleTypes = async () => {
+  try {
+    const res = await NewsApi.getCategories({ size: 100 });
+    if (res && res.items) {
+      articleTypes.value = res.items;
+    }
+  } catch (error) {
+    console.error('Failed to load article types', error);
+    ElMessage.error('Không thể tải danh sách danh mục');
+  }
+};
+
+const availableProducts = ref<ProductVariantLiteForInput[]>([]);
+const productCurrentPage = ref(1);
+const productPageSize = ref(10);
+const productTotal = ref(0);
+const productQuery = ref('');
+const productLoading = ref(false);
+const selectedVariantColors = reactive<Record<string, number | undefined>>({});
+
+const getVariantColorKey = (variant: ProductVariantLiteForInput) => String(variant.id);
+
+const getSelectedVariantColor = (variant: ProductVariantLiteForInput) => {
+  const selectedColorId = selectedVariantColors[getVariantColorKey(variant)];
+  return variant.colors?.find((color) => color.id === selectedColorId);
+};
+
+const initializeVariantColorSelection = (variants: ProductVariantLiteForInput[]) => {
+  variants.forEach((variant) => {
+    const key = getVariantColorKey(variant);
+    if (selectedVariantColors[key] || !variant.colors?.length) return;
+    selectedVariantColors[key] = variant.colors[0].id;
+  });
+};
+
+const loadProducts = async () => {
+  productLoading.value = true;
+  try {
+    const filters = [];
+    if (productQuery.value.trim()) {
+      filters.push(`search@=${productQuery.value.trim()}`);
+    }
+    const res = await ProductApi.getVariantsForInput({
+      current: productCurrentPage.value,
+      size: productPageSize.value,
+      Filters: filters.join(','),
+    });
+    if (res && res.items) {
+      availableProducts.value = res.items;
+      initializeVariantColorSelection(availableProducts.value);
+      productTotal.value = res.totalCount || 0;
+    }
+  } catch (error) {
+    console.error('Failed to load products', error);
+    ElMessage.error('Không thể tải danh sách sản phẩm');
+  } finally {
+    productLoading.value = false;
+  }
+};
+
+const handleProductSearch = useDebounceFn(async (query: string) => {
+  productQuery.value = query;
+  productCurrentPage.value = 1;
+  await loadProducts();
+}, 300);
+
+const openProductSelector = async () => {
+  productQuery.value = '';
+  productCurrentPage.value = 1;
+  await loadProducts();
+  productDialogVisible.value = true;
+};
+
+const selectProductVariant = (variant: ProductVariantLiteForInput) => {
+  if (!variant.id) return;
+  const productVariantColorId = selectedVariantColors[getVariantColorKey(variant)];
+  if (variant.colors?.length && !productVariantColorId) {
+    ElMessage.warning('Vui lòng chọn màu cho biến thể sản phẩm này');
+    return;
+  }
+
+  const selectedColor = getSelectedVariantColor(variant);
+  const displayName = variant.displayName || `Sản phẩm #${variant.id}`;
+  const colorName = selectedColor?.colorName ? ` - ${selectedColor.colorName}` : '';
+
+  const uniqueId = `${variant.id}_${productVariantColorId || 'none'}`;
+
+  if (selectedProducts.value.some((p) => p.id === uniqueId)) {
+    ElMessage.warning('Sản phẩm này đã được chọn!');
+    return;
+  }
+
+  selectedProducts.value.push({
+    id: uniqueId,
+    name: `${displayName}${colorName}`,
+    price: 'Liên hệ',
+    img: variant.coverImageUrl || '',
+  });
+
+  productDialogVisible.value = false;
+  ElMessage.success('Đã thêm sản phẩm liên kết');
+};
+const removeProduct = (id: any) =>
+  (selectedProducts.value = selectedProducts.value.filter((p) => p.id !== id));
+
+const triggerImageUpload = () => {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.onchange = async (e: any) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const res = await NewsApi.uploadCoverImage(formData);
+      if (res && res.url) {
+        ogImage.value = res.url;
+        ElMessage.success('Đã tải lên ảnh bìa thành công');
+      }
+    } catch (error) {
+      console.error('Upload failed', error);
+      ElMessage.error('Tải lên ảnh bìa thất bại');
+    }
+  };
+  input.click();
+};
+
+const getPayload = (publishStatus: boolean) => ({
+  title: articleName.value,
+  slug: articleSlug.value,
+  category_id: articleType.value,
+  content: editorHtml.value,
+  cover_image_url: ogImage.value,
+  is_published: publishStatus,
+  linked_products: selectedProducts.value.map((p) => ({
+    id: p.id,
+    name: p.name,
+    price: p.price,
+    img: p.img,
+  })),
+});
+
+const validateForm = () => {
+  if (!articleName.value || !articleName.value.trim()) {
+    ElMessage.warning('Vui lòng nhập tiêu đề bài viết!');
+    return false;
+  }
+  if (!articleSlug.value || !articleSlug.value.trim()) {
+    ElMessage.warning('Vui lòng nhập đường dẫn tĩnh!');
+    return false;
+  }
+  if (!articleType.value) {
+    ElMessage.warning('Vui lòng chọn danh mục bài viết!');
+    return false;
+  }
+  if (!ogImage.value) {
+    ElMessage.warning('Vui lòng tải lên ảnh bìa cho bài viết!');
+    return false;
+  }
+  const htmlContent = editorHtml.value ? editorHtml.value.replace(/<[^>]*>/g, '').trim() : '';
+  if (!htmlContent && !(editorHtml.value && editorHtml.value.includes('<img'))) {
+    ElMessage.warning('Vui lòng nhập nội dung bài viết!');
+    return false;
+  }
+  return true;
+};
+
+const handleSaveDraft = async () => {
+  if (!validateForm()) return;
+  try {
+    const payload = getPayload(false);
+    if (pageMode.value === PageModeEnum.Edit) {
+      await NewsApi.update(Number(route.query.id), payload);
+    } else {
+      await NewsApi.create(payload);
+    }
+    ElMessage.success('Đã lưu bản nháp thành công');
+    router.push('/Marketing/article');
+  } catch (error) {
+    console.error(error);
+  }
+};
+
+const submit = async () => {
+  if (!validateForm()) return;
+  try {
+    const payload = getPayload(true);
+    if (pageMode.value === PageModeEnum.Edit) {
+      await NewsApi.update(Number(route.query.id), payload);
+    } else {
+      await NewsApi.create(payload);
+    }
+    ElMessage.success('Bài viết đã được xuất bản thành công!');
+    router.push('/Marketing/article');
+  } catch (error) {
+    console.error(error);
+  }
+};
+
+const initData = async () => {
+  useCommon().scrollToTop();
+  await loadArticleTypes();
+  const id = route.query.id || route.params.id;
+  if (id) {
+    pageMode.value = PageModeEnum.Edit;
+    try {
+      const res = await NewsApi.getById(Number(id));
+      if (res) {
+        articleName.value = res.title;
+        articleSlug.value = res.slug;
+        articleType.value = res.categoryId;
+        editorHtml.value = res.content;
+        ogImage.value = res.coverImageUrl;
+        isPublished.value = res.isPublished;
+
+        if (res.linkedProducts && res.linkedProducts.length > 0) {
+          selectedProducts.value = res.linkedProducts.map((p: any) => {
+            const colorSuffix = p.colorName ? ` - ${p.colorName}` : '';
+            return {
+              name: `${p.variantName}${colorSuffix}`,
+              price: p.price,
+              img: p.img,
+            };
+          });
+        }
+      }
+    } catch {
+      ElMessage.error('Không thể tải dữ liệu bài viết');
+    }
+  } else {
+    resetForm();
+  }
+};
+
+import { watch } from 'vue';
+
+onMounted(() => {});
+
+watch(
+  () => [route.query.id, route.params.id],
+  () => {
+    if (route.name === 'ArticlePublish' || route.name === 'ArticleEdit') {
+      initData();
+    }
+  },
+  { immediate: true }
+);
+</script>
+
 <template>
   <div class="resp-page article-publish-page min-h-screen text-[#0F172A] dark:text-slate-100 pb-10">
     <div
@@ -303,309 +606,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, reactive, onMounted, onActivated, onDeactivated } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { InfoFilled } from '@element-plus/icons-vue';
-import { ElMessage } from 'element-plus';
-import { useDebounceFn } from '@vueuse/core';
-import { PageModeEnum } from '@/common/enums/formEnum';
-import { useCommon } from '@/common/composables/useCommon';
-import { NewsApi } from '@/api/marketing';
-import { ProductApi } from '@/api/product';
-import type { ProductVariantLiteForInput } from '@/domain/product/product.types';
-import { formatImageUrl } from '@/common/utils/image';
-
-defineOptions({ name: 'ArticlePublishWorkflow' });
-
-const router = useRouter();
-const route = useRoute();
-
-const articleName = ref('');
-const articleSlug = ref('');
-const articleType = ref<number>();
-const editorHtml = ref('');
-const ogImage = ref('');
-const isPublished = ref(false);
-const pageMode = ref(PageModeEnum.Add);
-const showEditor = ref(true);
-
-onActivated(() => {
-  showEditor.value = true;
-});
-
-onDeactivated(() => {
-  showEditor.value = false;
-});
-
-const resetForm = () => {
-  articleName.value = '';
-  articleSlug.value = '';
-  articleType.value = undefined;
-  editorHtml.value = '';
-  ogImage.value = '';
-  isPublished.value = false;
-  pageMode.value = PageModeEnum.Add;
-  selectedProducts.value = [];
-};
-
-const selectedProducts = ref<any[]>([]);
-const productDialogVisible = ref(false);
-
-const articleTypes = ref<any[]>([]);
-
-const loadArticleTypes = async () => {
-  try {
-    const res = await NewsApi.getCategories({ size: 100 });
-    if (res && res.items) {
-      articleTypes.value = res.items;
-    }
-  } catch (error) {
-    console.error('Failed to load article types', error);
-    ElMessage.error('Không thể tải danh sách danh mục');
-  }
-};
-
-const availableProducts = ref<ProductVariantLiteForInput[]>([]);
-const productCurrentPage = ref(1);
-const productPageSize = ref(10);
-const productTotal = ref(0);
-const productQuery = ref('');
-const productLoading = ref(false);
-const selectedVariantColors = reactive<Record<string, number | undefined>>({});
-
-const getVariantColorKey = (variant: ProductVariantLiteForInput) => String(variant.id);
-
-const getSelectedVariantColor = (variant: ProductVariantLiteForInput) => {
-  const selectedColorId = selectedVariantColors[getVariantColorKey(variant)];
-  return variant.colors?.find((color) => color.id === selectedColorId);
-};
-
-const initializeVariantColorSelection = (variants: ProductVariantLiteForInput[]) => {
-  variants.forEach((variant) => {
-    const key = getVariantColorKey(variant);
-    if (selectedVariantColors[key] || !variant.colors?.length) return;
-    selectedVariantColors[key] = variant.colors[0].id;
-  });
-};
-
-const loadProducts = async () => {
-  productLoading.value = true;
-  try {
-    const filters = [];
-    if (productQuery.value.trim()) {
-      filters.push(`search@=${productQuery.value.trim()}`);
-    }
-    const res = await ProductApi.getVariantsForInput({
-      current: productCurrentPage.value,
-      size: productPageSize.value,
-      Filters: filters.join(','),
-    });
-    if (res && res.items) {
-      availableProducts.value = res.items;
-      initializeVariantColorSelection(availableProducts.value);
-      productTotal.value = res.totalCount || 0;
-    }
-  } catch (error) {
-    console.error('Failed to load products', error);
-    ElMessage.error('Không thể tải danh sách sản phẩm');
-  } finally {
-    productLoading.value = false;
-  }
-};
-
-const handleProductSearch = useDebounceFn(async (query: string) => {
-  productQuery.value = query;
-  productCurrentPage.value = 1;
-  await loadProducts();
-}, 300);
-
-const openProductSelector = async () => {
-  productQuery.value = '';
-  productCurrentPage.value = 1;
-  await loadProducts();
-  productDialogVisible.value = true;
-};
-
-const selectProductVariant = (variant: ProductVariantLiteForInput) => {
-  if (!variant.id) return;
-  const productVariantColorId = selectedVariantColors[getVariantColorKey(variant)];
-  if (variant.colors?.length && !productVariantColorId) {
-    ElMessage.warning('Vui lòng chọn màu cho biến thể sản phẩm này');
-    return;
-  }
-
-  const selectedColor = getSelectedVariantColor(variant);
-  const displayName = variant.displayName || `Sản phẩm #${variant.id}`;
-  const colorName = selectedColor?.colorName ? ` - ${selectedColor.colorName}` : '';
-
-  const uniqueId = `${variant.id}_${productVariantColorId || 'none'}`;
-
-  if (selectedProducts.value.some((p) => p.id === uniqueId)) {
-    ElMessage.warning('Sản phẩm này đã được chọn!');
-    return;
-  }
-
-  selectedProducts.value.push({
-    id: uniqueId,
-    name: `${displayName}${colorName}`,
-    price: 'Liên hệ',
-    img: variant.coverImageUrl || '',
-  });
-
-  productDialogVisible.value = false;
-  ElMessage.success('Đã thêm sản phẩm liên kết');
-};
-const removeProduct = (id: any) =>
-  (selectedProducts.value = selectedProducts.value.filter((p) => p.id !== id));
-
-const triggerImageUpload = () => {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = 'image/*';
-  input.onchange = async (e: any) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const formData = new FormData();
-    formData.append('file', file);
-
-    try {
-      const res = await NewsApi.uploadCoverImage(formData);
-      if (res && res.url) {
-        ogImage.value = res.url;
-        ElMessage.success('Đã tải lên ảnh bìa thành công');
-      }
-    } catch (error) {
-      console.error('Upload failed', error);
-      ElMessage.error('Tải lên ảnh bìa thất bại');
-    }
-  };
-  input.click();
-};
-
-const getPayload = (publishStatus: boolean) => ({
-  title: articleName.value,
-  slug: articleSlug.value,
-  category_id: articleType.value,
-  content: editorHtml.value,
-  cover_image_url: ogImage.value,
-  is_published: publishStatus,
-  linked_products: selectedProducts.value.map((p) => ({
-    id: p.id,
-    name: p.name,
-    price: p.price,
-    img: p.img,
-  })),
-});
-
-const validateForm = () => {
-  if (!articleName.value || !articleName.value.trim()) {
-    ElMessage.warning('Vui lòng nhập tiêu đề bài viết!');
-    return false;
-  }
-  if (!articleSlug.value || !articleSlug.value.trim()) {
-    ElMessage.warning('Vui lòng nhập đường dẫn tĩnh!');
-    return false;
-  }
-  if (!articleType.value) {
-    ElMessage.warning('Vui lòng chọn danh mục bài viết!');
-    return false;
-  }
-  if (!ogImage.value) {
-    ElMessage.warning('Vui lòng tải lên ảnh bìa cho bài viết!');
-    return false;
-  }
-  const htmlContent = editorHtml.value ? editorHtml.value.replace(/<[^>]*>/g, '').trim() : '';
-  if (!htmlContent && !(editorHtml.value && editorHtml.value.includes('<img'))) {
-    ElMessage.warning('Vui lòng nhập nội dung bài viết!');
-    return false;
-  }
-  return true;
-};
-
-const handleSaveDraft = async () => {
-  if (!validateForm()) return;
-  try {
-    const payload = getPayload(false);
-    if (pageMode.value === PageModeEnum.Edit) {
-      await NewsApi.update(Number(route.query.id), payload);
-    } else {
-      await NewsApi.create(payload);
-    }
-    ElMessage.success('Đã lưu bản nháp thành công');
-    router.push('/Marketing/article');
-  } catch (error) {
-    console.error(error);
-  }
-};
-
-const submit = async () => {
-  if (!validateForm()) return;
-  try {
-    const payload = getPayload(true);
-    if (pageMode.value === PageModeEnum.Edit) {
-      await NewsApi.update(Number(route.query.id), payload);
-    } else {
-      await NewsApi.create(payload);
-    }
-    ElMessage.success('Bài viết đã được xuất bản thành công!');
-    router.push('/Marketing/article');
-  } catch (error) {
-    console.error(error);
-  }
-};
-
-const initData = async () => {
-  useCommon().scrollToTop();
-  await loadArticleTypes();
-  const id = route.query.id || route.params.id;
-  if (id) {
-    pageMode.value = PageModeEnum.Edit;
-    try {
-      const res = await NewsApi.getById(Number(id));
-      if (res) {
-        articleName.value = res.title;
-        articleSlug.value = res.slug;
-        articleType.value = res.categoryId;
-        editorHtml.value = res.content;
-        ogImage.value = res.coverImageUrl;
-        isPublished.value = res.isPublished;
-
-        if (res.linkedProducts && res.linkedProducts.length > 0) {
-          selectedProducts.value = res.linkedProducts.map((p: any) => {
-            const colorSuffix = p.colorName ? ` - ${p.colorName}` : '';
-            return {
-              name: `${p.variantName}${colorSuffix}`,
-              price: p.price,
-              img: p.img,
-            };
-          });
-        }
-      }
-    } catch {
-      ElMessage.error('Không thể tải dữ liệu bài viết');
-    }
-  } else {
-    resetForm();
-  }
-};
-
-import { watch } from 'vue';
-
-onMounted(() => {});
-
-watch(
-  () => [route.query.id, route.params.id],
-  () => {
-    if (route.name === 'ArticlePublish' || route.name === 'ArticleEdit') {
-      initData();
-    }
-  },
-  { immediate: true }
-);
-</script>
 
 <style lang="scss" scoped>
 .article-publish-page {

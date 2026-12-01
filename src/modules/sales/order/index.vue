@@ -1,565 +1,3 @@
-<template>
-  <div class="resp-page flex flex-col gap-4 pb-5">
-    <div class="resp-stats-4 grid grid-cols-1 md:grid-cols-4 gap-4">
-      <ArtStatsCard
-        title="Tổng phiếu"
-        :count="pagination.total"
-        icon="ri:file-list-3-line"
-        iconStyle="bg-primary"
-      />
-      <ArtStatsCard
-        title="Chờ xử lý"
-        :count="pendingCount"
-        icon="ri:time-line"
-        iconStyle="bg-warning"
-      />
-      <ArtStatsCard
-        title="Hoàn tất"
-        :count="completedCount"
-        icon="ri:checkbox-circle-line"
-        iconStyle="bg-success"
-      />
-      <ArtStatsCard
-        title="Doanh thu trang"
-        :count="formatCurrency(pageRevenue)"
-        icon="ri:money-dollar-circle-line"
-        iconStyle="bg-info"
-      />
-    </div>
-
-    <ArtSearchBar
-      v-model="searchForm"
-      :items="searchItems"
-      :label-width="110"
-      :span="8"
-      @search="handleSearch"
-      @reset="handleReset"
-    />
-
-    <ElCard class="flex-1 art-table-card">
-      <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="fetchOrders">
-        <template #left> </template>
-      </ArtTableHeader>
-
-      <ArtTable
-        :loading="loading"
-        :data="orders"
-        :columns="columns"
-        :pagination="pagination"
-        @pagination:size-change="handleSizeChange"
-        @pagination:current-change="handleCurrentChange"
-      >
-        <template #createdAt="{ row }">
-          {{ formatDateTime(row.createdAt) }}
-        </template>
-        <template #customer="{ row }">
-          <div class="flex flex-col">
-            <span class="font-medium text-g-800">{{
-              row.customerName || row.buyerName || '---'
-            }}</span>
-            <span class="text-xs text-g-500">{{
-              row.customerPhone || row.buyerEmail || '---'
-            }}</span>
-          </div>
-        </template>
-        <template #statusId="{ row }">
-          <ElTag :type="getStatusTagType(row.statusId)" size="small">
-            {{ getStatusLabel(row.statusId) }}
-          </ElTag>
-        </template>
-        <template #total="{ row }">
-          <span class="font-semibold text-g-800">{{ formatCurrency(row.total || 0) }}</span>
-        </template>
-        <template #operation="{ row }">
-          <div class="flex gap-2 justify-center">
-            <ElTooltip v-if="canEditRow(row)" content="Xem / chỉnh sửa" placement="top">
-              <ElButton
-                circle
-                size="small"
-                type="primary"
-                @click="handleEdit(row)"
-                v-auth="Permissions.Order.SalesInvoiceManagement.Edit"
-              >
-                <ElIcon><Edit /></ElIcon>
-              </ElButton>
-            </ElTooltip>
-            <ElTooltip v-if="canChangeStatusRow(row)" content="Đổi trạng thái" placement="top">
-              <ElButton
-                circle
-                size="small"
-                type="warning"
-                @click="handleOpenStatusDialog(row)"
-                v-auth="Permissions.Order.SalesInvoiceManagement.ChangeStatus"
-              >
-                <ElIcon><Switch /></ElIcon>
-              </ElButton>
-            </ElTooltip>
-            <ElTooltip v-if="canDeleteRow(row)" content="Xóa phiếu" placement="top">
-              <ElButton
-                circle
-                size="small"
-                type="danger"
-                @click="handleDelete(row)"
-                v-auth="Permissions.Order.SalesInvoiceManagement.Delete"
-              >
-                <ElIcon><Delete /></ElIcon>
-              </ElButton>
-            </ElTooltip>
-            <ElTooltip
-              v-if="canCopyPaymentLink(row)"
-              content="Copy link thanh toán"
-              placement="top"
-            >
-              <ElButton
-                circle
-                size="small"
-                type="success"
-                @click="handleCopyPaymentLink(row)"
-                v-auth="Permissions.Order.SalesInvoiceManagement.Edit"
-              >
-                <ElIcon><Link /></ElIcon>
-              </ElButton>
-            </ElTooltip>
-          </div>
-        </template>
-      </ArtTable>
-    </ElCard>
-
-    <ElDialog
-      v-model="dialogVisible"
-      :title="dialogTitle"
-      width="980px"
-      append-to-body
-      destroy-on-close
-      class="rounded-xl overflow-hidden"
-    >
-      <ElForm ref="formRef" :model="formData" label-width="auto" class="mt-3">
-        <ElAlert
-          v-if="lockedHint"
-          :title="lockedHint"
-          type="warning"
-          show-icon
-          :closable="false"
-          class="mb-4"
-          style="margin-bottom: 12px"
-        />
-
-        <ElRow :gutter="20">
-          <ElCol :span="24">
-            <ElFormItem label="Khách hàng" required>
-              <ElSelect
-                v-model="formData.buyerId"
-                filterable
-                remote
-                clearable
-                :remote-method="searchCustomers"
-                :loading="customerLoading"
-                placeholder="Tìm theo tên, email hoặc số điện thoại"
-                class="w-full"
-                :disabled="isBuyerProductLocked"
-                @change="handleCustomerChange"
-              >
-                <ElOption
-                  v-for="item in customerOptions"
-                  :key="item.id"
-                  :label="getCustomerLabel(item)"
-                  :value="item.id"
-                />
-              </ElSelect>
-            </ElFormItem>
-          </ElCol>
-
-          <ElCol :span="24" :md="12">
-            <ElFormItem label="Người nhận" required>
-              <ElInput v-model="formData.customerName" :disabled="isDeliveryInfoLocked" />
-            </ElFormItem>
-          </ElCol>
-
-          <ElCol :span="24" :md="12">
-            <ElFormItem label="Số điện thoại" required>
-              <ElInput v-model="formData.customerPhone" :disabled="isDeliveryInfoLocked" />
-            </ElFormItem>
-          </ElCol>
-
-          <ElCol :span="24" :md="12">
-            <ElFormItem label="Tỉnh/Thành phố">
-              <ElSelect
-                v-model="formData.provinceId"
-                filterable
-                clearable
-                placeholder="Chọn Tỉnh/Thành phố"
-                class="w-full"
-                :disabled="isDeliveryInfoLocked"
-                @change="handleProvinceChange"
-              >
-                <ElOption
-                  v-for="p in provinces"
-                  :key="p.provinceId"
-                  :label="p.provinceName"
-                  :value="p.provinceId"
-                />
-              </ElSelect>
-            </ElFormItem>
-          </ElCol>
-
-          <ElCol :span="24" :md="12">
-            <ElFormItem label="Phường/Xã">
-              <ElSelect
-                v-model="formData.wardCode"
-                filterable
-                clearable
-                placeholder="Chọn Phường/Xã"
-                class="w-full"
-                :disabled="isDeliveryInfoLocked || !formData.provinceId"
-              >
-                <ElOption
-                  v-for="w in wards"
-                  :key="w.wardCode"
-                  :label="w.wardName"
-                  :value="w.wardCode"
-                />
-              </ElSelect>
-            </ElFormItem>
-          </ElCol>
-
-          <ElCol :span="24">
-            <ElFormItem label="Địa chỉ giao hàng" required>
-              <ElInput v-model="formData.customerAddress" :disabled="isDeliveryInfoLocked" />
-            </ElFormItem>
-          </ElCol>
-
-          <ElCol :span="24" :md="12">
-            <ElFormItem label="Tỷ lệ đặt cọc">
-              <ElInputNumber
-                v-model="formData.depositRatio"
-                :min="0"
-                :max="100"
-                :precision="0"
-                class="w-full"
-                :disabled="isDepositRatioLocked"
-              />
-            </ElFormItem>
-          </ElCol>
-        </ElRow>
-
-        <ElAlert
-          v-if="editingOrder && editingOrder.isCompanyInvoice"
-          title="Yêu cầu xuất hóa đơn công ty (VAT)"
-          type="info"
-          :closable="false"
-          show-icon
-          class="mb-4 mt-2"
-        >
-          <div class="mt-2 text-xs space-y-1.5 font-medium text-[var(--el-text-color-regular)]">
-            <div><strong>Tên công ty:</strong> {{ editingOrder.companyName }}</div>
-            <div><strong>Mã số thuế:</strong> {{ editingOrder.companyTaxCode }}</div>
-            <div>
-              <strong>Địa chỉ công ty:</strong>
-              {{ editingOrder.companyAddress }}
-            </div>
-            <div v-if="editingOrder.companyEmail">
-              <strong>Email nhận HĐ:</strong> {{ editingOrder.companyEmail }}
-            </div>
-            <div v-if="editingOrder.budgetCode">
-              <strong>Mã đơn vị ngân sách:</strong>
-              {{ editingOrder.budgetCode }}
-            </div>
-          </div>
-        </ElAlert>
-
-        <div class="border-t border-gray-100 dark:border-gray-700 pt-4 mt-2">
-          <div class="flex justify-between items-center mb-3">
-            <span class="text-sm font-semibold text-g-700">Sản phẩm bán ra</span>
-            <ElButton
-              type="success"
-              size="small"
-              plain
-              @click="addProductRow"
-              :disabled="isBuyerProductLocked"
-            >
-              <ElIcon class="mr-1"><Plus /></ElIcon> Thêm sản phẩm
-            </ElButton>
-          </div>
-
-          <ElAlert
-            v-if="hasInsufficientStock"
-            title="Một số sản phẩm trong danh sách chưa đủ tồn kho khả dụng. Vui lòng điều chỉnh lại số lượng hoặc đổi sản phẩm khác."
-            type="warning"
-            show-icon
-            :closable="false"
-            class="!mb-3"
-          />
-
-          <ElTable :data="formData.products" border size="small" class="w-full" max-height="320">
-            <ElTableColumn label="Sản phẩm" min-width="280">
-              <template #default="{ row }">
-                <ElSelect
-                  v-model="row.productVariantId"
-                  filterable
-                  remote
-                  :remote-method="searchProducts"
-                  :loading="productLoading"
-                  placeholder="Tìm sản phẩm"
-                  class="w-full"
-                  :disabled="isBuyerProductLocked"
-                  @change="(id: number) => handleProductChange(row as any, id)"
-                >
-                  <ElOption
-                    v-for="item in productOptions"
-                    :key="item.id"
-                    :label="item.displayName"
-                    :value="item.id"
-                  >
-                    <div class="flex items-center justify-between gap-3">
-                      <span class="truncate">{{ item.displayName }}</span>
-                      <span class="text-xs text-g-500">{{ formatCurrency(item.price || 0) }}</span>
-                    </div>
-                  </ElOption>
-                </ElSelect>
-                <div
-                  v-if="row.productVariantId && getRowAvailableStock(row) !== null"
-                  class="text-[11px] text-g-500 mt-1"
-                >
-                  Tồn kho khả dụng:
-                  <span
-                    class="font-bold"
-                    :class="getRowAvailableStock(row) === 0 ? 'text-red-500' : 'text-emerald-600'"
-                  >
-                    {{ getRowAvailableStock(row) }}
-                  </span>
-                </div>
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Màu" width="180">
-              <template #default="{ row }">
-                <ElSelect
-                  v-model="row.productVariantColorId"
-                  clearable
-                  placeholder="Không chọn"
-                  class="w-full"
-                  :disabled="isBuyerProductLocked || !getProductColors(row).length"
-                >
-                  <ElOption
-                    v-for="color in getProductColors(row)"
-                    :key="color.id"
-                    :label="color.colorName || color.colorCode || `Màu #${color.id}`"
-                    :value="color.id"
-                  />
-                </ElSelect>
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="SL" width="160" align="center">
-              <template #default="{ row }">
-                <ElInputNumber
-                  v-model="row.count"
-                  :min="1"
-                  :precision="0"
-                  controls-position="right"
-                  class="w-full"
-                  :disabled="isBuyerProductLocked"
-                />
-                <div
-                  v-if="isRowInsufficientStock(row)"
-                  class="flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 mt-1 text-left leading-tight"
-                >
-                  <ArtSvgIcon icon="ri:alert-fill" class="text-amber-500 shrink-0 text-xs" />
-                  <span v-if="getRowAvailableStock(row) === 0">Hết hàng</span>
-                  <span v-else>Kho còn: {{ getRowAvailableStock(row) }}</span>
-                </div>
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Đơn giá" width="150" align="right">
-              <template #default="{ row }">
-                {{ formatCurrency(row.price || 0) }}
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Thành tiền" width="160" align="right">
-              <template #default="{ row }">
-                <span class="font-medium">{{
-                  formatCurrency((row.count || 0) * (row.price || 0))
-                }}</span>
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="VIN đã gán" min-width="220">
-              <template #default="{ row }">
-                <div v-if="row.assignedVehicles?.length" class="flex flex-wrap gap-1">
-                  <ElTag
-                    v-for="vehicle in row.assignedVehicles"
-                    :key="vehicle.id"
-                    size="small"
-                    type="info"
-                  >
-                    {{ vehicle.vinNumber }}
-                  </ElTag>
-                </div>
-                <span v-else class="text-xs text-g-400">---</span>
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Thao tác" width="100" align="center">
-              <template #default="{ $index }">
-                <ElButton
-                  circle
-                  type="danger"
-                  size="small"
-                  plain
-                  :disabled="isBuyerProductLocked"
-                  @click="removeProductRow($index)"
-                >
-                  <ElIcon><Delete /></ElIcon>
-                </ElButton>
-              </template>
-            </ElTableColumn>
-          </ElTable>
-        </div>
-
-        <ElFormItem label="Ghi chú" class="mt-4">
-          <ElInput
-            v-model="formData.notes"
-            type="textarea"
-            :rows="3"
-            placeholder="Ghi chú nội bộ hoặc yêu cầu giao hàng"
-            :disabled="isNotesLocked"
-          />
-        </ElFormItem>
-
-        <div
-          class="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 flex flex-col gap-2 text-sm border border-gray-100 dark:border-gray-700"
-        >
-          <div class="flex justify-between">
-            <span>Tạm tính</span>
-            <span class="font-semibold">{{ formatCurrency(formTotal) }}</span>
-          </div>
-          <div class="flex justify-between">
-            <span>Tiền đặt cọc</span>
-            <span>{{ formatCurrency(depositAmount) }}</span>
-          </div>
-          <div
-            class="flex justify-between text-base text-primary font-bold border-t border-gray-200 dark:border-gray-700 pt-2"
-          >
-            <span>Còn lại</span>
-            <span>{{ formatCurrency(remainingAmount) }}</span>
-          </div>
-        </div>
-      </ElForm>
-
-      <template #footer>
-        <div class="flex justify-between items-center w-full">
-          <div
-            v-if="hasInsufficientStock"
-            class="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 text-xs font-bold bg-amber-50 dark:bg-amber-950/30 px-3 py-1.5 rounded-lg border border-amber-200 dark:border-amber-800"
-          >
-            <ArtSvgIcon icon="ri:alert-line" class="text-amber-500 text-sm shrink-0" />
-            <span>Chưa đủ tồn kho để {{ editingOrder ? 'lưu phiếu' : 'tạo phiếu' }}</span>
-          </div>
-          <div v-else />
-          <div class="flex justify-end gap-2">
-            <ElButton @click="dialogVisible = false">Hủy</ElButton>
-            <ElButton
-              v-if="!hasInsufficientStock"
-              type="primary"
-              :loading="saving"
-              @click="handleSubmit"
-            >
-              {{ editingOrder ? 'Lưu phiếu' : 'Tạo phiếu' }}
-            </ElButton>
-          </div>
-        </div>
-      </template>
-    </ElDialog>
-
-    <ElDialog
-      v-model="statusDialogVisible"
-      title="Đổi trạng thái phiếu bán"
-      width="520px"
-      append-to-body
-      destroy-on-close
-    >
-      <ElForm label-width="120px">
-        <ElFormItem label="Trạng thái mới" required>
-          <ElSelect v-model="targetStatusId" class="w-full" placeholder="Chọn trạng thái">
-            <ElOption
-              v-for="status in statusChangeOptions"
-              :key="status.id"
-              :label="getStatusLabel(status.id)"
-              :value="status.id"
-            />
-          </ElSelect>
-        </ElFormItem>
-      </ElForm>
-      <template #footer>
-        <div class="flex justify-end gap-2">
-          <ElButton @click="statusDialogVisible = false">Hủy</ElButton>
-          <ElButton type="primary" :loading="statusSaving" @click="handlePrepareStatusChange">
-            Tiếp tục
-          </ElButton>
-        </div>
-      </template>
-    </ElDialog>
-
-    <ElDialog
-      v-model="vinDialogVisible"
-      title="Chọn VIN xuất bán"
-      width="860px"
-      append-to-body
-      destroy-on-close
-    >
-      <div v-if="vehicleRequirements" class="flex flex-col gap-4">
-        <ElAlert
-          v-if="vehicleRequirements.items.some((item) => !item.canFulfill)"
-          title="Một số sản phẩm chưa đủ VIN hợp lệ trong kho, không thể đổi trạng thái."
-          type="error"
-          show-icon
-          :closable="false"
-        />
-        <ElTable :data="vehicleRequirements.items" border size="small" class="w-full">
-          <ElTableColumn label="Sản phẩm" min-width="240">
-            <template #default="{ row }">
-              <div class="flex flex-col">
-                <span class="font-medium">{{ row.productName || '---' }}</span>
-                <span class="text-xs text-gray-500">
-                  {{ [row.productVariantName, row.colorName].filter(Boolean).join(' - ') || '---' }}
-                </span>
-              </div>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn label="Cần chọn" width="100" align="center">
-            <template #default="{ row }">{{ row.requiredCount }}</template>
-          </ElTableColumn>
-          <ElTableColumn label="VIN" min-width="320">
-            <template #default="{ row }">
-              <ElSelect
-                v-model="selectedVehicleIdsByOutputInfo[row.outputInfoId]"
-                multiple
-                filterable
-                collapse-tags
-                collapse-tags-tooltip
-                class="w-full"
-                :disabled="!row.canFulfill"
-                :placeholder="`Chọn ${row.requiredCount} VIN`"
-              >
-                <ElOption
-                  v-for="vehicle in getVehicleOptions(row as any)"
-                  :key="vehicle.id"
-                  :label="`${vehicle.vinNumber} - ${vehicle.engineNumber}`"
-                  :value="vehicle.id"
-                />
-              </ElSelect>
-            </template>
-          </ElTableColumn>
-        </ElTable>
-      </div>
-      <template #footer>
-        <div class="flex justify-end gap-2">
-          <ElButton @click="vinDialogVisible = false">Hủy</ElButton>
-          <ElButton type="primary" :loading="statusSaving" @click="handleSubmitVinStatusChange">
-            Cập nhật trạng thái
-          </ElButton>
-        </div>
-      </template>
-    </ElDialog>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { Delete, Edit, Plus, Switch, Link } from '@element-plus/icons-vue';
@@ -1308,3 +746,565 @@ function formatDateTime(value?: string) {
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 </script>
+
+<template>
+  <div class="resp-page flex flex-col gap-4 pb-5">
+    <div class="resp-stats-4 grid grid-cols-1 md:grid-cols-4 gap-4">
+      <ArtStatsCard
+        title="Tổng phiếu"
+        :count="pagination.total"
+        icon="ri:file-list-3-line"
+        iconStyle="bg-primary"
+      />
+      <ArtStatsCard
+        title="Chờ xử lý"
+        :count="pendingCount"
+        icon="ri:time-line"
+        iconStyle="bg-warning"
+      />
+      <ArtStatsCard
+        title="Hoàn tất"
+        :count="completedCount"
+        icon="ri:checkbox-circle-line"
+        iconStyle="bg-success"
+      />
+      <ArtStatsCard
+        title="Doanh thu trang"
+        :count="formatCurrency(pageRevenue)"
+        icon="ri:money-dollar-circle-line"
+        iconStyle="bg-info"
+      />
+    </div>
+
+    <ArtSearchBar
+      v-model="searchForm"
+      :items="searchItems"
+      :label-width="110"
+      :span="8"
+      @search="handleSearch"
+      @reset="handleReset"
+    />
+
+    <ElCard class="flex-1 art-table-card">
+      <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="fetchOrders">
+        <template #left> </template>
+      </ArtTableHeader>
+
+      <ArtTable
+        :loading="loading"
+        :data="orders"
+        :columns="columns"
+        :pagination="pagination"
+        @pagination:size-change="handleSizeChange"
+        @pagination:current-change="handleCurrentChange"
+      >
+        <template #createdAt="{ row }">
+          {{ formatDateTime(row.createdAt) }}
+        </template>
+        <template #customer="{ row }">
+          <div class="flex flex-col">
+            <span class="font-medium text-g-800">{{
+              row.customerName || row.buyerName || '---'
+            }}</span>
+            <span class="text-xs text-g-500">{{
+              row.customerPhone || row.buyerEmail || '---'
+            }}</span>
+          </div>
+        </template>
+        <template #statusId="{ row }">
+          <ElTag :type="getStatusTagType(row.statusId)" size="small">
+            {{ getStatusLabel(row.statusId) }}
+          </ElTag>
+        </template>
+        <template #total="{ row }">
+          <span class="font-semibold text-g-800">{{ formatCurrency(row.total || 0) }}</span>
+        </template>
+        <template #operation="{ row }">
+          <div class="flex gap-2 justify-center">
+            <ElTooltip v-if="canEditRow(row)" content="Xem / chỉnh sửa" placement="top">
+              <ElButton
+                circle
+                size="small"
+                type="primary"
+                @click="handleEdit(row)"
+                v-auth="Permissions.Order.SalesInvoiceManagement.Edit"
+              >
+                <ElIcon><Edit /></ElIcon>
+              </ElButton>
+            </ElTooltip>
+            <ElTooltip v-if="canChangeStatusRow(row)" content="Đổi trạng thái" placement="top">
+              <ElButton
+                circle
+                size="small"
+                type="warning"
+                @click="handleOpenStatusDialog(row)"
+                v-auth="Permissions.Order.SalesInvoiceManagement.ChangeStatus"
+              >
+                <ElIcon><Switch /></ElIcon>
+              </ElButton>
+            </ElTooltip>
+            <ElTooltip v-if="canDeleteRow(row)" content="Xóa phiếu" placement="top">
+              <ElButton
+                circle
+                size="small"
+                type="danger"
+                @click="handleDelete(row)"
+                v-auth="Permissions.Order.SalesInvoiceManagement.Delete"
+              >
+                <ElIcon><Delete /></ElIcon>
+              </ElButton>
+            </ElTooltip>
+            <ElTooltip
+              v-if="canCopyPaymentLink(row)"
+              content="Copy link thanh toán"
+              placement="top"
+            >
+              <ElButton
+                circle
+                size="small"
+                type="success"
+                @click="handleCopyPaymentLink(row)"
+                v-auth="Permissions.Order.SalesInvoiceManagement.Edit"
+              >
+                <ElIcon><Link /></ElIcon>
+              </ElButton>
+            </ElTooltip>
+          </div>
+        </template>
+      </ArtTable>
+    </ElCard>
+
+    <ElDialog
+      v-model="dialogVisible"
+      :title="dialogTitle"
+      width="980px"
+      append-to-body
+      destroy-on-close
+      class="rounded-xl overflow-hidden"
+    >
+      <ElForm ref="formRef" :model="formData" label-width="auto" class="mt-3">
+        <ElAlert
+          v-if="lockedHint"
+          :title="lockedHint"
+          type="warning"
+          show-icon
+          :closable="false"
+          class="mb-4"
+          style="margin-bottom: 12px"
+        />
+
+        <ElRow :gutter="20">
+          <ElCol :span="24">
+            <ElFormItem label="Khách hàng" required>
+              <ElSelect
+                v-model="formData.buyerId"
+                filterable
+                remote
+                clearable
+                :remote-method="searchCustomers"
+                :loading="customerLoading"
+                placeholder="Tìm theo tên, email hoặc số điện thoại"
+                class="w-full"
+                :disabled="isBuyerProductLocked"
+                @change="handleCustomerChange"
+              >
+                <ElOption
+                  v-for="item in customerOptions"
+                  :key="item.id"
+                  :label="getCustomerLabel(item)"
+                  :value="item.id"
+                />
+              </ElSelect>
+            </ElFormItem>
+          </ElCol>
+
+          <ElCol :span="24" :md="12">
+            <ElFormItem label="Người nhận" required>
+              <ElInput v-model="formData.customerName" :disabled="isDeliveryInfoLocked" />
+            </ElFormItem>
+          </ElCol>
+
+          <ElCol :span="24" :md="12">
+            <ElFormItem label="Số điện thoại" required>
+              <ElInput v-model="formData.customerPhone" :disabled="isDeliveryInfoLocked" />
+            </ElFormItem>
+          </ElCol>
+
+          <ElCol :span="24" :md="12">
+            <ElFormItem label="Tỉnh/Thành phố">
+              <ElSelect
+                v-model="formData.provinceId"
+                filterable
+                clearable
+                placeholder="Chọn Tỉnh/Thành phố"
+                class="w-full"
+                :disabled="isDeliveryInfoLocked"
+                @change="handleProvinceChange"
+              >
+                <ElOption
+                  v-for="p in provinces"
+                  :key="p.provinceId"
+                  :label="p.provinceName"
+                  :value="p.provinceId"
+                />
+              </ElSelect>
+            </ElFormItem>
+          </ElCol>
+
+          <ElCol :span="24" :md="12">
+            <ElFormItem label="Phường/Xã">
+              <ElSelect
+                v-model="formData.wardCode"
+                filterable
+                clearable
+                placeholder="Chọn Phường/Xã"
+                class="w-full"
+                :disabled="isDeliveryInfoLocked || !formData.provinceId"
+              >
+                <ElOption
+                  v-for="w in wards"
+                  :key="w.wardCode"
+                  :label="w.wardName"
+                  :value="w.wardCode"
+                />
+              </ElSelect>
+            </ElFormItem>
+          </ElCol>
+
+          <ElCol :span="24">
+            <ElFormItem label="Địa chỉ giao hàng" required>
+              <ElInput v-model="formData.customerAddress" :disabled="isDeliveryInfoLocked" />
+            </ElFormItem>
+          </ElCol>
+
+          <ElCol :span="24" :md="12">
+            <ElFormItem label="Tỷ lệ đặt cọc">
+              <ElInputNumber
+                v-model="formData.depositRatio"
+                :min="0"
+                :max="100"
+                :precision="0"
+                class="w-full"
+                :disabled="isDepositRatioLocked"
+              />
+            </ElFormItem>
+          </ElCol>
+        </ElRow>
+
+        <ElAlert
+          v-if="editingOrder && editingOrder.isCompanyInvoice"
+          title="Yêu cầu xuất hóa đơn công ty (VAT)"
+          type="info"
+          :closable="false"
+          show-icon
+          class="mb-4 mt-2"
+        >
+          <div class="mt-2 text-xs space-y-1.5 font-medium text-[var(--el-text-color-regular)]">
+            <div><strong>Tên công ty:</strong> {{ editingOrder.companyName }}</div>
+            <div><strong>Mã số thuế:</strong> {{ editingOrder.companyTaxCode }}</div>
+            <div>
+              <strong>Địa chỉ công ty:</strong>
+              {{ editingOrder.companyAddress }}
+            </div>
+            <div v-if="editingOrder.companyEmail">
+              <strong>Email nhận HĐ:</strong> {{ editingOrder.companyEmail }}
+            </div>
+            <div v-if="editingOrder.budgetCode">
+              <strong>Mã đơn vị ngân sách:</strong>
+              {{ editingOrder.budgetCode }}
+            </div>
+          </div>
+        </ElAlert>
+
+        <div class="border-t border-gray-100 dark:border-gray-700 pt-4 mt-2">
+          <div class="flex justify-between items-center mb-3">
+            <span class="text-sm font-semibold text-g-700">Sản phẩm bán ra</span>
+            <ElButton
+              type="success"
+              size="small"
+              plain
+              @click="addProductRow"
+              :disabled="isBuyerProductLocked"
+            >
+              <ElIcon class="mr-1"><Plus /></ElIcon> Thêm sản phẩm
+            </ElButton>
+          </div>
+
+          <ElAlert
+            v-if="hasInsufficientStock"
+            title="Một số sản phẩm trong danh sách chưa đủ tồn kho khả dụng. Vui lòng điều chỉnh lại số lượng hoặc đổi sản phẩm khác."
+            type="warning"
+            show-icon
+            :closable="false"
+            class="!mb-3"
+          />
+
+          <ElTable :data="formData.products" border size="small" class="w-full" max-height="320">
+            <ElTableColumn label="Sản phẩm" min-width="280">
+              <template #default="{ row }">
+                <ElSelect
+                  v-model="row.productVariantId"
+                  filterable
+                  remote
+                  :remote-method="searchProducts"
+                  :loading="productLoading"
+                  placeholder="Tìm sản phẩm"
+                  class="w-full"
+                  :disabled="isBuyerProductLocked"
+                  @change="(id: number) => handleProductChange(row as any, id)"
+                >
+                  <ElOption
+                    v-for="item in productOptions"
+                    :key="item.id"
+                    :label="item.displayName"
+                    :value="item.id"
+                  >
+                    <div class="flex items-center justify-between gap-3">
+                      <span class="truncate">{{ item.displayName }}</span>
+                      <span class="text-xs text-g-500">{{ formatCurrency(item.price || 0) }}</span>
+                    </div>
+                  </ElOption>
+                </ElSelect>
+                <div
+                  v-if="row.productVariantId && getRowAvailableStock(row) !== null"
+                  class="text-[11px] text-g-500 mt-1"
+                >
+                  Tồn kho khả dụng:
+                  <span
+                    class="font-bold"
+                    :class="getRowAvailableStock(row) === 0 ? 'text-red-500' : 'text-emerald-600'"
+                  >
+                    {{ getRowAvailableStock(row) }}
+                  </span>
+                </div>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Màu" width="180">
+              <template #default="{ row }">
+                <ElSelect
+                  v-model="row.productVariantColorId"
+                  clearable
+                  placeholder="Không chọn"
+                  class="w-full"
+                  :disabled="isBuyerProductLocked || !getProductColors(row).length"
+                >
+                  <ElOption
+                    v-for="color in getProductColors(row)"
+                    :key="color.id"
+                    :label="color.colorName || color.colorCode || `Màu #${color.id}`"
+                    :value="color.id"
+                  />
+                </ElSelect>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="SL" width="160" align="center">
+              <template #default="{ row }">
+                <ElInputNumber
+                  v-model="row.count"
+                  :min="1"
+                  :precision="0"
+                  controls-position="right"
+                  class="w-full"
+                  :disabled="isBuyerProductLocked"
+                />
+                <div
+                  v-if="isRowInsufficientStock(row)"
+                  class="flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 mt-1 text-left leading-tight"
+                >
+                  <ArtSvgIcon icon="ri:alert-fill" class="text-amber-500 shrink-0 text-xs" />
+                  <span v-if="getRowAvailableStock(row) === 0">Hết hàng</span>
+                  <span v-else>Kho còn: {{ getRowAvailableStock(row) }}</span>
+                </div>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Đơn giá" width="150" align="right">
+              <template #default="{ row }">
+                {{ formatCurrency(row.price || 0) }}
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Thành tiền" width="160" align="right">
+              <template #default="{ row }">
+                <span class="font-medium">{{
+                  formatCurrency((row.count || 0) * (row.price || 0))
+                }}</span>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="VIN đã gán" min-width="220">
+              <template #default="{ row }">
+                <div v-if="row.assignedVehicles?.length" class="flex flex-wrap gap-1">
+                  <ElTag
+                    v-for="vehicle in row.assignedVehicles"
+                    :key="vehicle.id"
+                    size="small"
+                    type="info"
+                  >
+                    {{ vehicle.vinNumber }}
+                  </ElTag>
+                </div>
+                <span v-else class="text-xs text-g-400">---</span>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Thao tác" width="100" align="center">
+              <template #default="{ $index }">
+                <ElButton
+                  circle
+                  type="danger"
+                  size="small"
+                  plain
+                  :disabled="isBuyerProductLocked"
+                  @click="removeProductRow($index)"
+                >
+                  <ElIcon><Delete /></ElIcon>
+                </ElButton>
+              </template>
+            </ElTableColumn>
+          </ElTable>
+        </div>
+
+        <ElFormItem label="Ghi chú" class="mt-4">
+          <ElInput
+            v-model="formData.notes"
+            type="textarea"
+            :rows="3"
+            placeholder="Ghi chú nội bộ hoặc yêu cầu giao hàng"
+            :disabled="isNotesLocked"
+          />
+        </ElFormItem>
+
+        <div
+          class="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 flex flex-col gap-2 text-sm border border-gray-100 dark:border-gray-700"
+        >
+          <div class="flex justify-between">
+            <span>Tạm tính</span>
+            <span class="font-semibold">{{ formatCurrency(formTotal) }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span>Tiền đặt cọc</span>
+            <span>{{ formatCurrency(depositAmount) }}</span>
+          </div>
+          <div
+            class="flex justify-between text-base text-primary font-bold border-t border-gray-200 dark:border-gray-700 pt-2"
+          >
+            <span>Còn lại</span>
+            <span>{{ formatCurrency(remainingAmount) }}</span>
+          </div>
+        </div>
+      </ElForm>
+
+      <template #footer>
+        <div class="flex justify-between items-center w-full">
+          <div
+            v-if="hasInsufficientStock"
+            class="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 text-xs font-bold bg-amber-50 dark:bg-amber-950/30 px-3 py-1.5 rounded-lg border border-amber-200 dark:border-amber-800"
+          >
+            <ArtSvgIcon icon="ri:alert-line" class="text-amber-500 text-sm shrink-0" />
+            <span>Chưa đủ tồn kho để {{ editingOrder ? 'lưu phiếu' : 'tạo phiếu' }}</span>
+          </div>
+          <div v-else />
+          <div class="flex justify-end gap-2">
+            <ElButton @click="dialogVisible = false">Hủy</ElButton>
+            <ElButton
+              v-if="!hasInsufficientStock"
+              type="primary"
+              :loading="saving"
+              @click="handleSubmit"
+            >
+              {{ editingOrder ? 'Lưu phiếu' : 'Tạo phiếu' }}
+            </ElButton>
+          </div>
+        </div>
+      </template>
+    </ElDialog>
+
+    <ElDialog
+      v-model="statusDialogVisible"
+      title="Đổi trạng thái phiếu bán"
+      width="520px"
+      append-to-body
+      destroy-on-close
+    >
+      <ElForm label-width="120px">
+        <ElFormItem label="Trạng thái mới" required>
+          <ElSelect v-model="targetStatusId" class="w-full" placeholder="Chọn trạng thái">
+            <ElOption
+              v-for="status in statusChangeOptions"
+              :key="status.id"
+              :label="getStatusLabel(status.id)"
+              :value="status.id"
+            />
+          </ElSelect>
+        </ElFormItem>
+      </ElForm>
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <ElButton @click="statusDialogVisible = false">Hủy</ElButton>
+          <ElButton type="primary" :loading="statusSaving" @click="handlePrepareStatusChange">
+            Tiếp tục
+          </ElButton>
+        </div>
+      </template>
+    </ElDialog>
+
+    <ElDialog
+      v-model="vinDialogVisible"
+      title="Chọn VIN xuất bán"
+      width="860px"
+      append-to-body
+      destroy-on-close
+    >
+      <div v-if="vehicleRequirements" class="flex flex-col gap-4">
+        <ElAlert
+          v-if="vehicleRequirements.items.some((item) => !item.canFulfill)"
+          title="Một số sản phẩm chưa đủ VIN hợp lệ trong kho, không thể đổi trạng thái."
+          type="error"
+          show-icon
+          :closable="false"
+        />
+        <ElTable :data="vehicleRequirements.items" border size="small" class="w-full">
+          <ElTableColumn label="Sản phẩm" min-width="240">
+            <template #default="{ row }">
+              <div class="flex flex-col">
+                <span class="font-medium">{{ row.productName || '---' }}</span>
+                <span class="text-xs text-gray-500">
+                  {{ [row.productVariantName, row.colorName].filter(Boolean).join(' - ') || '---' }}
+                </span>
+              </div>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="Cần chọn" width="100" align="center">
+            <template #default="{ row }">{{ row.requiredCount }}</template>
+          </ElTableColumn>
+          <ElTableColumn label="VIN" min-width="320">
+            <template #default="{ row }">
+              <ElSelect
+                v-model="selectedVehicleIdsByOutputInfo[row.outputInfoId]"
+                multiple
+                filterable
+                collapse-tags
+                collapse-tags-tooltip
+                class="w-full"
+                :disabled="!row.canFulfill"
+                :placeholder="`Chọn ${row.requiredCount} VIN`"
+              >
+                <ElOption
+                  v-for="vehicle in getVehicleOptions(row as any)"
+                  :key="vehicle.id"
+                  :label="`${vehicle.vinNumber} - ${vehicle.engineNumber}`"
+                  :value="vehicle.id"
+                />
+              </ElSelect>
+            </template>
+          </ElTableColumn>
+        </ElTable>
+      </div>
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <ElButton @click="vinDialogVisible = false">Hủy</ElButton>
+          <ElButton type="primary" :loading="statusSaving" @click="handleSubmitVinStatusChange">
+            Cập nhật trạng thái
+          </ElButton>
+        </div>
+      </template>
+    </ElDialog>
+  </div>
+</template>

@@ -1,40 +1,3 @@
-<template>
-  <div class="resp-page page-content">
-    <div class="mb-5">
-      <ElSpace wrap>
-        <ElButton :disabled="isLaunching" v-ripple @click="handleSingleLaunch">{{
-          $t('admin.t240')
-        }}</ElButton>
-        <ElButton :disabled="isLaunching" v-ripple @click="handleImageLaunch(bp)">{{
-          $t('admin.t241')
-        }}</ElButton>
-        <ElButton :disabled="isLaunching" v-ripple @click="handleMultipleLaunch('')">{{
-          $t('admin.t242')
-        }}</ElButton>
-        <ElButton :disabled="isLaunching" v-ripple @click="handleImageLaunch(sd)">{{
-          $t('admin.t243')
-        }}</ElButton>
-        <ElButton :disabled="isLaunching" v-ripple @click="handleMultipleLaunch(sd)">{{
-          $t('admin.t244')
-        }}</ElButton>
-      </ElSpace>
-    </div>
-
-    <ElDescriptions
-      :title="$t('admin.t249')"
-      direction="vertical"
-      :column="1"
-      border
-      style="margin-top: 50px"
-    >
-      <ElDescriptionsItem :label="$t('admin.t250')">{{ $t('admin.t245') }}</ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('admin.t251')">{{ $t('admin.t246') }}</ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('admin.t252')">{{ $t('admin.t247') }}</ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('admin.t253')">{{ $t('admin.t248') }}</ElDescriptionsItem>
-    </ElDescriptions>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { mittBus } from '@/common/utils/sys';
 import bp from '@imgs/ceremony/hb.png';
@@ -85,3 +48,40 @@ onUnmounted(() => {
   }
 });
 </script>
+
+<template>
+  <div class="resp-page page-content">
+    <div class="mb-5">
+      <ElSpace wrap>
+        <ElButton :disabled="isLaunching" v-ripple @click="handleSingleLaunch">{{
+          $t('admin.t240')
+        }}</ElButton>
+        <ElButton :disabled="isLaunching" v-ripple @click="handleImageLaunch(bp)">{{
+          $t('admin.t241')
+        }}</ElButton>
+        <ElButton :disabled="isLaunching" v-ripple @click="handleMultipleLaunch('')">{{
+          $t('admin.t242')
+        }}</ElButton>
+        <ElButton :disabled="isLaunching" v-ripple @click="handleImageLaunch(sd)">{{
+          $t('admin.t243')
+        }}</ElButton>
+        <ElButton :disabled="isLaunching" v-ripple @click="handleMultipleLaunch(sd)">{{
+          $t('admin.t244')
+        }}</ElButton>
+      </ElSpace>
+    </div>
+
+    <ElDescriptions
+      :title="$t('admin.t249')"
+      direction="vertical"
+      :column="1"
+      border
+      style="margin-top: 50px"
+    >
+      <ElDescriptionsItem :label="$t('admin.t250')">{{ $t('admin.t245') }}</ElDescriptionsItem>
+      <ElDescriptionsItem :label="$t('admin.t251')">{{ $t('admin.t246') }}</ElDescriptionsItem>
+      <ElDescriptionsItem :label="$t('admin.t252')">{{ $t('admin.t247') }}</ElDescriptionsItem>
+      <ElDescriptionsItem :label="$t('admin.t253')">{{ $t('admin.t248') }}</ElDescriptionsItem>
+    </ElDescriptions>
+  </div>
+</template>

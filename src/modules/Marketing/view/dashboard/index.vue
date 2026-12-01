@@ -1,3 +1,478 @@
+<script setup lang="ts">
+import { formatDateOnly } from '@/common/utils/date';
+
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import * as echarts from 'echarts';
+import { ElMessage } from 'element-plus';
+import type { Lead } from '@/api/customer/lead.api';
+import { fetchGetLeadList } from '@/api/customer/lead.api';
+import type { Booking } from '@/api/sales';
+import { BookingApi } from '@/api/sales';
+
+defineOptions({ name: 'MarketingDashboard' });
+
+const router = useRouter();
+
+const loading = ref(false);
+const rawLeads = ref<Lead[]>([]);
+const rawBookings = ref<Booking[]>([]);
+
+const currentPeriod = ref('month');
+const customStart = ref('');
+const customEnd = ref('');
+
+const trendChartRef = ref<HTMLDivElement | null>(null);
+const funnelChartRef = ref<HTMLDivElement | null>(null);
+const sourceChartRef = ref<HTMLDivElement | null>(null);
+
+let trendChart: echarts.ECharts | null = null;
+let funnelChart: echarts.ECharts | null = null;
+let sourceChart: echarts.ECharts | null = null;
+
+const setPeriod = (period: string) => {
+  currentPeriod.value = period;
+  if (period !== 'custom') {
+    customStart.value = '';
+    customEnd.value = '';
+  }
+};
+
+const dateRanges = computed(() => {
+  const now = new Date();
+  let start = new Date();
+  let end = new Date();
+  let prevStart = new Date();
+  let prevEnd = new Date();
+
+  if (currentPeriod.value === 'today') {
+    start.setHours(0, 0, 0, 0);
+    end.setHours(23, 59, 59, 999);
+
+    prevStart.setDate(now.getDate() - 1);
+    prevStart.setHours(0, 0, 0, 0);
+    prevEnd.setDate(now.getDate() - 1);
+    prevEnd.setHours(23, 59, 59, 999);
+  } else if (currentPeriod.value === 'month') {
+    start = new Date(now.getFullYear(), now.getMonth(), 1);
+    end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+
+    prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    prevEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
+  } else if (currentPeriod.value === 'year') {
+    start = new Date(now.getFullYear(), 0, 1);
+    end = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
+
+    prevStart = new Date(now.getFullYear() - 1, 0, 1);
+    prevEnd = new Date(now.getFullYear() - 1, 11, 31, 23, 59, 59, 999);
+  } else {
+    start = customStart.value
+      ? new Date(customStart.value)
+      : new Date(now.getFullYear(), now.getMonth(), 1);
+    end = customEnd.value ? new Date(customEnd.value) : new Date();
+    end.setHours(23, 59, 59, 999);
+
+    const diffMs = end.getTime() - start.getTime();
+    prevStart = new Date(start.getTime() - diffMs);
+    prevEnd = new Date(start.getTime() - 1);
+  }
+
+  return { start, end, prevStart, prevEnd };
+});
+
+const filteredLeads = computed(() => {
+  const range = dateRanges.value;
+  return rawLeads.value.filter((l) => {
+    const d = new Date(l.createdAt);
+    return d >= range.start && d <= range.end;
+  });
+});
+
+const prevFilteredLeads = computed(() => {
+  const range = dateRanges.value;
+  return rawLeads.value.filter((l) => {
+    const d = new Date(l.createdAt);
+    return d >= range.prevStart && d <= range.prevEnd;
+  });
+});
+
+const filteredBookings = computed(() => {
+  const range = dateRanges.value;
+  return rawBookings.value.filter((b) => {
+    const d = new Date(b.preferredDate);
+    return d >= range.start && d <= range.end;
+  });
+});
+
+const prevFilteredBookings = computed(() => {
+  const range = dateRanges.value;
+  return rawBookings.value.filter((b) => {
+    const d = new Date(b.preferredDate);
+    return d >= range.prevStart && d <= range.prevEnd;
+  });
+});
+
+const summary = computed(() => {
+  const curLeads = filteredLeads.value.length;
+  const prevLeads = prevFilteredLeads.value.length;
+  const leadsVsPrevPercentage =
+    prevLeads === 0
+      ? curLeads > 0
+        ? 100
+        : 0
+      : Math.round(((curLeads - prevLeads) / prevLeads) * 100);
+
+  const newLeads = filteredLeads.value.filter((l) => l.status === 'New').length;
+  const newLeadsRatio = curLeads === 0 ? 0 : Math.round((newLeads / curLeads) * 100);
+
+  const wonLeads = filteredLeads.value.filter((l) =>
+    ['Delivered', 'Closed', 'Won', 'Official'].includes(l.status)
+  ).length;
+  const conversionRate = curLeads === 0 ? 0 : Math.round((wonLeads / curLeads) * 100);
+
+  const curTestDriveBookings = filteredBookings.value.filter(
+    (b) => b.bookingType === 'TestDrive'
+  ).length;
+  const prevTestDriveBookings = prevFilteredBookings.value.filter(
+    (b) => b.bookingType === 'TestDrive'
+  ).length;
+  const bookingsVsPrevPercentage =
+    prevTestDriveBookings === 0
+      ? curTestDriveBookings > 0
+        ? 100
+        : 0
+      : Math.round(((curTestDriveBookings - prevTestDriveBookings) / prevTestDriveBookings) * 100);
+
+  return {
+    totalLeads: curLeads,
+    leadsVsPrevPercentage,
+    newLeads,
+    newLeadsRatio,
+    conversionRate,
+    testDriveBookings: curTestDriveBookings,
+    bookingsVsPrevPercentage,
+  };
+});
+
+const recentBookings = computed(() => {
+  return [...filteredBookings.value]
+    .sort((a, b) => new Date(b.preferredDate).getTime() - new Date(a.preferredDate).getTime())
+    .slice(0, 5);
+});
+
+const staffPerformanceList = computed(() => {
+  const staffMap: { [key: string]: { total: number; won: number } } = {};
+  filteredLeads.value.forEach((l) => {
+    const rep = l.assignedToName || 'Chưa phân công';
+    if (!staffMap[rep]) staffMap[rep] = { total: 0, won: 0 };
+    staffMap[rep].total++;
+    if (['Deposited', 'Paperwork', 'Delivered', 'Closed', 'Won', 'Official'].includes(l.status)) {
+      staffMap[rep].won++;
+    }
+  });
+
+  return Object.keys(staffMap)
+    .map((name) => {
+      const total = staffMap[name].total;
+      const won = staffMap[name].won;
+      const rate = total === 0 ? 0 : Math.round((won / total) * 100);
+      return { name, total, won, rate };
+    })
+    .sort((a, b) => b.won - a.won || b.rate - a.rate || b.total - a.total);
+});
+
+const formatDateTime = (val?: string) => {
+  if (!val) return '-';
+  const d = new Date(val);
+  const dStr = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+  const tStr = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return `${dStr} ${tStr}`;
+};
+
+const getBookingStatusLabel = (status?: string) => {
+  switch (status) {
+    case 'Pending':
+      return 'Chờ xử lý';
+    case 'Confirmed':
+      return 'Đã xác nhận';
+    case 'Cancelled':
+      return 'Đã hủy';
+    default:
+      return status || 'Chờ xử lý';
+  }
+};
+
+const getBookingStatusType = (status?: string) => {
+  switch (status) {
+    case 'Pending':
+      return 'warning';
+    case 'Confirmed':
+      return 'success';
+    case 'Cancelled':
+      return 'danger';
+    default:
+      return 'info';
+  }
+};
+
+const goToBookings = () => {
+  router.push('/Marketing/booking');
+};
+
+const loadData = async () => {
+  loading.value = true;
+  try {
+    const leadRes = await fetchGetLeadList({ PageSize: 5000 });
+    rawLeads.value = Array.isArray(leadRes) ? leadRes : (leadRes.items ?? leadRes.records ?? []);
+
+    const bookingRes = await BookingApi.getList();
+    rawBookings.value = bookingRes || [];
+  } catch (err: any) {
+    ElMessage.error('Lỗi khi tải dữ liệu thống kê Marketing');
+  } finally {
+    loading.value = false;
+  }
+};
+
+const initCharts = () => {
+  const isDark = document.documentElement.classList.contains('dark');
+  const textColor = isDark ? '#e3e3e8' : '#323251';
+  const lineColor = isDark ? '#333' : '#f2f4f5';
+
+  if (trendChartRef.value) {
+    if (!trendChart) trendChart = echarts.init(trendChartRef.value);
+
+    const dateMap: { [key: string]: { leads: number; bookings: number } } = {};
+    const range = dateRanges.value;
+    const start = new Date(range.start);
+
+    while (start <= range.end) {
+      const dateStr = formatDateOnly(start);
+      dateMap[dateStr] = { leads: 0, bookings: 0 };
+      start.setDate(start.getDate() + 1);
+    }
+
+    filteredLeads.value.forEach((l) => {
+      const dateStr = l.createdAt.split('T')[0];
+      if (dateMap[dateStr]) dateMap[dateStr].leads++;
+    });
+
+    filteredBookings.value.forEach((b) => {
+      const dateStr = b.preferredDate.split('T')[0];
+      if (dateMap[dateStr]) dateMap[dateStr].bookings++;
+    });
+
+    const dates = Object.keys(dateMap).sort();
+    const leadCounts = dates.map((d) => dateMap[d].leads);
+    const bookingCounts = dates.map((d) => dateMap[d].bookings);
+
+    trendChart.setOption({
+      tooltip: { trigger: 'axis' },
+      legend: {
+        top: 0,
+        left: 'center',
+        data: ['Khách hàng mới (Leads)', 'Lịch hẹn lái thử'],
+        textStyle: { color: textColor },
+      },
+      grid: {
+        left: '3%',
+        right: '4%',
+        top: '12%',
+        bottom: '5%',
+        containLabel: true,
+      },
+      xAxis: {
+        type: 'category',
+        boundaryGap: false,
+        data: dates.map((d) => d.substring(5)),
+        axisLabel: {
+          color: textColor,
+          margin: 12,
+        },
+      },
+      yAxis: {
+        type: 'value',
+        axisLabel: { color: textColor },
+        splitLine: { lineStyle: { color: lineColor } },
+      },
+      series: [
+        {
+          name: 'Khách hàng mới (Leads)',
+          type: 'line',
+          smooth: true,
+          data: leadCounts,
+          itemStyle: { color: '#3b82f6' },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: 'rgba(59, 130, 246, 0.4)' },
+              { offset: 1, color: 'rgba(59, 130, 246, 0)' },
+            ]),
+          },
+        },
+        {
+          name: 'Lịch hẹn lái thử',
+          type: 'line',
+          smooth: true,
+          data: bookingCounts,
+          itemStyle: { color: '#a855f7' },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: 'rgba(168, 85, 247, 0.4)' },
+              { offset: 1, color: 'rgba(168, 85, 247, 0)' },
+            ]),
+          },
+        },
+      ],
+    });
+  }
+
+  if (funnelChartRef.value) {
+    if (!funnelChart) funnelChart = echarts.init(funnelChartRef.value);
+
+    const totalLeads = filteredLeads.value.length;
+    const contactedLeads = filteredLeads.value.filter((l) =>
+      ['Consulting', 'Contacted', 'Potential', 'TestDriving'].includes(l.status)
+    ).length;
+    const testDriveLeads = filteredLeads.value.filter((l) =>
+      ['TestDriving'].includes(l.status)
+    ).length;
+    const wonLeads = filteredLeads.value.filter((l) =>
+      ['Deposited', 'Paperwork', 'Delivered', 'Closed', 'Won', 'Official'].includes(l.status)
+    ).length;
+
+    const funnelData = [
+      { value: totalLeads, name: `Tổng số Leads: ${totalLeads}` },
+      {
+        value: contactedLeads,
+        name: `Tư vấn/Liên hệ: ${contactedLeads}`,
+      },
+      {
+        value: testDriveLeads,
+        name: `Đặt lái thử xe: ${testDriveLeads}`,
+      },
+      { value: wonLeads, name: `Chốt mua/Cọc: ${wonLeads}` },
+    ];
+
+    funnelChart.setOption({
+      tooltip: { trigger: 'item', formatter: '{b} : {c} ({d}%)' },
+      legend: {
+        show: true,
+        type: 'scroll',
+        bottom: 0,
+        left: 'center',
+        textStyle: { color: textColor },
+        data: funnelData.map((item) => item.name),
+      },
+      series: [
+        {
+          name: 'Phễu chuyển đổi',
+          type: 'funnel',
+          left: '10%',
+          right: '10%',
+          top: '4%',
+          bottom: '24%',
+          width: '80%',
+          min: 0,
+          max: totalLeads || 10,
+          minSize: '0%',
+          maxSize: '100%',
+          sort: 'descending',
+          gap: 2,
+          label: { show: false },
+          labelLine: { show: false },
+          itemStyle: { borderColor: '#fff', borderWidth: 1 },
+          data: funnelData,
+        },
+      ],
+    });
+  }
+
+  if (sourceChartRef.value) {
+    if (!sourceChart) sourceChart = echarts.init(sourceChartRef.value);
+
+    const sourceMap: { [key: string]: number } = {};
+    filteredLeads.value.forEach((l) => {
+      const src = l.source || 'Nguồn khác';
+      sourceMap[src] = (sourceMap[src] || 0) + 1;
+    });
+
+    const translateSource = (src: string) => {
+      switch (src) {
+        case 'WebStore':
+          return 'Website trực tuyến';
+        case 'Facebook':
+          return 'Mạng xã hội (Facebook)';
+        case 'Ads':
+          return 'Quảng cáo trực tuyến';
+        case 'Walk-in':
+          return 'Khách vãng lai';
+        case 'Referral':
+          return 'Người giới thiệu';
+        default:
+          return src;
+      }
+    };
+
+    const pieData = Object.keys(sourceMap).map((src) => ({
+      name: translateSource(src),
+      value: sourceMap[src],
+    }));
+
+    sourceChart.setOption({
+      tooltip: { trigger: 'item', formatter: '{b} : {c} Leads ({d}%)' },
+      legend: { bottom: '0', left: 'center', textStyle: { color: textColor } },
+      series: [
+        {
+          name: 'Nguồn khách hàng',
+          type: 'pie',
+          radius: ['40%', '70%'],
+          avoidLabelOverlap: false,
+          itemStyle: {
+            borderRadius: 10,
+            borderColor: isDark ? '#161618' : '#fff',
+            borderWidth: 2,
+          },
+          label: { show: false, position: 'center' },
+          emphasis: {
+            label: {
+              show: true,
+              fontSize: 16,
+              fontWeight: 'bold',
+              color: textColor,
+            },
+          },
+          labelLine: { show: false },
+          data: pieData.length > 0 ? pieData : [{ name: 'Không có dữ liệu', value: 0 }],
+        },
+      ],
+    });
+  }
+};
+
+watch([filteredLeads, filteredBookings], () => {
+  initCharts();
+});
+
+const handleResize = () => {
+  trendChart?.resize();
+  funnelChart?.resize();
+  sourceChart?.resize();
+};
+
+onMounted(async () => {
+  await loadData();
+  initCharts();
+  window.addEventListener('resize', handleResize);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize);
+  trendChart?.dispose();
+  funnelChart?.dispose();
+  sourceChart?.dispose();
+});
+</script>
+
 <template>
   <div class="resp-page marketing-dashboard p-6">
     <div class="flex justify-between items-center mb-6">
@@ -298,477 +773,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
-import { useRouter } from 'vue-router';
-import * as echarts from 'echarts';
-import { ElMessage } from 'element-plus';
-import { fetchGetLeadList, Lead } from '@/api/customer/lead.api';
-import { BookingApi, Booking } from '@/api/sales';
-
-defineOptions({ name: 'MarketingDashboard' });
-
-const router = useRouter();
-
-const loading = ref(false);
-const rawLeads = ref<Lead[]>([]);
-const rawBookings = ref<Booking[]>([]);
-
-const currentPeriod = ref('month');
-const customStart = ref('');
-const customEnd = ref('');
-
-const trendChartRef = ref<HTMLDivElement | null>(null);
-const funnelChartRef = ref<HTMLDivElement | null>(null);
-const sourceChartRef = ref<HTMLDivElement | null>(null);
-
-let trendChart: echarts.ECharts | null = null;
-let funnelChart: echarts.ECharts | null = null;
-let sourceChart: echarts.ECharts | null = null;
-
-const setPeriod = (period: string) => {
-  currentPeriod.value = period;
-  if (period !== 'custom') {
-    customStart.value = '';
-    customEnd.value = '';
-  }
-};
-
-const dateRanges = computed(() => {
-  const now = new Date();
-  let start = new Date();
-  let end = new Date();
-  let prevStart = new Date();
-  let prevEnd = new Date();
-
-  if (currentPeriod.value === 'today') {
-    start.setHours(0, 0, 0, 0);
-    end.setHours(23, 59, 59, 999);
-
-    prevStart.setDate(now.getDate() - 1);
-    prevStart.setHours(0, 0, 0, 0);
-    prevEnd.setDate(now.getDate() - 1);
-    prevEnd.setHours(23, 59, 59, 999);
-  } else if (currentPeriod.value === 'month') {
-    start = new Date(now.getFullYear(), now.getMonth(), 1);
-    end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-
-    prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    prevEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
-  } else if (currentPeriod.value === 'year') {
-    start = new Date(now.getFullYear(), 0, 1);
-    end = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
-
-    prevStart = new Date(now.getFullYear() - 1, 0, 1);
-    prevEnd = new Date(now.getFullYear() - 1, 11, 31, 23, 59, 59, 999);
-  } else {
-    start = customStart.value
-      ? new Date(customStart.value)
-      : new Date(now.getFullYear(), now.getMonth(), 1);
-    end = customEnd.value ? new Date(customEnd.value) : new Date();
-    end.setHours(23, 59, 59, 999);
-
-    const diffMs = end.getTime() - start.getTime();
-    prevStart = new Date(start.getTime() - diffMs);
-    prevEnd = new Date(start.getTime() - 1);
-  }
-
-  return { start, end, prevStart, prevEnd };
-});
-
-const filteredLeads = computed(() => {
-  const range = dateRanges.value;
-  return rawLeads.value.filter((l) => {
-    const d = new Date(l.createdAt);
-    return d >= range.start && d <= range.end;
-  });
-});
-
-const prevFilteredLeads = computed(() => {
-  const range = dateRanges.value;
-  return rawLeads.value.filter((l) => {
-    const d = new Date(l.createdAt);
-    return d >= range.prevStart && d <= range.prevEnd;
-  });
-});
-
-const filteredBookings = computed(() => {
-  const range = dateRanges.value;
-  return rawBookings.value.filter((b) => {
-    const d = new Date(b.preferredDate);
-    return d >= range.start && d <= range.end;
-  });
-});
-
-const prevFilteredBookings = computed(() => {
-  const range = dateRanges.value;
-  return rawBookings.value.filter((b) => {
-    const d = new Date(b.preferredDate);
-    return d >= range.prevStart && d <= range.prevEnd;
-  });
-});
-
-const summary = computed(() => {
-  const curLeads = filteredLeads.value.length;
-  const prevLeads = prevFilteredLeads.value.length;
-  const leadsVsPrevPercentage =
-    prevLeads === 0
-      ? curLeads > 0
-        ? 100
-        : 0
-      : Math.round(((curLeads - prevLeads) / prevLeads) * 100);
-
-  const newLeads = filteredLeads.value.filter((l) => l.status === 'New').length;
-  const newLeadsRatio = curLeads === 0 ? 0 : Math.round((newLeads / curLeads) * 100);
-
-  const wonLeads = filteredLeads.value.filter((l) =>
-    ['Delivered', 'Closed', 'Won', 'Official'].includes(l.status)
-  ).length;
-  const conversionRate = curLeads === 0 ? 0 : Math.round((wonLeads / curLeads) * 100);
-
-  const curTestDriveBookings = filteredBookings.value.filter(
-    (b) => b.bookingType === 'TestDrive'
-  ).length;
-  const prevTestDriveBookings = prevFilteredBookings.value.filter(
-    (b) => b.bookingType === 'TestDrive'
-  ).length;
-  const bookingsVsPrevPercentage =
-    prevTestDriveBookings === 0
-      ? curTestDriveBookings > 0
-        ? 100
-        : 0
-      : Math.round(((curTestDriveBookings - prevTestDriveBookings) / prevTestDriveBookings) * 100);
-
-  return {
-    totalLeads: curLeads,
-    leadsVsPrevPercentage,
-    newLeads,
-    newLeadsRatio,
-    conversionRate,
-    testDriveBookings: curTestDriveBookings,
-    bookingsVsPrevPercentage,
-  };
-});
-
-const recentBookings = computed(() => {
-  return [...filteredBookings.value]
-    .sort((a, b) => new Date(b.preferredDate).getTime() - new Date(a.preferredDate).getTime())
-    .slice(0, 5);
-});
-
-const staffPerformanceList = computed(() => {
-  const staffMap: { [key: string]: { total: number; won: number } } = {};
-  filteredLeads.value.forEach((l) => {
-    const rep = l.assignedToName || 'Chưa phân công';
-    if (!staffMap[rep]) staffMap[rep] = { total: 0, won: 0 };
-    staffMap[rep].total++;
-    if (['Deposited', 'Paperwork', 'Delivered', 'Closed', 'Won', 'Official'].includes(l.status)) {
-      staffMap[rep].won++;
-    }
-  });
-
-  return Object.keys(staffMap)
-    .map((name) => {
-      const total = staffMap[name].total;
-      const won = staffMap[name].won;
-      const rate = total === 0 ? 0 : Math.round((won / total) * 100);
-      return { name, total, won, rate };
-    })
-    .sort((a, b) => b.won - a.won || b.rate - a.rate || b.total - a.total);
-});
-
-const formatDateTime = (val?: string) => {
-  if (!val) return '-';
-  const d = new Date(val);
-  const dStr = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-  const tStr = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  return `${dStr} ${tStr}`;
-};
-
-const getBookingStatusLabel = (status?: string) => {
-  switch (status) {
-    case 'Pending':
-      return 'Chờ xử lý';
-    case 'Confirmed':
-      return 'Đã xác nhận';
-    case 'Cancelled':
-      return 'Đã hủy';
-    default:
-      return status || 'Chờ xử lý';
-  }
-};
-
-const getBookingStatusType = (status?: string) => {
-  switch (status) {
-    case 'Pending':
-      return 'warning';
-    case 'Confirmed':
-      return 'success';
-    case 'Cancelled':
-      return 'danger';
-    default:
-      return 'info';
-  }
-};
-
-const goToBookings = () => {
-  router.push('/Marketing/booking');
-};
-
-const loadData = async () => {
-  loading.value = true;
-  try {
-    const leadRes = await fetchGetLeadList({ PageSize: 5000 });
-    rawLeads.value = Array.isArray(leadRes) ? leadRes : (leadRes.items ?? leadRes.records ?? []);
-
-    const bookingRes = await BookingApi.getList();
-    rawBookings.value = bookingRes || [];
-  } catch (err: any) {
-    ElMessage.error('Lỗi khi tải dữ liệu thống kê Marketing');
-  } finally {
-    loading.value = false;
-  }
-};
-
-const initCharts = () => {
-  const isDark = document.documentElement.classList.contains('dark');
-  const textColor = isDark ? '#e3e3e8' : '#323251';
-  const lineColor = isDark ? '#333' : '#f2f4f5';
-
-  if (trendChartRef.value) {
-    if (!trendChart) trendChart = echarts.init(trendChartRef.value);
-
-    const dateMap: { [key: string]: { leads: number; bookings: number } } = {};
-    const range = dateRanges.value;
-    const start = new Date(range.start);
-
-    while (start <= range.end) {
-      const dateStr = start.toISOString().split('T')[0];
-      dateMap[dateStr] = { leads: 0, bookings: 0 };
-      start.setDate(start.getDate() + 1);
-    }
-
-    filteredLeads.value.forEach((l) => {
-      const dateStr = l.createdAt.split('T')[0];
-      if (dateMap[dateStr]) dateMap[dateStr].leads++;
-    });
-
-    filteredBookings.value.forEach((b) => {
-      const dateStr = b.preferredDate.split('T')[0];
-      if (dateMap[dateStr]) dateMap[dateStr].bookings++;
-    });
-
-    const dates = Object.keys(dateMap).sort();
-    const leadCounts = dates.map((d) => dateMap[d].leads);
-    const bookingCounts = dates.map((d) => dateMap[d].bookings);
-
-    trendChart.setOption({
-      tooltip: { trigger: 'axis' },
-      legend: {
-        top: 0,
-        left: 'center',
-        data: ['Khách hàng mới (Leads)', 'Lịch hẹn lái thử'],
-        textStyle: { color: textColor },
-      },
-      grid: {
-        left: '3%',
-        right: '4%',
-        top: '12%',
-        bottom: '5%',
-        containLabel: true,
-      },
-      xAxis: {
-        type: 'category',
-        boundaryGap: false,
-        data: dates.map((d) => d.substring(5)),
-        axisLabel: {
-          color: textColor,
-          margin: 12,
-        },
-      },
-      yAxis: {
-        type: 'value',
-        axisLabel: { color: textColor },
-        splitLine: { lineStyle: { color: lineColor } },
-      },
-      series: [
-        {
-          name: 'Khách hàng mới (Leads)',
-          type: 'line',
-          smooth: true,
-          data: leadCounts,
-          itemStyle: { color: '#3b82f6' },
-          areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(59, 130, 246, 0.4)' },
-              { offset: 1, color: 'rgba(59, 130, 246, 0)' },
-            ]),
-          },
-        },
-        {
-          name: 'Lịch hẹn lái thử',
-          type: 'line',
-          smooth: true,
-          data: bookingCounts,
-          itemStyle: { color: '#a855f7' },
-          areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(168, 85, 247, 0.4)' },
-              { offset: 1, color: 'rgba(168, 85, 247, 0)' },
-            ]),
-          },
-        },
-      ],
-    });
-  }
-
-  if (funnelChartRef.value) {
-    if (!funnelChart) funnelChart = echarts.init(funnelChartRef.value);
-
-    const totalLeads = filteredLeads.value.length;
-    const contactedLeads = filteredLeads.value.filter((l) =>
-      ['Consulting', 'Contacted', 'Potential', 'TestDriving'].includes(l.status)
-    ).length;
-    const testDriveLeads = filteredLeads.value.filter((l) =>
-      ['TestDriving'].includes(l.status)
-    ).length;
-    const wonLeads = filteredLeads.value.filter((l) =>
-      ['Deposited', 'Paperwork', 'Delivered', 'Closed', 'Won', 'Official'].includes(l.status)
-    ).length;
-
-    const funnelData = [
-      { value: totalLeads, name: `Tổng số Leads: ${totalLeads}` },
-      {
-        value: contactedLeads,
-        name: `Tư vấn/Liên hệ: ${contactedLeads}`,
-      },
-      {
-        value: testDriveLeads,
-        name: `Đặt lái thử xe: ${testDriveLeads}`,
-      },
-      { value: wonLeads, name: `Chốt mua/Cọc: ${wonLeads}` },
-    ];
-
-    funnelChart.setOption({
-      tooltip: { trigger: 'item', formatter: '{b} : {c} ({d}%)' },
-      legend: {
-        show: true,
-        type: 'scroll',
-        bottom: 0,
-        left: 'center',
-        textStyle: { color: textColor },
-        data: funnelData.map((item) => item.name),
-      },
-      series: [
-        {
-          name: 'Phễu chuyển đổi',
-          type: 'funnel',
-          left: '10%',
-          right: '10%',
-          top: '4%',
-          bottom: '24%',
-          width: '80%',
-          min: 0,
-          max: totalLeads || 10,
-          minSize: '0%',
-          maxSize: '100%',
-          sort: 'descending',
-          gap: 2,
-          label: { show: false },
-          labelLine: { show: false },
-          itemStyle: { borderColor: '#fff', borderWidth: 1 },
-          data: funnelData,
-        },
-      ],
-    });
-  }
-
-  if (sourceChartRef.value) {
-    if (!sourceChart) sourceChart = echarts.init(sourceChartRef.value);
-
-    const sourceMap: { [key: string]: number } = {};
-    filteredLeads.value.forEach((l) => {
-      const src = l.source || 'Nguồn khác';
-      sourceMap[src] = (sourceMap[src] || 0) + 1;
-    });
-
-    const translateSource = (src: string) => {
-      switch (src) {
-        case 'WebStore':
-          return 'Website trực tuyến';
-        case 'Facebook':
-          return 'Mạng xã hội (Facebook)';
-        case 'Ads':
-          return 'Quảng cáo trực tuyến';
-        case 'Walk-in':
-          return 'Khách vãng lai';
-        case 'Referral':
-          return 'Người giới thiệu';
-        default:
-          return src;
-      }
-    };
-
-    const pieData = Object.keys(sourceMap).map((src) => ({
-      name: translateSource(src),
-      value: sourceMap[src],
-    }));
-
-    sourceChart.setOption({
-      tooltip: { trigger: 'item', formatter: '{b} : {c} Leads ({d}%)' },
-      legend: { bottom: '0', left: 'center', textStyle: { color: textColor } },
-      series: [
-        {
-          name: 'Nguồn khách hàng',
-          type: 'pie',
-          radius: ['40%', '70%'],
-          avoidLabelOverlap: false,
-          itemStyle: {
-            borderRadius: 10,
-            borderColor: isDark ? '#161618' : '#fff',
-            borderWidth: 2,
-          },
-          label: { show: false, position: 'center' },
-          emphasis: {
-            label: {
-              show: true,
-              fontSize: 16,
-              fontWeight: 'bold',
-              color: textColor,
-            },
-          },
-          labelLine: { show: false },
-          data: pieData.length > 0 ? pieData : [{ name: 'Không có dữ liệu', value: 0 }],
-        },
-      ],
-    });
-  }
-};
-
-watch([filteredLeads, filteredBookings], () => {
-  initCharts();
-});
-
-const handleResize = () => {
-  trendChart?.resize();
-  funnelChart?.resize();
-  sourceChart?.resize();
-};
-
-onMounted(async () => {
-  await loadData();
-  initCharts();
-  window.addEventListener('resize', handleResize);
-});
-
-onUnmounted(() => {
-  window.removeEventListener('resize', handleResize);
-  trendChart?.dispose();
-  funnelChart?.dispose();
-  sourceChart?.dispose();
-});
-</script>
 
 <style scoped>
 .marketing-dashboard {

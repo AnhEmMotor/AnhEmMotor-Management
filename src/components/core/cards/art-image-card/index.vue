@@ -1,3 +1,43 @@
+<script setup lang="ts">
+import { Picture, View, ChatLineRound } from '@element-plus/icons-vue';
+
+defineOptions({ name: 'ArtImageCard' });
+
+interface Props {
+  imageUrl: string;
+
+  title: string;
+
+  category?: string;
+
+  readTime?: string;
+
+  views?: number;
+
+  comments?: number;
+
+  date?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  imageUrl: '',
+  title: '',
+  category: '',
+  readTime: '',
+  views: 0,
+  comments: 0,
+  date: '',
+});
+
+const emit = defineEmits<{
+  (e: 'click', card: Props): void;
+}>();
+
+const handleClick = () => {
+  emit('click', props);
+};
+</script>
+
 <template>
   <div class="w-full c-p" @click="handleClick">
     <div class="art-card overflow-hidden">
@@ -45,43 +85,3 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { Picture, View, ChatLineRound } from '@element-plus/icons-vue';
-
-defineOptions({ name: 'ArtImageCard' });
-
-interface Props {
-  imageUrl: string;
-
-  title: string;
-
-  category?: string;
-
-  readTime?: string;
-
-  views?: number;
-
-  comments?: number;
-
-  date?: string;
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  imageUrl: '',
-  title: '',
-  category: '',
-  readTime: '',
-  views: 0,
-  comments: 0,
-  date: '',
-});
-
-const emit = defineEmits<{
-  (e: 'click', card: Props): void;
-}>();
-
-const handleClick = () => {
-  emit('click', props);
-};
-</script>

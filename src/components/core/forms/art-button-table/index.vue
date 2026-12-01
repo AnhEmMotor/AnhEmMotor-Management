@@ -1,17 +1,3 @@
-<template>
-  <div
-    :class="[
-      'inline-flex items-center justify-center min-w-8 h-8 px-2.5 mr-2.5 text-sm c-p rounded-md align-middle transition-colors duration-150',
-      buttonClass,
-      variant === 'ghost' ? 'hover:bg-gray-100' : '',
-    ]"
-    :style="computedStyle"
-    @click="handleClick"
-  >
-    <ArtSvgIcon :icon="iconContent" />
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed } from 'vue';
 
@@ -66,3 +52,17 @@ const handleClick = () => {
   emit('click');
 };
 </script>
+
+<template>
+  <div
+    :class="[
+      'inline-flex items-center justify-center min-w-8 h-8 px-2.5 mr-2.5 text-sm c-p rounded-md align-middle transition-colors duration-150',
+      buttonClass,
+      variant === 'ghost' ? 'hover:bg-gray-100' : '',
+    ]"
+    :style="computedStyle"
+    @click="handleClick"
+  >
+    <ArtSvgIcon :icon="iconContent" />
+  </div>
+</template>

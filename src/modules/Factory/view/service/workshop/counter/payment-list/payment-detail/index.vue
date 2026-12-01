@@ -1,3 +1,93 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus';
+import dayjs from 'dayjs';
+
+import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue';
+import {
+  WorkshopPaymentApi,
+  PAYMENT_METHODS,
+  PAYMENT_STATUSES,
+  SOURCE_TYPES,
+} from '@/api/service/workshop-payment.api';
+import { createPaymentUseCases } from '@/infrastructure/payment/usecasesFactory';
+
+defineOptions({ name: 'ServiceWorkshopPaymentDetail' });
+
+const router = useRouter();
+const route = useRoute();
+const loading = ref(false);
+const detail = ref<any>(null);
+const useCases = createPaymentUseCases(WorkshopPaymentApi);
+
+const statusTagType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
+  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
+    Paid: 'success',
+    Unpaid: 'danger',
+    Partial: 'warning',
+    Refunded: 'info',
+  };
+  return map[status] || 'primary';
+};
+
+const getPaymentStatusLabel = (val: string) => {
+  const found = PAYMENT_STATUSES.find((s) => s.value === val);
+  return found?.label || val;
+};
+
+const getPaymentMethodLabel = (val: string) => {
+  const found = PAYMENT_METHODS.find((m) => m.value === val);
+  return found?.label || val;
+};
+
+const getSourceTypeLabel = (val: string) => {
+  const found = SOURCE_TYPES.find((s) => s.value === val);
+  return found?.label || val;
+};
+
+const formatCurrency = (val: number) => {
+  if (!val) return '0';
+  return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(val);
+};
+
+const formatDate = (d?: string) => {
+  if (!d) return '-';
+  return dayjs(d).format('DD/MM/YYYY');
+};
+
+const formatDateTime = (d?: string) => {
+  if (!d) return '-';
+  return dayjs(d).format('DD/MM/YYYY HH:mm');
+};
+
+const goBack = () => {
+  router.push({ name: 'CounterPaymentList' });
+};
+
+const fetchDetail = async () => {
+  loading.value = true;
+  try {
+    const id = Number(route.params.id);
+    const item = await useCases.getDetail.call(id);
+    if (item) {
+      detail.value = item;
+    } else {
+      detail.value = null;
+      ElMessage.error('Không tìm thấy phiếu thanh toán');
+    }
+  } catch (e: any) {
+    ElMessage.error(e?.message || 'Không thể tải chi tiết phiếu thanh toán');
+  } finally {
+    loading.value = false;
+  }
+};
+
+onMounted(() => {
+  fetchDetail();
+});
+</script>
+
 <template>
   <div v-loading="loading" class="resp-page flex flex-col gap-4 pb-5">
     <div class="flex items-center gap-4">
@@ -98,93 +188,3 @@
     <div v-else class="text-sm text-slate-500">Không tìm thấy phiếu thanh toán.</div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { ElMessage } from 'element-plus';
-import dayjs from 'dayjs';
-
-import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue';
-import {
-  WorkshopPaymentApi,
-  PAYMENT_METHODS,
-  PAYMENT_STATUSES,
-  SOURCE_TYPES,
-} from '@/api/service/workshop-payment.api';
-import { createPaymentUseCases } from '@/infrastructure/payment/usecasesFactory';
-
-defineOptions({ name: 'ServiceWorkshopPaymentDetail' });
-
-const router = useRouter();
-const route = useRoute();
-const loading = ref(false);
-const detail = ref<any>(null);
-const useCases = createPaymentUseCases(WorkshopPaymentApi);
-
-const statusTagType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
-  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    Paid: 'success',
-    Unpaid: 'danger',
-    Partial: 'warning',
-    Refunded: 'info',
-  };
-  return map[status] || 'primary';
-};
-
-const getPaymentStatusLabel = (val: string) => {
-  const found = PAYMENT_STATUSES.find((s) => s.value === val);
-  return found?.label || val;
-};
-
-const getPaymentMethodLabel = (val: string) => {
-  const found = PAYMENT_METHODS.find((m) => m.value === val);
-  return found?.label || val;
-};
-
-const getSourceTypeLabel = (val: string) => {
-  const found = SOURCE_TYPES.find((s) => s.value === val);
-  return found?.label || val;
-};
-
-const formatCurrency = (val: number) => {
-  if (!val) return '0';
-  return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(val);
-};
-
-const formatDate = (d?: string) => {
-  if (!d) return '-';
-  return dayjs(d).format('DD/MM/YYYY');
-};
-
-const formatDateTime = (d?: string) => {
-  if (!d) return '-';
-  return dayjs(d).format('DD/MM/YYYY HH:mm');
-};
-
-const goBack = () => {
-  router.push({ name: 'CounterPaymentList' });
-};
-
-const fetchDetail = async () => {
-  loading.value = true;
-  try {
-    const id = Number(route.params.id);
-    const item = await useCases.getDetail.call(id);
-    if (item) {
-      detail.value = item;
-    } else {
-      detail.value = null;
-      ElMessage.error('Không tìm thấy phiếu thanh toán');
-    }
-  } catch (e: any) {
-    ElMessage.error(e?.message || 'Không thể tải chi tiết phiếu thanh toán');
-  } finally {
-    loading.value = false;
-  }
-};
-
-onMounted(() => {
-  fetchDetail();
-});
-</script>

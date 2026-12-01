@@ -1,3 +1,149 @@
+<script setup lang="ts">
+import { Permissions } from '@/common/constants/permissions';
+import { ref, reactive, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import {
+  View,
+  Search,
+  Document,
+  Warning,
+  Money,
+  Edit,
+  UploadFilled,
+  DocumentAdd,
+  WarningFilled,
+  WarnTriangleFilled,
+  ArrowDown,
+} from '@element-plus/icons-vue';
+
+import { ElMessage } from 'element-plus';
+import { SalesContractApi } from '@/infrastructure/api/sales-contract.api';
+
+const { t: $t } = useI18n();
+const router = useRouter();
+
+const loading = ref(false);
+const searchQuery = ref('');
+const statusFilter = ref('');
+const vehicleFilter = ref('');
+
+const tableData = ref<any[]>([]);
+const statistics = reactive({
+  draftCount: 0,
+  overdueCount: 0,
+  signedCount: 0,
+});
+
+const pagination = reactive({
+  current: 1,
+  size: 10,
+  total: 0,
+});
+
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
+const debouncedSearch = () => {
+  if (searchTimer) clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    pagination.current = 1;
+    fetchData();
+  }, 400);
+};
+
+const fetchData = async () => {
+  loading.value = true;
+  try {
+    const params: {
+      current: number;
+      size: number;
+      keyword?: string;
+      status?: string;
+      vehicleModel?: string;
+    } = {
+      current: pagination.current,
+      size: pagination.size,
+    };
+    if (searchQuery.value) params.keyword = searchQuery.value;
+    if (statusFilter.value) params.status = statusFilter.value;
+    if (vehicleFilter.value) params.vehicleModel = vehicleFilter.value;
+
+    const res = await SalesContractApi.getList(params);
+    tableData.value = res.items.map((c: any) => ({
+      ...c,
+      progress: c.status === 'Fulfilled' ? 'delivered' : c.status === 'Signed' ? 'paid' : 'deposit',
+    }));
+    pagination.total = res.total;
+  } catch (_e) {
+    ElMessage.error('Không tải được danh sách hợp đồng.');
+  } finally {
+    loading.value = false;
+  }
+};
+
+const loadStatistics = async () => {
+  try {
+    const stats = await SalesContractApi.getStatistics();
+    statistics.draftCount = stats.draftCount;
+    statistics.overdueCount = stats.overdueCount;
+    statistics.signedCount = stats.signedCount;
+  } catch (_e) {}
+};
+
+onMounted(() => {
+  fetchData();
+  loadStatistics();
+});
+
+const getStatusType = (status: string) => {
+  switch (status) {
+    case 'Draft':
+      return 'warning';
+    case 'Signed':
+      return 'primary';
+    case 'Fulfilled':
+      return 'success';
+    default:
+      return 'info';
+  }
+};
+
+const getStatusLabel = (status: string) => {
+  const map: Record<string, string> = {
+    Draft: 'Nháp (Draft)',
+    Signed: 'Đã ký (Signed)',
+    Fulfilled: 'Hoàn tất (Fulfilled)',
+  };
+  return map[status] || status;
+};
+
+const getProgressActive = (progress: string) => {
+  switch (progress) {
+    case 'deposit':
+      return 1;
+    case 'paid':
+      return 2;
+    case 'delivered':
+      return 3;
+    default:
+      return 0;
+  }
+};
+
+const isOverdue = (dateStr: string) => {
+  if (!dateStr) return false;
+  return new Date(dateStr) < new Date();
+};
+
+const formatDate = (dateStr: string) => {
+  if (!dateStr) return '';
+  return new Date(dateStr).toLocaleDateString('vi-VN');
+};
+
+const goToPreview = (id?: string) => {
+  router.push({ name: 'SalesContractPreview', params: { id: id || '' } });
+};
+</script>
+
 <template>
   <div class="contract-sales-container">
     <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -221,153 +367,6 @@
     </el-card>
   </div>
 </template>
-
-<script setup lang="ts">
-import { Permissions } from '@/common/constants/permissions';
-import { ref, reactive, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import { useI18n } from 'vue-i18n';
-import {
-  View,
-  Search,
-  Document,
-  Warning,
-  Money,
-  Edit,
-  UploadFilled,
-  DocumentAdd,
-  WarningFilled,
-  WarnTriangleFilled,
-  ArrowDown,
-} from '@element-plus/icons-vue';
-
-import { ElMessage } from 'element-plus';
-import { SalesContractApi } from '@/infrastructure/api/sales-contract.api';
-
-const { t: $t } = useI18n();
-const router = useRouter();
-
-const loading = ref(false);
-const searchQuery = ref('');
-const statusFilter = ref('');
-const vehicleFilter = ref('');
-
-const tableData = ref<any[]>([]);
-const statistics = reactive({
-  draftCount: 0,
-  overdueCount: 0,
-  signedCount: 0,
-});
-
-const pagination = reactive({
-  current: 1,
-  size: 10,
-  total: 0,
-});
-
-let searchTimer: ReturnType<typeof setTimeout> | null = null;
-const debouncedSearch = () => {
-  if (searchTimer) clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => {
-    pagination.current = 1;
-    fetchData();
-  }, 400);
-};
-
-const fetchData = async () => {
-  loading.value = true;
-  try {
-    const params: {
-      current: number;
-      size: number;
-      keyword?: string;
-      status?: string;
-      vehicleModel?: string;
-    } = {
-      current: pagination.current,
-      size: pagination.size,
-    };
-    if (searchQuery.value) params.keyword = searchQuery.value;
-    if (statusFilter.value) params.status = statusFilter.value;
-    if (vehicleFilter.value) params.vehicleModel = vehicleFilter.value;
-
-    const res = await SalesContractApi.getList(params);
-    tableData.value = res.items.map((c: any) => ({
-      ...c,
-      progress: c.status === 'Fulfilled' ? 'delivered' : c.status === 'Signed' ? 'paid' : 'deposit',
-    }));
-    pagination.total = res.total;
-  } catch (_e) {
-    ElMessage.error('Không tải được danh sách hợp đồng.');
-  } finally {
-    loading.value = false;
-  }
-};
-
-const loadStatistics = async () => {
-  try {
-    const stats = await SalesContractApi.getStatistics();
-    statistics.draftCount = stats.draftCount;
-    statistics.overdueCount = stats.overdueCount;
-    statistics.signedCount = stats.signedCount;
-  } catch (_e) {
-  }
-};
-
-onMounted(() => {
-  fetchData();
-  loadStatistics();
-});
-
-const getStatusType = (status: string) => {
-  switch (status) {
-    case 'Draft':
-      return 'warning';
-    case 'Signed':
-      return 'primary';
-    case 'Fulfilled':
-      return 'success';
-    default:
-      return 'info';
-  }
-};
-
-const getStatusLabel = (status: string) => {
-  const map: Record<string, string> = {
-    Draft: 'Nháp (Draft)',
-    Signed: 'Đã ký (Signed)',
-    Fulfilled: 'Hoàn tất (Fulfilled)',
-  };
-  return map[status] || status;
-};
-
-const getProgressActive = (progress: string) => {
-  switch (progress) {
-    case 'deposit':
-      return 1;
-    case 'paid':
-      return 2;
-    case 'delivered':
-      return 3;
-    default:
-      return 0;
-  }
-};
-
-const isOverdue = (dateStr: string) => {
-  if (!dateStr) return false;
-  return new Date(dateStr) < new Date();
-};
-
-const formatDate = (dateStr: string) => {
-  if (!dateStr) return '';
-  return new Date(dateStr).toLocaleDateString('vi-VN');
-};
-
-const goToPreview = (id?: string) => {
-  router.push({ name: 'SalesContractPreview', params: { id: id || '' } });
-};
-</script>
 
 <style scoped lang="scss">
 .contract-sales-container {

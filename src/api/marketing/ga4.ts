@@ -1,3 +1,4 @@
+import { formatDateOnly } from '@/common/utils/date';
 import request from '@/common/utils/http';
 
 enum Api {
@@ -67,7 +68,7 @@ export interface Ga4Realtime {
   retrievedAt: string;
 }
 
-const format = (date?: Date) => (date ? date.toISOString().slice(0, 10) : undefined);
+const format = (date?: Date) => (date ? formatDateOnly(date) : undefined);
 
 export const getGa4PublicConfigApi = () => request.get<any>({ url: Api.PublicConfig });
 

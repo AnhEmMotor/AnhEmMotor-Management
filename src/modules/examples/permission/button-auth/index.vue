@@ -1,3 +1,113 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { ArrowDown, Lock } from '@element-plus/icons-vue';
+import { useAuth } from '@/common/composables/useAuth';
+import { useUserStore } from '@/application/store/user';
+import { useAppMode } from '@/common/composables/useAppMode';
+import { useRoute } from 'vue-router';
+import type { AppRouteRecord } from '@/types/router';
+
+defineOptions({ name: 'PermissionButtonAuth' });
+
+const { hasAuth } = useAuth();
+const { isFrontendMode } = useAppMode();
+const userStore = useUserStore();
+const route = useRoute();
+
+const dynamicFeatureEnabled = ref(false);
+
+const currentUserRole = computed(() => {
+  return userStore.info?.roles?.[0] || '';
+});
+
+const currentUserPermissions = computed(() => {
+  return userStore.info?.buttons || [];
+});
+
+const frontendAuthList = computed(() => {
+  return userStore.info?.buttons || [];
+});
+
+const backendAuthList = computed(() => {
+  type AuthItem = NonNullable<AppRouteRecord['meta']['authList']>[number];
+  return Array.isArray(route.meta.authList) ? (route.meta.authList as AuthItem[]) : [];
+});
+
+const hasBatchPermissions = computed(() => {
+  return hasAuth('edit') || hasAuth('delete') || hasAuth('export');
+});
+
+const comparisonData = computed(() => [
+  {
+    feature: 'QuyenHanđếnnguồn',
+    frontend: 'NguoiDungTrạng tháitrongcủa buttons chữđoạn',
+    backend: 'RoutingCauHinhtrongcủa meta.authList',
+  },
+  {
+    feature: 'v-auth lệnh',
+    frontend: 'KhôngCó thểdùng（trướcđầumôkiểudướilệnhvôhiệu）',
+    backend: 'Có thểdùng（liệuRoutingQuyenHanCauHinhTìm）',
+  },
+  {
+    feature: 'hasAuth PhuongThuc',
+    frontend: 'Có thểdùng（Tìm buttons Mảng）',
+    backend: 'Có thểdùng（Tìm meta.authList）',
+  },
+  {
+    feature: 'QuyenHanQuản lý',
+    frontend: 'hoàntoàndotrướcđầukhốngchế，linhsốngđộcao',
+    backend: 'sauđầuthốngmộtQuản lý，antoàntínhhơncao',
+  },
+  {
+    feature: 'thíchdùngtrườngcảnh',
+    frontend: 'khoáinguyênkiểu、rútđơnỨng dụng',
+    backend: 'xínghiệpcấpỨng dụng、phụctạpQuyenHanthểhệ',
+  },
+]);
+
+const getRoleTagType = (role: string): 'primary' | 'success' | 'info' | 'warning' | 'danger' => {
+  const roleMap: Record<string, 'primary' | 'success' | 'info' | 'warning' | 'danger'> = {
+    R_SUPER: 'warning',
+    R_ADMIN: 'primary',
+    R_USER: 'success',
+  };
+  return roleMap[role] || 'info';
+};
+
+const getRoleDisplayName = (role: string) => {
+  const roleMap: Record<string, string> = {
+    R_SUPER: 'siêucấpQuản lýviên',
+    R_ADMIN: 'Quản lýviên',
+    R_USER: 'phổthôngNguoiDung',
+  };
+  return roleMap[role] || 'ChưabáoVaiTro';
+};
+
+const handlePublish = () => {
+  if (hasAuth('publish')) {
+    ElMessage.success('Đăng tảiThanhCong！');
+  } else {
+    ElMessage.warning('bạnkhôngcóĐăng tảiQuyenHan');
+  }
+};
+
+const handleBatchAction = (command: string) => {
+  const actions: Record<string, string> = {
+    batchEdit: 'lôlượngChỉnh sửa',
+    batchDelete: 'lôlượngXóa',
+    batchExport: 'lôlượngXuất file',
+  };
+
+  const permission = command.replace('batch', '').toLowerCase();
+
+  if (hasAuth(permission)) {
+    ElMessage.success(`${actions[command]}HanhDongThựcdòngThanhCong！`);
+  } else {
+    ElMessage.warning(`bạnkhôngcó${actions[command]}QuyenHan`);
+  }
+};
+</script>
+
 <template>
   <div class="w-full py-2">
     <div class="mb-6">
@@ -404,113 +514,3 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { computed, ref } from 'vue';
-import { ArrowDown, Lock } from '@element-plus/icons-vue';
-import { useAuth } from '@/common/composables/useAuth';
-import { useUserStore } from '@/application/store/user';
-import { useAppMode } from '@/common/composables/useAppMode';
-import { useRoute } from 'vue-router';
-import type { AppRouteRecord } from '@/types/router';
-
-defineOptions({ name: 'PermissionButtonAuth' });
-
-const { hasAuth } = useAuth();
-const { isFrontendMode } = useAppMode();
-const userStore = useUserStore();
-const route = useRoute();
-
-const dynamicFeatureEnabled = ref(false);
-
-const currentUserRole = computed(() => {
-  return userStore.info?.roles?.[0] || '';
-});
-
-const currentUserPermissions = computed(() => {
-  return userStore.info?.buttons || [];
-});
-
-const frontendAuthList = computed(() => {
-  return userStore.info?.buttons || [];
-});
-
-const backendAuthList = computed(() => {
-  type AuthItem = NonNullable<AppRouteRecord['meta']['authList']>[number];
-  return Array.isArray(route.meta.authList) ? (route.meta.authList as AuthItem[]) : [];
-});
-
-const hasBatchPermissions = computed(() => {
-  return hasAuth('edit') || hasAuth('delete') || hasAuth('export');
-});
-
-const comparisonData = computed(() => [
-  {
-    feature: 'QuyenHanđếnnguồn',
-    frontend: 'NguoiDungTrạng tháitrongcủa buttons chữđoạn',
-    backend: 'RoutingCauHinhtrongcủa meta.authList',
-  },
-  {
-    feature: 'v-auth lệnh',
-    frontend: 'KhôngCó thểdùng（trướcđầumôkiểudướilệnhvôhiệu）',
-    backend: 'Có thểdùng（liệuRoutingQuyenHanCauHinhTìm）',
-  },
-  {
-    feature: 'hasAuth PhuongThuc',
-    frontend: 'Có thểdùng（Tìm buttons Mảng）',
-    backend: 'Có thểdùng（Tìm meta.authList）',
-  },
-  {
-    feature: 'QuyenHanQuản lý',
-    frontend: 'hoàntoàndotrướcđầukhốngchế，linhsốngđộcao',
-    backend: 'sauđầuthốngmộtQuản lý，antoàntínhhơncao',
-  },
-  {
-    feature: 'thíchdùngtrườngcảnh',
-    frontend: 'khoáinguyênkiểu、rútđơnỨng dụng',
-    backend: 'xínghiệpcấpỨng dụng、phụctạpQuyenHanthểhệ',
-  },
-]);
-
-const getRoleTagType = (role: string): 'primary' | 'success' | 'info' | 'warning' | 'danger' => {
-  const roleMap: Record<string, 'primary' | 'success' | 'info' | 'warning' | 'danger'> = {
-    R_SUPER: 'warning',
-    R_ADMIN: 'primary',
-    R_USER: 'success',
-  };
-  return roleMap[role] || 'info';
-};
-
-const getRoleDisplayName = (role: string) => {
-  const roleMap: Record<string, string> = {
-    R_SUPER: 'siêucấpQuản lýviên',
-    R_ADMIN: 'Quản lýviên',
-    R_USER: 'phổthôngNguoiDung',
-  };
-  return roleMap[role] || 'ChưabáoVaiTro';
-};
-
-const handlePublish = () => {
-  if (hasAuth('publish')) {
-    ElMessage.success('Đăng tảiThanhCong！');
-  } else {
-    ElMessage.warning('bạnkhôngcóĐăng tảiQuyenHan');
-  }
-};
-
-const handleBatchAction = (command: string) => {
-  const actions: Record<string, string> = {
-    batchEdit: 'lôlượngChỉnh sửa',
-    batchDelete: 'lôlượngXóa',
-    batchExport: 'lôlượngXuất file',
-  };
-
-  const permission = command.replace('batch', '').toLowerCase();
-
-  if (hasAuth(permission)) {
-    ElMessage.success(`${actions[command]}HanhDongThựcdòngThanhCong！`);
-  } else {
-    ElMessage.warning(`bạnkhôngcó${actions[command]}QuyenHan`);
-  }
-};
-</script>

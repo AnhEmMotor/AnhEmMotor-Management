@@ -1,3 +1,112 @@
+<script setup lang="ts">
+import { Check } from '@element-plus/icons-vue';
+import { ref, computed, onMounted } from 'vue';
+import type { ColumnOption } from '@/types/component';
+import { usePayroll } from './composables/usePayroll';
+
+defineOptions({ name: 'HRPayroll' });
+
+const {
+  loading,
+  stats,
+  pagination,
+  data,
+  allPayrollData,
+  searchForm,
+  selectedMonthYear,
+  loadData,
+  handleReset,
+  handleSearch,
+  handleSizeChange,
+  handleCurrentChange,
+  handleApprove,
+  handleApproveAll,
+  exportPayrollExcel,
+  isAdmin,
+} = usePayroll();
+
+const searchItems = computed(() => [
+  {
+    key: 'month',
+    label: 'Kỳ lương',
+    type: 'date',
+    props: {
+      type: 'month',
+      placeholder: 'Chọn tháng & năm',
+      format: 'MM/YYYY',
+      valueFormat: 'YYYY-MM',
+      clearable: false,
+      style: { width: '100%' },
+    },
+  },
+  {
+    key: 'employeeName',
+    label: 'Nhân viên',
+    type: 'select',
+    props: {
+      placeholder: 'Tất cả nhân viên',
+      clearable: true,
+      filterable: true,
+      options: allPayrollData.value.map((item) => ({
+        label: item.fullName,
+        value: item.fullName,
+      })),
+    },
+  },
+]);
+
+const columns = ref<ColumnOption[]>([
+  { label: 'Nhân viên', prop: 'fullName', minWidth: 180, useSlot: true },
+  { label: 'Chức vụ', prop: 'jobTitle', width: 140 },
+  {
+    label: 'Lương cơ bản',
+    prop: 'baseSalary',
+    width: 140,
+    align: 'right',
+    useSlot: true,
+  },
+  {
+    label: 'Hoa hồng chờ duyệt',
+    prop: 'pendingCommission',
+    width: 160,
+    align: 'right',
+    useSlot: true,
+  },
+  {
+    label: 'Hoa hồng chờ chi',
+    prop: 'confirmedCommission',
+    width: 160,
+    align: 'right',
+    useSlot: true,
+  },
+  {
+    label: 'Thực nhận',
+    prop: 'totalNetPayable',
+    width: 160,
+    align: 'right',
+    useSlot: true,
+  },
+  {
+    label: 'Thao tác',
+    prop: 'operation',
+    width: 180,
+    align: 'center',
+    useSlot: true,
+  },
+]);
+const columnChecks = columns;
+
+const formatCurrency = (value: number | null | undefined) =>
+  new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(value || 0);
+
+onMounted(() => {
+  loadData();
+});
+</script>
+
 <template>
   <main class="resp-page hr-payroll-container reporting-page">
     <section class="payroll-hero" aria-labelledby="payroll-page-title">
@@ -138,7 +247,6 @@
             }}</span>
           </template>
 
-
           <template #totalNetPayable="{ row }">
             <strong class="payroll-money payroll-money--total">{{
               formatCurrency(row.totalNetPayable)
@@ -167,115 +275,6 @@
     </el-card>
   </main>
 </template>
-
-<script setup lang="ts">
-import { Check } from '@element-plus/icons-vue';
-import { ref, computed, onMounted } from 'vue';
-import type { ColumnOption } from '@/types/component';
-import { usePayroll } from './composables/usePayroll';
-
-defineOptions({ name: 'HRPayroll' });
-
-const {
-  loading,
-  stats,
-  pagination,
-  data,
-  allPayrollData,
-  searchForm,
-  selectedMonthYear,
-  loadData,
-  handleReset,
-  handleSearch,
-  handleSizeChange,
-  handleCurrentChange,
-  handleApprove,
-  handleApproveAll,
-  exportPayrollExcel,
-  isAdmin,
-} = usePayroll();
-
-const searchItems = computed(() => [
-  {
-    key: 'month',
-    label: 'Kỳ lương',
-    type: 'date',
-    props: {
-      type: 'month',
-      placeholder: 'Chọn tháng & năm',
-      format: 'MM/YYYY',
-      valueFormat: 'YYYY-MM',
-      clearable: false,
-      style: { width: '100%' },
-    },
-  },
-  {
-    key: 'employeeName',
-    label: 'Nhân viên',
-    type: 'select',
-    props: {
-      placeholder: 'Tất cả nhân viên',
-      clearable: true,
-      filterable: true,
-      options: allPayrollData.value.map((item) => ({
-        label: item.fullName,
-        value: item.fullName,
-      })),
-    },
-  },
-]);
-
-const columns = ref<ColumnOption[]>([
-  { label: 'Nhân viên', prop: 'fullName', minWidth: 180, useSlot: true },
-  { label: 'Chức vụ', prop: 'jobTitle', width: 140 },
-  {
-    label: 'Lương cơ bản',
-    prop: 'baseSalary',
-    width: 140,
-    align: 'right',
-    useSlot: true,
-  },
-  {
-    label: 'Hoa hồng chờ duyệt',
-    prop: 'pendingCommission',
-    width: 160,
-    align: 'right',
-    useSlot: true,
-  },
-  {
-    label: 'Hoa hồng chờ chi',
-    prop: 'confirmedCommission',
-    width: 160,
-    align: 'right',
-    useSlot: true,
-  },
-  {
-    label: 'Thực nhận',
-    prop: 'totalNetPayable',
-    width: 160,
-    align: 'right',
-    useSlot: true,
-  },
-  {
-    label: 'Thao tác',
-    prop: 'operation',
-    width: 180,
-    align: 'center',
-    useSlot: true,
-  },
-]);
-const columnChecks = columns;
-
-const formatCurrency = (value: number | null | undefined) =>
-  new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(value || 0);
-
-onMounted(() => {
-  loadData();
-});
-</script>
 
 <style scoped lang="scss">
 .hr-payroll-container {
@@ -578,7 +577,6 @@ onMounted(() => {
 :global(html.dark) .payroll-money--total {
   color: #ff8b8b;
 }
-
 
 @media (width <= 767px) {
   .hr-payroll-container {

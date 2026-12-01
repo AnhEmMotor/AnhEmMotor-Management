@@ -1,8 +1,10 @@
 ﻿import type { purchaseInvoiceApiType } from '@/api/purchase-invoice/purchase-invoice.api';
-import {
+import type {
   CreatePurchaseInvoiceUseCase,
   GetPurchaseInvoiceDetailUseCase,
   GetPurchaseInvoicesUseCase,
+} from '@/application/purchase-invoice/usecases';
+import {
   RealCreatePurchaseInvoiceUseCase,
   RealGetPurchaseInvoiceDetailUseCase,
   RealGetPurchaseInvoicesUseCase,

@@ -33,6 +33,8 @@ declare const __APP_VERSION__: string;
 interface ImportMetaEnv {
   readonly VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT: string;
   readonly VITE_WITH_CREDENTIALS: string;
+  readonly VITE_PUBLIC_STORE_URL?: string;
+  readonly VITE_LOGIN_WEBSOCKET_URL?: string;
 }
 
 interface ImportMeta {

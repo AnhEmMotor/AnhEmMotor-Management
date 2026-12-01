@@ -1,3 +1,136 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useLeadTable } from '@/modules/Marketing/logic/useLeadTable';
+import CustomerDetailExpansion from './CustomerDetailExpansion.vue';
+import CustomerFormDialog from './CustomerFormDialog.vue';
+import { ElMessageBox, ElMessage } from 'element-plus';
+import { fetchDeleteLead } from '@/api/customer';
+import dayjs from 'dayjs';
+import relativeTime from 'dayjs/plugin/relativeTime';
+import 'dayjs/locale/vi';
+
+dayjs.extend(relativeTime);
+dayjs.locale('vi');
+
+defineOptions({ name: 'CustomerProfileManagement' });
+
+const {
+  data,
+  loading,
+  refreshData,
+  handleSearch,
+  handleReset,
+  salesList,
+  getPriority,
+  handleAssignSale,
+} = useLeadTable();
+
+const searchModel = ref({});
+const expandedId = ref<number | null>(null);
+const addDialogVisible = ref(false);
+const editData = ref<any>(null);
+
+const handleToggleExpand = (id: number) => {
+  expandedId.value = expandedId.value === id ? null : id;
+};
+
+const handleAdd = () => {
+  editData.value = null;
+  addDialogVisible.value = true;
+};
+
+const handleEdit = (customer: any) => {
+  editData.value = { ...customer };
+  addDialogVisible.value = true;
+};
+
+const handleDelete = (customer: any) => {
+  ElMessageBox.confirm(
+    `Bạn có chắc chắn muốn xóa hồ sơ khách hàng ${customer.fullName}? Dữ liệu này không thể khôi phục.`,
+    'Cảnh báo xóa dữ liệu',
+    {
+      confirmButtonText: 'XÓA NGAY',
+      cancelButtonText: 'HỦY',
+      type: 'warning',
+      confirmButtonClass: 'el-button--danger',
+    }
+  ).then(async () => {
+    try {
+      await fetchDeleteLead(customer.id);
+      ElMessage.success('Đã xóa hồ sơ khách hàng thành công');
+      refreshData();
+    } catch {
+      ElMessage.error('Lỗi khi xóa hồ sơ khách hàng. Vui lòng thử lại.');
+    }
+  });
+};
+
+const searchItems = [
+  {
+    key: 'fullName',
+    label: 'Tên khách hàng',
+    type: 'input',
+    props: { placeholder: 'Nhập tên hoặc SĐT...', clearable: true },
+  },
+  {
+    key: 'status',
+    label: 'Loại khách',
+    type: 'select',
+    props: {
+      placeholder: 'Tất cả trạng thái',
+      clearable: true,
+      options: [
+        { label: 'Chính thức', value: 'Official' },
+        { label: 'Đang mua', value: 'Purchasing' },
+        { label: 'Tiềm năng', value: 'Potential' },
+      ],
+    },
+  },
+];
+
+const getSourceIcon = (source: string) => {
+  if (source === 'Facebook') return 'ri:facebook-fill';
+  if (source === 'Website') return 'ri:global-line';
+  return 'ri:store-2-line';
+};
+
+const getSourceClass = (source: string) => {
+  if (source === 'Facebook') return 'bg-blue-600 text-white';
+  if (source === 'Website') return 'bg-emerald-500 text-white';
+  return 'bg-orange-500 text-white';
+};
+
+const getPipelineLabel = (status: string) => {
+  const map: any = {
+    New: 'Mới đăng ký',
+    TestDrive: 'Đã lái thử',
+    Negotiating: 'Thương lượng',
+    Consulting: 'Đang tư vấn',
+    Won: 'Đã chốt đơn',
+    Official: 'Khách chính thức',
+  };
+  return map[status] || 'Đang tư vấn';
+};
+
+const getPipelineType = (status: string) => {
+  if (status === 'New') return 'info';
+  if (status === 'TestDrive' || status === 'Negotiating') return 'warning';
+  if (status === 'Won' || status === 'Official') return 'success';
+  return 'primary';
+};
+
+const getLastNote = (customer: any) => {
+  const notes = [
+    'Khách thích màu đỏ đen nhám',
+    'Đang chờ duyệt hồ sơ trả góp',
+    'Đã gửi báo giá lăn bánh chi tiết',
+    'Hẹn xem xe vào sáng Thứ 7',
+    'Quan tâm đến chính sách bảo hành 3 năm',
+  ];
+  return notes[customer.id % notes.length];
+};
+</script>
+
 <template>
   <div class="resp-page customer-profile-management flex flex-col gap-6 pb-10">
     <div class="page-header flex items-center justify-between px-4">
@@ -195,139 +328,6 @@
     />
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref } from 'vue';
-import { useLeadTable } from '@/modules/Marketing/logic/useLeadTable';
-import CustomerDetailExpansion from './CustomerDetailExpansion.vue';
-import CustomerFormDialog from './CustomerFormDialog.vue';
-import { ElMessageBox, ElMessage } from 'element-plus';
-import { fetchDeleteLead } from '@/api/customer';
-import dayjs from 'dayjs';
-import relativeTime from 'dayjs/plugin/relativeTime';
-import 'dayjs/locale/vi';
-
-dayjs.extend(relativeTime);
-dayjs.locale('vi');
-
-defineOptions({ name: 'CustomerProfileManagement' });
-
-const {
-  data,
-  loading,
-  refreshData,
-  handleSearch,
-  handleReset,
-  salesList,
-  getPriority,
-  handleAssignSale,
-} = useLeadTable();
-
-const searchModel = ref({});
-const expandedId = ref<number | null>(null);
-const addDialogVisible = ref(false);
-const editData = ref<any>(null);
-
-const handleToggleExpand = (id: number) => {
-  expandedId.value = expandedId.value === id ? null : id;
-};
-
-const handleAdd = () => {
-  editData.value = null;
-  addDialogVisible.value = true;
-};
-
-const handleEdit = (customer: any) => {
-  editData.value = { ...customer };
-  addDialogVisible.value = true;
-};
-
-const handleDelete = (customer: any) => {
-  ElMessageBox.confirm(
-    `Bạn có chắc chắn muốn xóa hồ sơ khách hàng ${customer.fullName}? Dữ liệu này không thể khôi phục.`,
-    'Cảnh báo xóa dữ liệu',
-    {
-      confirmButtonText: 'XÓA NGAY',
-      cancelButtonText: 'HỦY',
-      type: 'warning',
-      confirmButtonClass: 'el-button--danger',
-    }
-  ).then(async () => {
-    try {
-      await fetchDeleteLead(customer.id);
-      ElMessage.success('Đã xóa hồ sơ khách hàng thành công');
-      refreshData();
-    } catch {
-      ElMessage.error('Lỗi khi xóa hồ sơ khách hàng. Vui lòng thử lại.');
-    }
-  });
-};
-
-const searchItems = [
-  {
-    key: 'fullName',
-    label: 'Tên khách hàng',
-    type: 'input',
-    props: { placeholder: 'Nhập tên hoặc SĐT...', clearable: true },
-  },
-  {
-    key: 'status',
-    label: 'Loại khách',
-    type: 'select',
-    props: {
-      placeholder: 'Tất cả trạng thái',
-      clearable: true,
-      options: [
-        { label: 'Chính thức', value: 'Official' },
-        { label: 'Đang mua', value: 'Purchasing' },
-        { label: 'Tiềm năng', value: 'Potential' },
-      ],
-    },
-  },
-];
-
-const getSourceIcon = (source: string) => {
-  if (source === 'Facebook') return 'ri:facebook-fill';
-  if (source === 'Website') return 'ri:global-line';
-  return 'ri:store-2-line';
-};
-
-const getSourceClass = (source: string) => {
-  if (source === 'Facebook') return 'bg-blue-600 text-white';
-  if (source === 'Website') return 'bg-emerald-500 text-white';
-  return 'bg-orange-500 text-white';
-};
-
-const getPipelineLabel = (status: string) => {
-  const map: any = {
-    New: 'Mới đăng ký',
-    TestDrive: 'Đã lái thử',
-    Negotiating: 'Thương lượng',
-    Consulting: 'Đang tư vấn',
-    Won: 'Đã chốt đơn',
-    Official: 'Khách chính thức',
-  };
-  return map[status] || 'Đang tư vấn';
-};
-
-const getPipelineType = (status: string) => {
-  if (status === 'New') return 'info';
-  if (status === 'TestDrive' || status === 'Negotiating') return 'warning';
-  if (status === 'Won' || status === 'Official') return 'success';
-  return 'primary';
-};
-
-const getLastNote = (customer: any) => {
-  const notes = [
-    'Khách thích màu đỏ đen nhám',
-    'Đang chờ duyệt hồ sơ trả góp',
-    'Đã gửi báo giá lăn bánh chi tiết',
-    'Hẹn xem xe vào sáng Thứ 7',
-    'Quan tâm đến chính sách bảo hành 3 năm',
-  ];
-  return notes[customer.id % notes.length];
-};
-</script>
 
 <style lang="scss" scoped>
 .customer-profile-management {

@@ -1,3 +1,165 @@
+<script setup lang="ts">
+import { sanitizeHtml } from '@/common/utils/html';
+defineOptions({ name: 'WidgetsWangEditor' });
+
+const fullEditorRef = ref();
+const simpleEditorRef = ref();
+const fullActiveTab = ref('preview');
+const simpleActiveTab = ref('preview');
+const activeCollapse = ref(['basic']);
+
+const simpleToolbarKeys = [
+  'bold',
+  'italic',
+  'underline',
+  '|',
+  'bulletedList',
+  'numberedList',
+  '|',
+  'insertLink',
+  'insertImage',
+  '|',
+  'undo',
+  'redo',
+];
+
+const fullEditorHtml = ref(`<h1>🎨 Đầy đủThanh công cụTrình biên tậpthịví dụ</h1>
+<p>nàychiếcTrình biên tậpBao gồmnêncócôngnăng，bạnCó thểlấythểnghiệmphongphúcủacáchkiểuChỉnh sửacôngnăng。</p>
+
+<h2>✨ vănquyểnKiểu dáng</h2>
+<p><strong>nàylàthêmđậmcủavăntự</strong></p>
+<p><em>nàylànghiêngthểvăntự</em></p>
+<p><u>nàylàdướigạchđườngvăntự</u></p>
+<p><span style="color: rgb(194, 79, 74);">nàylàmàumàuVanBan</span></p>
+
+<h2>📝 Danh sáchvàViệc cần làm</h2>
+<ul>
+  <li>vôthứDanh sáchmục 1</li>
+  <li>vôthứDanh sáchmục 2</li>
+</ul>
+
+<ol>
+  <li>cóthứDanh sáchmục 1</li>
+  <li>cóthứDanh sáchmục 2</li>
+</ol>
+
+<ul class="w-e-todo">
+  <li class="w-e-todo-item"><input type="checkbox" checked="true" readonly="true" disabled="disabled"><span>Đã hoàn thànhcủanhiệmvụ</span></li>
+  <li class="w-e-todo-item"><input type="checkbox" readonly="true" disabled="disabled"><span>đợihoànthànhcủanhiệmvụ</span></li>
+</ul>
+
+<h2>💬 tríchdùngvàBảng</h2>
+<blockquote>
+  nàylàmộtđoạntríchdùngVanBan，triểnthịtríchdùngcáchkiểucủaHiệu quả。
+</blockquote>
+
+<table style="border-collapse: collapse; width: 100%;" border="1">
+  <thead>
+    <tr><th>côngnăng</th><th>Mô tả</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Đầy đủThanh công cụ</td><td>Bao gồmnêncóChỉnh sửacôngnăng</td></tr>
+    <tr><td>Tùy chỉnhCauHinh</td><td>chiếctrìlinhsốngcủaThanh công cụCauHinh</td></tr>
+  </tbody>
+</table>
+
+<h2>💻 đạimãkhối</h2>
+<pre><code class="language-javascript">
+function createEditor() {
+  return new WangEditor({
+    container: '#editor',
+    toolbar: 'full'
+  });
+}</code></pre>
+
+<p>🔗 <a href="https://www.wangeditor.com/" target="_blank">Truy cậpTrangChurồigiảiThêm</a></p>`);
+
+const simpleEditorHtml = ref(`<h1>✨ rúthóaThanh công cụTrình biên tậpVí dụ</h1>
+<p>nàychiếcTrình biên tậpchỉBao gồmCơ bảncủaChỉnh sửacôngnăng，giaomặthơnthêmrútkhiết。</p>
+
+<h2>Cơ bảnvănquyểncáchkiểu</h2>
+<p><strong>thêmđậmVanBan</strong></p>
+<p><em>nghiêngthểVanBan</em></p>
+<p><u>dướigạchđườngVanBan</u></p>
+
+<h2>Danh sáchcôngnăng</h2>
+<ul>
+  <li>vôthứDanh sáchmục 1</li>
+  <li>vôthứDanh sáchmục 2</li>
+</ul>
+
+<ol>
+  <li>cóthứDanh sáchmục 1</li>
+  <li>cóthứDanh sáchmục 2</li>
+</ol>
+
+<h2>liêntiếpvàHình ảnh</h2>
+<p>chiếctrìchènvào <a href="https://www.wangeditor.com/" target="_blank">liêntiếp</a> vàđồphiến。</p>
+
+<p>rúthóabảnTrình biên tậpTập trungởCơ bảncôngnăng，thíchhợprútđơncủaNoiDungChỉnh sửacầncầu。</p>`);
+
+const clearFullEditor = () => {
+  fullEditorRef.value?.clear();
+  ElMessage.success('Đầy đủTrình biên tậpĐãxóakhông');
+};
+
+const getFullEditorContent = () => {
+  const content = fullEditorRef.value?.getHtml();
+  ElMessage.success('Đầy đủTrình biên tậpNoiDungĐãnhậprađếnBảng tổng quan');
+};
+
+const setFullEditorDemo = () => {
+  const demoContent = `<h2>🎉 Đầy đủTrình biên tậpdiễnthịNoiDung</h2>
+<p>nàylàthông quaPhuongThucCaiDatcủadiễnthịNoiDung，triểnthịĐầy đủTrình biên tậpcủamạnhđạicôngnăng。</p>
+<ul>
+  <li>chitrìphongphúcủavănbảncáchthức</li>
+  <li>baohàmBảng、thếmãkhốiđợicaocấpcôngnăng</li>
+  <li>gợicungĐầy đủcủaChỉnh sửathểnghiệm</li>
+</ul>
+<table style="border-collapse: collapse; width: 100%;" border="1">
+  <thead>
+    <tr><th>đặctính</th><th>Trạng thái</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>hoànchỉnhcôngcụthanh</td><td>✅ ĐãBật</td></tr>
+    <tr><td>caocấpcôngnăng</td><td>✅ ĐãBật</td></tr>
+  </tbody>
+</table>`;
+
+  fullEditorRef.value?.setHtml(demoContent);
+  ElMessage.success('ĐãCaiDatĐầy đủTrình biên tậpdiễnthịNoiDung');
+};
+
+const clearSimpleEditor = () => {
+  simpleEditorRef.value?.clear();
+  ElMessage.success('rúthóaTrình biên tậpĐãxóakhông');
+};
+
+const getSimpleEditorContent = () => {
+  const content = simpleEditorRef.value?.getHtml();
+  ElMessage.success('rúthóaTrình biên tậpNoiDungĐãnhậprađếnBảng tổng quan');
+};
+
+const setSimpleEditorDemo = () => {
+  const demoContent = `<h2>⚡ rúthóaTrình biên tậpdiễnthịNoiDung</h2>
+<p>nàylàthông quaPhuongThucCaiDatcủadiễnthịNoiDung，triểnthịrúthóaTrình biên tậpcủaCốt lõicôngnăng。</p>
+<ul>
+  <li><strong>Cơ bảncáchthức</strong>：thêmđậm、nghiêngthể、dướigạchđường</li>
+  <li><em>Danh sáchchitrì</em>：cóthứvàvôthứDanh sách</li>
+  <li><u>môithểchènvào</u>：liêntiếpvàđồphiến</li>
+</ul>
+<ol>
+  <li>giớimặtrútkhiếtxóa</li>
+  <li>côngnăngchuyênchúthựcdùng</li>
+  <li>thíchhợpkhoáiChỉnh sửa</li>
+</ol>
+<p>🔗 <a href="https://example.com" target="_blank">nàylàmộtcáiliêntiếpthịví dụ</a></p>`;
+
+  simpleEditorRef.value?.setHtml(demoContent);
+  ElMessage.success('ĐãCaiDatrúthóaTrình biên tậpdiễnthịNoiDung');
+};
+</script>
+
 <template>
   <div class="resp-page page-content mb-5">
     <ElCard class="editor-card">
@@ -52,7 +214,7 @@
           <h3>Đầy đủTrình biên tậpNoiDung</h3>
           <ElTabs v-model="fullActiveTab">
             <ElTabPane label="RenderHiệu quả" name="preview">
-              <div class="content-preview" v-html="fullEditorHtml"></div>
+              <div class="content-preview" v-html="sanitizeHtml(fullEditorHtml)"></div>
             </ElTabPane>
             <ElTabPane label="HTMLnguồnmã" name="html">
               <ElInput
@@ -70,7 +232,7 @@
           <h3>rúthóaTrình biên tậpNoiDung</h3>
           <ElTabs v-model="simpleActiveTab">
             <ElTabPane label="RenderHiệu quả" name="preview">
-              <div class="content-preview" v-html="simpleEditorHtml"></div>
+              <div class="content-preview" v-html="sanitizeHtml(simpleEditorHtml)"></div>
             </ElTabPane>
             <ElTabPane label="HTMLnguồnmã" name="html">
               <ElInput
@@ -209,169 +371,6 @@
     </ElCard>
   </div>
 </template>
-
-<script setup lang="ts">
-defineOptions({ name: 'WidgetsWangEditor' });
-
-const fullEditorRef = ref();
-const simpleEditorRef = ref();
-const fullActiveTab = ref('preview');
-const simpleActiveTab = ref('preview');
-const activeCollapse = ref(['basic']);
-
-const simpleToolbarKeys = [
-  'bold',
-  'italic',
-  'underline',
-  '|',
-  'bulletedList',
-  'numberedList',
-  '|',
-  'insertLink',
-  'insertImage',
-  '|',
-  'undo',
-  'redo',
-];
-
-const fullEditorHtml = ref(`<h1>🎨 Đầy đủThanh công cụTrình biên tậpthịví dụ</h1>
-<p>nàychiếcTrình biên tậpBao gồmnêncócôngnăng，bạnCó thểlấythểnghiệmphongphúcủacáchkiểuChỉnh sửacôngnăng。</p>
-
-<h2>✨ vănquyểnKiểu dáng</h2>
-<p><strong>nàylàthêmđậmcủavăntự</strong></p>
-<p><em>nàylànghiêngthểvăntự</em></p>
-<p><u>nàylàdướigạchđườngvăntự</u></p>
-<p><span style="color: rgb(194, 79, 74);">nàylàmàumàuVanBan</span></p>
-
-<h2>📝 Danh sáchvàViệc cần làm</h2>
-<ul>
-  <li>vôthứDanh sáchmục 1</li>
-  <li>vôthứDanh sáchmục 2</li>
-</ul>
-
-<ol>
-  <li>cóthứDanh sáchmục 1</li>
-  <li>cóthứDanh sáchmục 2</li>
-</ol>
-
-<ul class="w-e-todo">
-  <li class="w-e-todo-item"><input type="checkbox" checked="true" readonly="true" disabled="disabled"><span>Đã hoàn thànhcủanhiệmvụ</span></li>
-  <li class="w-e-todo-item"><input type="checkbox" readonly="true" disabled="disabled"><span>đợihoànthànhcủanhiệmvụ</span></li>
-</ul>
-
-<h2>💬 tríchdùngvàBảng</h2>
-<blockquote>
-  nàylàmộtđoạntríchdùngVanBan，triểnthịtríchdùngcáchkiểucủaHiệu quả。
-</blockquote>
-
-<table style="border-collapse: collapse; width: 100%;" border="1">
-  <thead>
-    <tr><th>côngnăng</th><th>Mô tả</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>Đầy đủThanh công cụ</td><td>Bao gồmnêncóChỉnh sửacôngnăng</td></tr>
-    <tr><td>Tùy chỉnhCauHinh</td><td>chiếctrìlinhsốngcủaThanh công cụCauHinh</td></tr>
-  </tbody>
-</table>
-
-<h2>💻 đạimãkhối</h2>
-<pre><code class="language-javascript">
-function createEditor() {
-  return new WangEditor({
-    container: '#editor',
-    toolbar: 'full' 
-  });
-}</code></pre>
-
-<p>🔗 <a href="https://www.wangeditor.com/" target="_blank">Truy cậpTrangChurồigiảiThêm</a></p>`);
-
-const simpleEditorHtml = ref(`<h1>✨ rúthóaThanh công cụTrình biên tậpVí dụ</h1>
-<p>nàychiếcTrình biên tậpchỉBao gồmCơ bảncủaChỉnh sửacôngnăng，giaomặthơnthêmrútkhiết。</p>
-
-<h2>Cơ bảnvănquyểncáchkiểu</h2>
-<p><strong>thêmđậmVanBan</strong></p>
-<p><em>nghiêngthểVanBan</em></p>
-<p><u>dướigạchđườngVanBan</u></p>
-
-<h2>Danh sáchcôngnăng</h2>
-<ul>
-  <li>vôthứDanh sáchmục 1</li>
-  <li>vôthứDanh sáchmục 2</li>
-</ul>
-
-<ol>
-  <li>cóthứDanh sáchmục 1</li>
-  <li>cóthứDanh sáchmục 2</li>
-</ol>
-
-<h2>liêntiếpvàHình ảnh</h2>
-<p>chiếctrìchènvào <a href="https://www.wangeditor.com/" target="_blank">liêntiếp</a> vàđồphiến。</p>
-
-<p>rúthóabảnTrình biên tậpTập trungởCơ bảncôngnăng，thíchhợprútđơncủaNoiDungChỉnh sửacầncầu。</p>`);
-
-const clearFullEditor = () => {
-  fullEditorRef.value?.clear();
-  ElMessage.success('Đầy đủTrình biên tậpĐãxóakhông');
-};
-
-const getFullEditorContent = () => {
-  const content = fullEditorRef.value?.getHtml();
-  console.log('Đầy đủTrình biên tậpNoiDung:', content);
-  ElMessage.success('Đầy đủTrình biên tậpNoiDungĐãnhậprađếnBảng tổng quan');
-};
-
-const setFullEditorDemo = () => {
-  const demoContent = `<h2>🎉 Đầy đủTrình biên tậpdiễnthịNoiDung</h2>
-<p>nàylàthông quaPhuongThucCaiDatcủadiễnthịNoiDung，triểnthịĐầy đủTrình biên tậpcủamạnhđạicôngnăng。</p>
-<ul>
-  <li>chitrìphongphúcủavănbảncáchthức</li>
-  <li>baohàmBảng、thếmãkhốiđợicaocấpcôngnăng</li>
-  <li>gợicungĐầy đủcủaChỉnh sửathểnghiệm</li>
-</ul>
-<table style="border-collapse: collapse; width: 100%;" border="1">
-  <thead>
-    <tr><th>đặctính</th><th>Trạng thái</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>hoànchỉnhcôngcụthanh</td><td>✅ ĐãBật</td></tr>
-    <tr><td>caocấpcôngnăng</td><td>✅ ĐãBật</td></tr>
-  </tbody>
-</table>`;
-
-  fullEditorRef.value?.setHtml(demoContent);
-  ElMessage.success('ĐãCaiDatĐầy đủTrình biên tậpdiễnthịNoiDung');
-};
-
-const clearSimpleEditor = () => {
-  simpleEditorRef.value?.clear();
-  ElMessage.success('rúthóaTrình biên tậpĐãxóakhông');
-};
-
-const getSimpleEditorContent = () => {
-  const content = simpleEditorRef.value?.getHtml();
-  console.log('rúthóaTrình biên tậpNoiDung:', content);
-  ElMessage.success('rúthóaTrình biên tậpNoiDungĐãnhậprađếnBảng tổng quan');
-};
-
-const setSimpleEditorDemo = () => {
-  const demoContent = `<h2>⚡ rúthóaTrình biên tậpdiễnthịNoiDung</h2>
-<p>nàylàthông quaPhuongThucCaiDatcủadiễnthịNoiDung，triểnthịrúthóaTrình biên tậpcủaCốt lõicôngnăng。</p>
-<ul>
-  <li><strong>Cơ bảncáchthức</strong>：thêmđậm、nghiêngthể、dướigạchđường</li>
-  <li><em>Danh sáchchitrì</em>：cóthứvàvôthứDanh sách</li>
-  <li><u>môithểchènvào</u>：liêntiếpvàđồphiến</li>
-</ul>
-<ol>
-  <li>giớimặtrútkhiếtxóa</li>
-  <li>côngnăngchuyênchúthựcdùng</li>
-  <li>thíchhợpkhoáiChỉnh sửa</li>
-</ol>
-<p>🔗 <a href="https://example.com" target="_blank">nàylàmộtcáiliêntiếpthịví dụ</a></p>`;
-
-  simpleEditorRef.value?.setHtml(demoContent);
-  ElMessage.success('ĐãCaiDatrúthóaTrình biên tậpdiễnthịNoiDung');
-};
-</script>
 
 <style lang="scss" scoped>
 .page-content {

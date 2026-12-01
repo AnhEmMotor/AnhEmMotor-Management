@@ -1,69 +1,6 @@
-<template>
-  <div class="resp-page pb-5">
-    <h2 class="mb-1 text-lg font-medium">{{ $t('admin.t80') }}</h2>
-    <ArtSearchBar
-      ref="searchBarBasicRef"
-      v-model="formDataBasic"
-      :items="formItemsBasic"
-      @reset="handleBasicReset"
-      @search="handleBasicSearch"
-    >
-    </ArtSearchBar>
-
-    <h2 class="mb-1 mt-3.5 text-lg font-medium">{{ $t('admin.t81') }}</h2>
-    <ArtSearchBar
-      ref="searchBarAdvancedRef"
-      v-model="formDataAdvanced"
-      :items="formItemsAdvanced"
-      :rules="rulesAdvanced"
-      :defaultExpanded="true"
-      :labelWidth="labelWidthAdvanced"
-      :labelPosition="labelPositionAdvanced"
-      :span="spanAdvanced"
-      :gutter="gutterAdvanced"
-      @reset="handleAdvancedReset"
-      @search="handleAdvancedSearch"
-    >
-      <template #slots>
-        <ElInput v-model="formDataAdvanced.slots" :placeholder="$t('admin.t82')" />
-      </template>
-    </ArtSearchBar>
-
-    <div class="art-card p-5 !rounded-lg mt-5">
-      <pre><code>{{ formDataAdvanced }}</code></pre>
-    </div>
-
-    <div class="mt-3.5">
-      <h3 class="mb-2 text-base font-medium">Hoạt độngFormHanhDong</h3>
-      <ElSpace wrap class="mb-3">
-        <ElButton @click="getLevelOptions"> LấyNguoiDungbằngcấpDữ liệu </ElButton>
-        <ElButton @click="addFormItem"> Thêm mớiFormmục </ElButton>
-        <ElButton @click="updateFormItem"> sửasửaFormmục </ElButton>
-        <ElButton @click="deleteFormItem"> XóaFormmục </ElButton>
-        <ElButton @click="batchAddFormItems"> lôlượngThêm mới </ElButton>
-        <ElButton @click="resetDynamicItems"> Đặt lạiHoạt độngmục </ElButton>
-      </ElSpace>
-
-      <h3 class="mb-2 text-base font-medium">nóanh ấyHanhDong</h3>
-      <ElSpace wrap>
-        <ElButton @click="advancedValidate"> soátnghiệmForm </ElButton>
-        <ElButton @click="advancedReset"> Đặt lại </ElButton>
-        <ElButton v-if="showUserName" @click="updateUserName"> sửasửaTên người dùng </ElButton>
-        <ElButton v-if="showUserName" @click="deleteUserName"> XóaTên người dùng </ElButton>
-        <ElButton @click="labelWidthAdvanced = 120"> sửasửa label Chiều rộng </ElButton>
-        <ElButton @click="spanAdvanced = 8"> CaiDatmộtdòngHiển thịcủaComponentsố </ElButton>
-        <ElButton @click="gutterAdvanced = 50"> sửasửa gutter </ElButton>
-        <ElButton @click="labelPositionAdvanced = 'left'"> label tráiđốicăn </ElButton>
-        <ElButton @click="labelPositionAdvanced = 'right'"> label phảiđốicăn </ElButton>
-        <ElButton @click="labelPositionAdvanced = 'top'"> label Phía trênđốicăn </ElButton>
-      </ElSpace>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ElInput } from 'element-plus';
-import { SearchFormItem } from '@/components/core/forms/art-search-bar/index.vue';
+import type { SearchFormItem } from '@/components/core/forms/art-search-bar/index.vue';
 
 interface Emits {
   (e: 'update:modelValue', value: Record<string, any>): void;
@@ -530,12 +467,8 @@ const formItemsAdvanced = computed(() => [
       clearable: true,
       prefixIcon: 'Search',
 
-      onInput(val: string) {
-        console.log('NhậpSuKien', val);
-      },
-      onClear() {
-        console.log('xóakhôngSuKien');
-      },
+      onInput(val: string) {},
+      onClear() {},
     },
   },
 
@@ -597,13 +530,11 @@ const formItemsAdvanced = computed(() => [
 
 const createFormHandler = (ref: Ref<any>, formData: Record<string, any>, type: string) => ({
   reset: () => {
-    console.log(`Đặt lại${type}Form`);
     emit('reset');
   },
   search: async () => {
     await ref.value.validate();
     emit('search', formData.value);
-    console.log(`${type}FormDữ liệu`, formData.value);
   },
   validate: () => ref.value.validate(),
 });
@@ -753,3 +684,66 @@ const resetDynamicItems = (): void => {
   ElMessage.success('ĐãĐặt lạinêncóHoạt độngFormmục');
 };
 </script>
+
+<template>
+  <div class="resp-page pb-5">
+    <h2 class="mb-1 text-lg font-medium">{{ $t('admin.t80') }}</h2>
+    <ArtSearchBar
+      ref="searchBarBasicRef"
+      v-model="formDataBasic"
+      :items="formItemsBasic"
+      @reset="handleBasicReset"
+      @search="handleBasicSearch"
+    >
+    </ArtSearchBar>
+
+    <h2 class="mb-1 mt-3.5 text-lg font-medium">{{ $t('admin.t81') }}</h2>
+    <ArtSearchBar
+      ref="searchBarAdvancedRef"
+      v-model="formDataAdvanced"
+      :items="formItemsAdvanced"
+      :rules="rulesAdvanced"
+      :defaultExpanded="true"
+      :labelWidth="labelWidthAdvanced"
+      :labelPosition="labelPositionAdvanced"
+      :span="spanAdvanced"
+      :gutter="gutterAdvanced"
+      @reset="handleAdvancedReset"
+      @search="handleAdvancedSearch"
+    >
+      <template #slots>
+        <ElInput v-model="formDataAdvanced.slots" :placeholder="$t('admin.t82')" />
+      </template>
+    </ArtSearchBar>
+
+    <div class="art-card p-5 !rounded-lg mt-5">
+      <pre><code>{{ formDataAdvanced }}</code></pre>
+    </div>
+
+    <div class="mt-3.5">
+      <h3 class="mb-2 text-base font-medium">Hoạt độngFormHanhDong</h3>
+      <ElSpace wrap class="mb-3">
+        <ElButton @click="getLevelOptions"> LấyNguoiDungbằngcấpDữ liệu </ElButton>
+        <ElButton @click="addFormItem"> Thêm mớiFormmục </ElButton>
+        <ElButton @click="updateFormItem"> sửasửaFormmục </ElButton>
+        <ElButton @click="deleteFormItem"> XóaFormmục </ElButton>
+        <ElButton @click="batchAddFormItems"> lôlượngThêm mới </ElButton>
+        <ElButton @click="resetDynamicItems"> Đặt lạiHoạt độngmục </ElButton>
+      </ElSpace>
+
+      <h3 class="mb-2 text-base font-medium">nóanh ấyHanhDong</h3>
+      <ElSpace wrap>
+        <ElButton @click="advancedValidate"> soátnghiệmForm </ElButton>
+        <ElButton @click="advancedReset"> Đặt lại </ElButton>
+        <ElButton v-if="showUserName" @click="updateUserName"> sửasửaTên người dùng </ElButton>
+        <ElButton v-if="showUserName" @click="deleteUserName"> XóaTên người dùng </ElButton>
+        <ElButton @click="labelWidthAdvanced = 120"> sửasửa label Chiều rộng </ElButton>
+        <ElButton @click="spanAdvanced = 8"> CaiDatmộtdòngHiển thịcủaComponentsố </ElButton>
+        <ElButton @click="gutterAdvanced = 50"> sửasửa gutter </ElButton>
+        <ElButton @click="labelPositionAdvanced = 'left'"> label tráiđốicăn </ElButton>
+        <ElButton @click="labelPositionAdvanced = 'right'"> label phảiđốicăn </ElButton>
+        <ElButton @click="labelPositionAdvanced = 'top'"> label Phía trênđốicăn </ElButton>
+      </ElSpace>
+    </div>
+  </div>
+</template>

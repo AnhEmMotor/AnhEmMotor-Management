@@ -1,3 +1,5 @@
+<script setup lang="ts"></script>
+
 <template>
   <div class="bg-white p-4 rounded-lg shadow-sm h-full">
     <h1 class="text-xl font-semibold mb-4">
@@ -6,6 +8,3 @@
     <p class="text-gray-500">Nội dung đang được phát triển...</p>
   </div>
 </template>
-
-<script setup lang="ts">
-</script>

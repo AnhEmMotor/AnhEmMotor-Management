@@ -1,42 +1,3 @@
-<template>
-  <div class="art-card overflow-hidden" :style="{ height: `${height}rem` }">
-    <div class="flex box-border h-full p-5 pr-2">
-      <div class="flex w-full items-start gap-5">
-        <div class="flex-b h-full flex-1 flex-col">
-          <p class="m-0 text-xl font-medium leading-tight text-g-900">
-            {{ title }}
-          </p>
-          <div>
-            <p class="m-0 mt-2.5 text-xl font-medium leading-tight text-g-900">
-              {{ formatNumber(value) }}
-            </p>
-            <div
-              class="mt-1.5 text-xs font-medium"
-              :class="percentage > 0 ? 'text-success' : 'text-danger'"
-            >
-              {{ percentage > 0 ? '+' : '' }}{{ percentage }}%
-              <span v-if="percentageLabel">{{ percentageLabel }}</span>
-            </div>
-          </div>
-          <div class="mt-2 flex gap-4 text-xs text-g-600">
-            <div v-if="currentValue" class="flex-cc">
-              <div class="size-2 bg-theme/100 rounded mr-2"></div>
-              {{ currentValue }}
-            </div>
-            <div v-if="previousValue" class="flex-cc">
-              <div class="size-2 bg-g-400 rounded mr-2"></div>
-              {{ previousValue }}
-            </div>
-          </div>
-        </div>
-        <div class="flex-c h-full max-w-40 flex-1">
-          <div ref="chartRef" class="h-30 w-full"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { type EChartsOption } from '@/plugins/echarts';
 import { useChartOps, useChartComponent } from '@/common/composables/useChart';
@@ -119,3 +80,42 @@ const { chartRef } = useChartComponent({
   },
 });
 </script>
+
+<template>
+  <div class="art-card overflow-hidden" :style="{ height: `${height}rem` }">
+    <div class="flex box-border h-full p-5 pr-2">
+      <div class="flex w-full items-start gap-5">
+        <div class="flex-b h-full flex-1 flex-col">
+          <p class="m-0 text-xl font-medium leading-tight text-g-900">
+            {{ title }}
+          </p>
+          <div>
+            <p class="m-0 mt-2.5 text-xl font-medium leading-tight text-g-900">
+              {{ formatNumber(value) }}
+            </p>
+            <div
+              class="mt-1.5 text-xs font-medium"
+              :class="percentage > 0 ? 'text-success' : 'text-danger'"
+            >
+              {{ percentage > 0 ? '+' : '' }}{{ percentage }}%
+              <span v-if="percentageLabel">{{ percentageLabel }}</span>
+            </div>
+          </div>
+          <div class="mt-2 flex gap-4 text-xs text-g-600">
+            <div v-if="currentValue" class="flex-cc">
+              <div class="size-2 bg-theme/100 rounded mr-2"></div>
+              {{ currentValue }}
+            </div>
+            <div v-if="previousValue" class="flex-cc">
+              <div class="size-2 bg-g-400 rounded mr-2"></div>
+              {{ previousValue }}
+            </div>
+          </div>
+        </div>
+        <div class="flex-c h-full max-w-40 flex-1">
+          <div ref="chartRef" class="h-30 w-full"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

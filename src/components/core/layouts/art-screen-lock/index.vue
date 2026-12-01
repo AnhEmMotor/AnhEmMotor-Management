@@ -1,114 +1,3 @@
-<template>
-  <div class="layout-lock-screen">
-    <div
-      v-if="showDevToolsWarning"
-      class="fixed top-0 left-0 z-[999999] flex-cc w-full h-full text-white bg-gradient-to-br from-[#1e1e1e] to-black animate-fade-in"
-    >
-      <div class="p-5 text-center select-none">
-        <div class="mb-7.5 text-5xl">🔒</div>
-        <h1 class="m-0 mb-5 text-3xl font-semibold text-danger">
-          {{ $t('admin.t11') }}
-        </h1>
-        <p class="max-w-125 m-0 text-lg leading-relaxed text-white">
-          {{ $t('admin.t12') }}<br />{{ $t('admin.t13') }}
-        </p>
-        <div class="mt-7.5 text-sm text-gray-400">Security Lock Activated</div>
-      </div>
-    </div>
-
-    <div v-if="!isLock">
-      <ElDialog v-model="visible" :width="370" :show-close="false" @open="handleDialogOpen">
-        <div class="flex-c flex-col">
-          <img class="w-16 h-16 rounded-full" src="@imgs/user/avatar.webp" alt="NguoiDungAvatar" />
-          <div class="mt-7.5 mb-3.5 text-base font-medium">
-            {{ userInfo.userName }}
-          </div>
-          <ElForm
-            ref="formRef"
-            :model="formData"
-            :rules="rules"
-            class="w-[90%]"
-            @submit.prevent="handleLock"
-          >
-            <ElFormItem prop="password">
-              <ElInput
-                v-model="formData.password"
-                type="password"
-                :placeholder="$t('lockScreen.lock.inputPlaceholder')"
-                :show-password="true"
-                autocomplete="new-password"
-                ref="lockInputRef"
-                class="w-full mt-9"
-                @keyup.enter="handleLock"
-              >
-                <template #suffix>
-                  <ElIcon class="c-p" @click="handleLock">
-                    <Lock />
-                  </ElIcon>
-                </template>
-              </ElInput>
-            </ElFormItem>
-            <ElButton type="primary" class="w-full mt-0.5" @click="handleLock" v-ripple>
-              {{ $t('lockScreen.lock.btnText') }}
-            </ElButton>
-          </ElForm>
-        </div>
-      </ElDialog>
-    </div>
-
-    <div v-else class="unlock-content">
-      <div class="flex-c flex-col w-80">
-        <img
-          class="w-16 h-16 mt-5 rounded-full"
-          src="@imgs/user/avatar.webp"
-          alt="NguoiDungAvatar"
-        />
-        <div class="mt-3 mb-3.5 text-base font-medium">
-          {{ userInfo.userName }}
-        </div>
-        <ElForm
-          ref="unlockFormRef"
-          :model="unlockForm"
-          :rules="rules"
-          class="w-full !px-2.5"
-          @submit.prevent="handleUnlock"
-        >
-          <ElFormItem prop="password">
-            <ElInput
-              v-model="unlockForm.password"
-              type="password"
-              :placeholder="$t('lockScreen.unlock.inputPlaceholder')"
-              :show-password="true"
-              autocomplete="new-password"
-              ref="unlockInputRef"
-              class="mt-5"
-            >
-              <template #suffix>
-                <ElIcon class="c-p" @click="handleUnlock">
-                  <Unlock />
-                </ElIcon>
-              </template>
-            </ElInput>
-          </ElFormItem>
-
-          <ElButton type="primary" class="w-full mt-2" @click="handleUnlock" v-ripple>
-            {{ $t('lockScreen.unlock.btnText') }}
-          </ElButton>
-          <div class="w-full text-center">
-            <ElButton
-              text
-              class="mt-2.5 !text-g-600 hover:!text-theme hover:!bg-transparent"
-              @click="toLogin"
-            >
-              {{ $t('lockScreen.unlock.backBtnText') }}
-            </ElButton>
-          </div>
-        </ElForm>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { Lock, Unlock } from '@element-plus/icons-vue';
 import type { FormInstance, FormRules } from 'element-plus';
@@ -415,6 +304,117 @@ onUnmounted(() => {
   }
 });
 </script>
+
+<template>
+  <div class="layout-lock-screen">
+    <div
+      v-if="showDevToolsWarning"
+      class="fixed top-0 left-0 z-[999999] flex-cc w-full h-full text-white bg-gradient-to-br from-[#1e1e1e] to-black animate-fade-in"
+    >
+      <div class="p-5 text-center select-none">
+        <div class="mb-7.5 text-5xl">🔒</div>
+        <h1 class="m-0 mb-5 text-3xl font-semibold text-danger">
+          {{ $t('admin.t11') }}
+        </h1>
+        <p class="max-w-125 m-0 text-lg leading-relaxed text-white">
+          {{ $t('admin.t12') }}<br />{{ $t('admin.t13') }}
+        </p>
+        <div class="mt-7.5 text-sm text-gray-400">Security Lock Activated</div>
+      </div>
+    </div>
+
+    <div v-if="!isLock">
+      <ElDialog v-model="visible" :width="370" :show-close="false" @open="handleDialogOpen">
+        <div class="flex-c flex-col">
+          <img class="w-16 h-16 rounded-full" src="@imgs/user/avatar.webp" alt="NguoiDungAvatar" />
+          <div class="mt-7.5 mb-3.5 text-base font-medium">
+            {{ userInfo.userName }}
+          </div>
+          <ElForm
+            ref="formRef"
+            :model="formData"
+            :rules="rules"
+            class="w-[90%]"
+            @submit.prevent="handleLock"
+          >
+            <ElFormItem prop="password">
+              <ElInput
+                v-model="formData.password"
+                type="password"
+                :placeholder="$t('lockScreen.lock.inputPlaceholder')"
+                :show-password="true"
+                autocomplete="new-password"
+                ref="lockInputRef"
+                class="w-full mt-9"
+                @keyup.enter="handleLock"
+              >
+                <template #suffix>
+                  <ElIcon class="c-p" @click="handleLock">
+                    <Lock />
+                  </ElIcon>
+                </template>
+              </ElInput>
+            </ElFormItem>
+            <ElButton type="primary" class="w-full mt-0.5" @click="handleLock" v-ripple>
+              {{ $t('lockScreen.lock.btnText') }}
+            </ElButton>
+          </ElForm>
+        </div>
+      </ElDialog>
+    </div>
+
+    <div v-else class="unlock-content">
+      <div class="flex-c flex-col w-80">
+        <img
+          class="w-16 h-16 mt-5 rounded-full"
+          src="@imgs/user/avatar.webp"
+          alt="NguoiDungAvatar"
+        />
+        <div class="mt-3 mb-3.5 text-base font-medium">
+          {{ userInfo.userName }}
+        </div>
+        <ElForm
+          ref="unlockFormRef"
+          :model="unlockForm"
+          :rules="rules"
+          class="w-full !px-2.5"
+          @submit.prevent="handleUnlock"
+        >
+          <ElFormItem prop="password">
+            <ElInput
+              v-model="unlockForm.password"
+              type="password"
+              :placeholder="$t('lockScreen.unlock.inputPlaceholder')"
+              :show-password="true"
+              autocomplete="new-password"
+              ref="unlockInputRef"
+              class="mt-5"
+            >
+              <template #suffix>
+                <ElIcon class="c-p" @click="handleUnlock">
+                  <Unlock />
+                </ElIcon>
+              </template>
+            </ElInput>
+          </ElFormItem>
+
+          <ElButton type="primary" class="w-full mt-2" @click="handleUnlock" v-ripple>
+            {{ $t('lockScreen.unlock.btnText') }}
+          </ElButton>
+          <div class="w-full text-center">
+            <ElButton
+              text
+              class="mt-2.5 !text-g-600 hover:!text-theme hover:!bg-transparent"
+              @click="toLogin"
+            >
+              {{ $t('lockScreen.unlock.backBtnText') }}
+            </ElButton>
+          </div>
+        </ElForm>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .layout-lock-screen :deep(.el-dialog) {

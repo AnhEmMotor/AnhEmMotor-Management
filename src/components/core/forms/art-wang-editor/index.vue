@@ -1,21 +1,3 @@
-<template>
-  <div class="editor-wrapper">
-    <Toolbar
-      class="editor-toolbar"
-      :editor="editorRef"
-      :mode="mode"
-      :defaultConfig="toolbarConfig"
-    />
-    <Editor
-      :style="{ height: height, overflowY: 'hidden' }"
-      v-model="modelValue"
-      :mode="mode"
-      :defaultConfig="editorConfig"
-      @onCreated="onCreateEditor"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
 import { API_BASE_URL as VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT } from '@/config/endpoints';
 import '@wangeditor/editor/dist/css/style.css';
@@ -23,7 +5,8 @@ import { onBeforeUnmount, onMounted, shallowRef, computed } from 'vue';
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue';
 import { useUserStore } from '@/application/store/user';
 import EmojiText from '@/common/utils/ui/emojo';
-import { i18nChangeLanguage, IDomEditor, IToolbarConfig, IEditorConfig } from '@wangeditor/editor';
+import type { IDomEditor, IToolbarConfig, IEditorConfig } from '@wangeditor/editor';
+import { i18nChangeLanguage } from '@wangeditor/editor';
 import request from '@/common/utils/http';
 
 i18nChangeLanguage('en');
@@ -157,9 +140,7 @@ if (props.uploadConfig?.isCustomUpload && props.uploadConfig?.server && editorCo
 const onCreateEditor = (editor: IDomEditor) => {
   editorRef.value = editor;
 
-  editor.on('fullScreen', () => {
-    console.log('Trình biên tậpvàovàoToàn màn hìnhmôkiểu');
-  });
+  editor.on('fullScreen', () => {});
 
   const editable = editor.getEditableContainer();
   if (editable) {
@@ -236,6 +217,24 @@ onBeforeUnmount(() => {
   }
 });
 </script>
+
+<template>
+  <div class="editor-wrapper">
+    <Toolbar
+      class="editor-toolbar"
+      :editor="editorRef"
+      :mode="mode"
+      :defaultConfig="toolbarConfig"
+    />
+    <Editor
+      :style="{ height: height, overflowY: 'hidden' }"
+      v-model="modelValue"
+      :mode="mode"
+      :defaultConfig="editorConfig"
+      @onCreated="onCreateEditor"
+    />
+  </div>
+</template>
 
 <style lang="scss">
 @use './style';

@@ -1,3 +1,81 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { ref, computed, onMounted } from 'vue';
+import { conversionToolApi } from '@/api/operations/conversion-tool.api';
+
+defineOptions({ name: 'MarketingConversionTools' });
+
+const { t } = useI18n();
+
+const activeTab = ref('popup');
+const dialogVisible = ref(false);
+const dialogTitle = ref('');
+
+const tools = ref<any[]>([]);
+const loadingTools = ref(false);
+
+const loadTools = async () => {
+  loadingTools.value = true;
+  try {
+    const res = await conversionToolApi.getAll();
+    tools.value = (res as any).data || res || [];
+  } catch (error) {
+    console.error('Failed to load conversion tools:', error);
+  } finally {
+    loadingTools.value = false;
+  }
+};
+
+const popups = computed(() =>
+  tools.value
+    .filter((t: any) => t.type === 'Popup')
+    .map((t: any) => ({
+      id: t.id,
+      name: t.name,
+      content: t.content || '',
+      delay: t.delaySeconds || 0,
+      pages: t.pages || '',
+      active: t.isActive,
+      views: t.views,
+      clicks: t.clicks,
+      img: t.imageUrl || '',
+    }))
+);
+
+const landingPages = computed(() =>
+  tools.value
+    .filter((t: any) => t.type === 'Landing')
+    .map((t: any) => ({
+      id: t.id,
+      name: t.name,
+      url: t.url || '',
+      status: t.status || 'draft',
+      leads: t.leads,
+      clicks: t.clicks,
+      preview:
+        t.imageUrl ||
+        'https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&q=80&w=300',
+    }))
+);
+
+const handleAddPopup = () => {
+  dialogTitle.value = 'Cấu hình Pop-up thông minh';
+  dialogVisible.value = true;
+};
+
+const handleAddLanding = () => {
+  dialogTitle.value = 'Khởi tạo Landing Page';
+  dialogVisible.value = true;
+};
+onMounted(() => {
+  loadTools();
+});
+
+onMounted(() => {
+  loadTools();
+});
+</script>
+
 <template>
   <div
     class="resp-page conversion-tools-page min-h-full bg-[#F8FAFC] dark:bg-[#020617] text-[#0F172A] dark:text-[#E2E8F0] pb-10"
@@ -273,84 +351,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { useI18n } from 'vue-i18n';
-import { ref, computed, onMounted } from 'vue';
-import { conversionToolApi } from '@/api/operations/conversion-tool.api';
-
-defineOptions({ name: 'MarketingConversionTools' });
-
-const { t } = useI18n();
-
-const activeTab = ref('popup');
-const dialogVisible = ref(false);
-const dialogTitle = ref('');
-
-const tools = ref<any[]>([]);
-const loadingTools = ref(false);
-
-const loadTools = async () => {
-  loadingTools.value = true;
-  try {
-    const res = await conversionToolApi.getAll();
-    tools.value = (res as any).data || res || [];
-  } catch (error) {
-    console.error('Failed to load conversion tools:', error);
-  } finally {
-    loadingTools.value = false;
-  }
-};
-
-const popups = computed(() =>
-  tools.value
-    .filter((t: any) => t.type === 'Popup')
-    .map((t: any) => ({
-      id: t.id,
-      name: t.name,
-      content: t.content || '',
-      delay: t.delaySeconds || 0,
-      pages: t.pages || '',
-      active: t.isActive,
-      views: t.views,
-      clicks: t.clicks,
-      img: t.imageUrl || '',
-    }))
-);
-
-const landingPages = computed(() =>
-  tools.value
-    .filter((t: any) => t.type === 'Landing')
-    .map((t: any) => ({
-      id: t.id,
-      name: t.name,
-      url: t.url || '',
-      status: t.status || 'draft',
-      leads: t.leads,
-      clicks: t.clicks,
-      preview:
-        t.imageUrl ||
-        'https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&q=80&w=300',
-    }))
-);
-
-const handleAddPopup = () => {
-  dialogTitle.value = 'Cấu hình Pop-up thông minh';
-  dialogVisible.value = true;
-};
-
-const handleAddLanding = () => {
-  dialogTitle.value = 'Khởi tạo Landing Page';
-  dialogVisible.value = true;
-};
-onMounted(() => {
-  loadTools();
-});
-
-onMounted(() => {
-  loadTools();
-});
-</script>
 
 <style lang="scss" scoped>
 .conversion-tools-page {

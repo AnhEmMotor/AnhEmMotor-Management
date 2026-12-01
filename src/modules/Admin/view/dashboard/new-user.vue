@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import { ElRow, ElCol, ElProgress, ElButton } from 'element-plus';
+</script>
+
 <template>
   <div class="resp-page art-card p-5 h-128 overflow-hidden mb-5 max-sm:mb-4">
     <div class="art-card-header">
@@ -70,7 +74,3 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ElRow, ElCol, ElProgress, ElButton } from 'element-plus';
-</script>

@@ -1,3 +1,89 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue';
+import { ElMessage } from 'element-plus';
+import type {
+  DepositSettingItemDto,
+  DepositSettingHistoryResponse,
+} from '@/api/deposit-setting.api';
+import { DepositSettingApi } from '@/api/deposit-setting.api';
+import dayjs from 'dayjs';
+
+defineOptions({ name: 'SalesDepositSettings' });
+
+const loading = ref(false);
+const loadingHistory = ref(false);
+const saving = ref(false);
+
+const activeTab = ref('Xe máy');
+const sampleOrderTotal = ref(100000000);
+
+const settings = ref<DepositSettingItemDto[]>([]);
+const history = ref<DepositSettingHistoryResponse[]>([]);
+
+const calculateDeposit = (total: number, threshold: number, ratio: number) => {
+  if (total < threshold) return 0;
+  return Math.round((total * ratio) / 100);
+};
+
+const formatCurrency = (value: number) => `${Math.round(value || 0).toLocaleString('vi-VN')} đ`;
+
+const formatThreshold = (value: any) => {
+  if (value === null || value === undefined || value === '') return '';
+  return `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+};
+
+const parseThreshold = (value: any) => {
+  if (!value) return '';
+  return `${value}`.replace(/\./g, '');
+};
+
+const formatDate = (date: string) => {
+  if (!date) return '';
+  return dayjs(date).format('DD-MM-YYYY HH:mm');
+};
+
+const loadSettings = async () => {
+  loading.value = true;
+  try {
+    const data = await DepositSettingApi.getSettings();
+    settings.value = data;
+    if (data.length > 0 && !activeTab.value) {
+      activeTab.value = data[0].orderType;
+    }
+  } finally {
+    loading.value = false;
+  }
+};
+
+const loadHistory = async () => {
+  loadingHistory.value = true;
+  try {
+    history.value = await DepositSettingApi.getHistory();
+  } finally {
+    loadingHistory.value = false;
+  }
+};
+
+const handleSave = async () => {
+  saving.value = true;
+  try {
+    const currentTabSetting = settings.value.find((s) => s.orderType === activeTab.value);
+    if (currentTabSetting) {
+      await DepositSettingApi.updateSettings([currentTabSetting]);
+    }
+    ElMessage.success('Đã lưu cài đặt đặt cọc');
+    await Promise.all([loadSettings(), loadHistory()]);
+  } finally {
+    saving.value = false;
+  }
+};
+
+onMounted(() => {
+  loadSettings();
+  loadHistory();
+});
+</script>
+
 <template>
   <div class="sales-setting-page flex flex-col gap-4 pb-5">
     <ElCard class="setting-card" shadow="never">
@@ -131,92 +217,6 @@
     </ElCard>
   </div>
 </template>
-
-<script setup lang="ts">
-import { onMounted, ref } from 'vue';
-import { ElMessage } from 'element-plus';
-import {
-  DepositSettingApi,
-  DepositSettingItemDto,
-  DepositSettingHistoryResponse,
-} from '@/api/deposit-setting.api';
-import dayjs from 'dayjs';
-
-defineOptions({ name: 'SalesDepositSettings' });
-
-const loading = ref(false);
-const loadingHistory = ref(false);
-const saving = ref(false);
-
-const activeTab = ref('Xe máy');
-const sampleOrderTotal = ref(100000000);
-
-const settings = ref<DepositSettingItemDto[]>([]);
-const history = ref<DepositSettingHistoryResponse[]>([]);
-
-const calculateDeposit = (total: number, threshold: number, ratio: number) => {
-  if (total < threshold) return 0;
-  return Math.round((total * ratio) / 100);
-};
-
-const formatCurrency = (value: number) => `${Math.round(value || 0).toLocaleString('vi-VN')} đ`;
-
-const formatThreshold = (value: any) => {
-  if (value === null || value === undefined || value === '') return '';
-  return `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-};
-
-const parseThreshold = (value: any) => {
-  if (!value) return '';
-  return `${value}`.replace(/\./g, '');
-};
-
-const formatDate = (date: string) => {
-  if (!date) return '';
-  return dayjs(date).format('DD-MM-YYYY HH:mm');
-};
-
-const loadSettings = async () => {
-  loading.value = true;
-  try {
-    const data = await DepositSettingApi.getSettings();
-    settings.value = data;
-    if (data.length > 0 && !activeTab.value) {
-      activeTab.value = data[0].orderType;
-    }
-  } finally {
-    loading.value = false;
-  }
-};
-
-const loadHistory = async () => {
-  loadingHistory.value = true;
-  try {
-    history.value = await DepositSettingApi.getHistory();
-  } finally {
-    loadingHistory.value = false;
-  }
-};
-
-const handleSave = async () => {
-  saving.value = true;
-  try {
-    const currentTabSetting = settings.value.find((s) => s.orderType === activeTab.value);
-    if (currentTabSetting) {
-      await DepositSettingApi.updateSettings([currentTabSetting]);
-    }
-    ElMessage.success('Đã lưu cài đặt đặt cọc');
-    await Promise.all([loadSettings(), loadHistory()]);
-  } finally {
-    saving.value = false;
-  }
-};
-
-onMounted(() => {
-  loadSettings();
-  loadHistory();
-});
-</script>
 
 <style scoped lang="scss">
 .sales-setting-page {

@@ -1,69 +1,3 @@
-<template>
-  <ElDialog
-    v-model="visible"
-    :title="dialogType === 'add' ? 'Thêm vai trò mới' : 'Chỉnh sửa vai trò'"
-    :width="dialogType === 'add' ? '520px' : '400px'"
-    align-center
-    @close="handleClose"
-  >
-    <div v-loading="dialogType === 'add' ? loadingStructure : false">
-      <ElForm ref="formRef" :model="form" :rules="rules" label-position="left" label-width="100px">
-        <ElFormItem label="Tên vai trò" prop="name">
-          <ElInput v-model="form.name" placeholder="Ví dụ: Admin, Staff,..." />
-        </ElFormItem>
-        <ElFormItem label="Mô tả" prop="description">
-          <ElInput
-            v-model="form.description"
-            type="textarea"
-            :rows="3"
-            placeholder="Mô tả tóm tắt trách nhiệm của vai trò..."
-          />
-        </ElFormItem>
-
-        <div v-if="dialogType === 'add'" class="mt-6 pt-4 border-t border-gray-100">
-          <div class="flex justify-between items-center mb-3">
-            <div class="section-title mb-0">Quyền hạn gán cho vai trò</div>
-            <div>
-              <ElButton size="small" link @click="toggleExpandAll">
-                {{ isExpandAll ? 'Thu gọn' : 'Mở rộng' }}
-              </ElButton>
-              <ElButton size="small" link @click="toggleSelectAll">
-                {{ isSelectAll ? 'Hủy chọn' : 'Chọn tất cả' }}
-              </ElButton>
-            </div>
-          </div>
-          <div class="permission-tree-wrapper">
-            <ElScrollbar height="260px">
-              <ElTree
-                ref="treeRef"
-                :data="treeData"
-                show-checkbox
-                node-key="id"
-                :default-expand-all="isExpandAll"
-                :props="defaultProps"
-                @check="handleTreeCheck"
-              >
-                <template #default="{ data }">
-                  <div class="custom-tree-node">
-                    <span class="node-label">{{ data.label }}</span>
-                    <span v-if="data.description" class="node-description">
-                      - {{ data.description }}
-                    </span>
-                  </div>
-                </template>
-              </ElTree>
-            </ElScrollbar>
-          </div>
-        </div>
-      </ElForm>
-    </div>
-    <template #footer>
-      <ElButton @click="handleClose">Hủy</ElButton>
-      <ElButton type="primary" @click="handleSubmit" :loading="submitting">Lưu</ElButton>
-    </template>
-  </ElDialog>
-</template>
-
 <script setup lang="ts">
 import type { FormInstance, FormRules } from 'element-plus';
 import {
@@ -356,6 +290,72 @@ const handleSubmit = async () => {
   }
 };
 </script>
+
+<template>
+  <ElDialog
+    v-model="visible"
+    :title="dialogType === 'add' ? 'Thêm vai trò mới' : 'Chỉnh sửa vai trò'"
+    :width="dialogType === 'add' ? '520px' : '400px'"
+    align-center
+    @close="handleClose"
+  >
+    <div v-loading="dialogType === 'add' ? loadingStructure : false">
+      <ElForm ref="formRef" :model="form" :rules="rules" label-position="left" label-width="100px">
+        <ElFormItem label="Tên vai trò" prop="name">
+          <ElInput v-model="form.name" placeholder="Ví dụ: Admin, Staff,..." />
+        </ElFormItem>
+        <ElFormItem label="Mô tả" prop="description">
+          <ElInput
+            v-model="form.description"
+            type="textarea"
+            :rows="3"
+            placeholder="Mô tả tóm tắt trách nhiệm của vai trò..."
+          />
+        </ElFormItem>
+
+        <div v-if="dialogType === 'add'" class="mt-6 pt-4 border-t border-gray-100">
+          <div class="flex justify-between items-center mb-3">
+            <div class="section-title mb-0">Quyền hạn gán cho vai trò</div>
+            <div>
+              <ElButton size="small" link @click="toggleExpandAll">
+                {{ isExpandAll ? 'Thu gọn' : 'Mở rộng' }}
+              </ElButton>
+              <ElButton size="small" link @click="toggleSelectAll">
+                {{ isSelectAll ? 'Hủy chọn' : 'Chọn tất cả' }}
+              </ElButton>
+            </div>
+          </div>
+          <div class="permission-tree-wrapper">
+            <ElScrollbar height="260px">
+              <ElTree
+                ref="treeRef"
+                :data="treeData"
+                show-checkbox
+                node-key="id"
+                :default-expand-all="isExpandAll"
+                :props="defaultProps"
+                @check="handleTreeCheck"
+              >
+                <template #default="{ data }">
+                  <div class="custom-tree-node">
+                    <span class="node-label">{{ data.label }}</span>
+                    <span v-if="data.description" class="node-description">
+                      - {{ data.description }}
+                    </span>
+                  </div>
+                </template>
+              </ElTree>
+            </ElScrollbar>
+          </div>
+        </div>
+      </ElForm>
+    </div>
+    <template #footer>
+      <ElButton @click="handleClose">Hủy</ElButton>
+      <ElButton type="primary" @click="handleSubmit" :loading="submitting">Lưu</ElButton>
+    </template>
+  </ElDialog>
+</template>
 
 <style scoped lang="scss">
 .section-title {

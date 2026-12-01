@@ -1,45 +1,3 @@
-<template>
-  <div>
-    <ElForm @submit.prevent="addComment" class="w-full mx-auto mb-10">
-      <ElFormItem prop="author" class="mt-5">
-        <ElInput
-          v-model="newComment.author"
-          :placeholder="$t('admin.t2')"
-          class="block w-full"
-          clearable
-        />
-      </ElFormItem>
-      <ElFormItem prop="content">
-        <ElInput
-          v-model="newComment.content"
-          :placeholder="$t('admin.t3')"
-          type="textarea"
-          :rows="5"
-          clearable
-        />
-      </ElFormItem>
-      <ElFormItem>
-        <div class="flex justify-end w-full">
-          <ElButton type="primary" @click="addComment">{{ $t('admin.t1') }}</ElButton>
-        </div>
-      </ElFormItem>
-    </ElForm>
-
-    <ul>
-      <div class="pb-5 text-lg font-medium">Bình luận ({{ localComments.length }})</div>
-      <CommentItem
-        v-for="comment in localComments.slice().reverse()"
-        :key="comment.id"
-        :comment="comment"
-        :show-reply-form="showReplyForm"
-        @toggle-reply="toggleReply"
-        @add-reply="addReply"
-        class="pb-2.5 mb-5 border-b border-g-400"
-      />
-    </ul>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import CommentItem from './widget/CommentItem.vue';
@@ -129,3 +87,45 @@ const findComment = (comments: Comment[], commentId: number): Comment | undefine
   return undefined;
 };
 </script>
+
+<template>
+  <div>
+    <ElForm @submit.prevent="addComment" class="w-full mx-auto mb-10">
+      <ElFormItem prop="author" class="mt-5">
+        <ElInput
+          v-model="newComment.author"
+          :placeholder="$t('admin.t2')"
+          class="block w-full"
+          clearable
+        />
+      </ElFormItem>
+      <ElFormItem prop="content">
+        <ElInput
+          v-model="newComment.content"
+          :placeholder="$t('admin.t3')"
+          type="textarea"
+          :rows="5"
+          clearable
+        />
+      </ElFormItem>
+      <ElFormItem>
+        <div class="flex justify-end w-full">
+          <ElButton type="primary" @click="addComment">{{ $t('admin.t1') }}</ElButton>
+        </div>
+      </ElFormItem>
+    </ElForm>
+
+    <ul>
+      <div class="pb-5 text-lg font-medium">Bình luận ({{ localComments.length }})</div>
+      <CommentItem
+        v-for="comment in localComments.slice().reverse()"
+        :key="comment.id"
+        :comment="comment"
+        :show-reply-form="showReplyForm"
+        @toggle-reply="toggleReply"
+        @add-reply="addReply"
+        class="pb-2.5 mb-5 border-b border-g-400"
+      />
+    </ul>
+  </div>
+</template>

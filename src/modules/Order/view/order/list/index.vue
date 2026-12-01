@@ -1,264 +1,3 @@
-<template>
-  <div class="resp-page online-orders-page flex flex-col gap-4 pb-5">
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-      <ArtStatsCard
-        v-for="tab in tabs"
-        :key="tab.id"
-        :title="tab.label"
-        :count="getCountForTab(tab.id)"
-        :icon="tab.icon"
-        :iconStyle="tab.iconStyle"
-        class="cursor-pointer"
-        @click="activeTab = tab.id"
-      />
-    </div>
-
-    <ArtSearchBar
-      v-model="searchForm"
-      :items="searchItems"
-      :label-width="110"
-      :span="8"
-      @search="handleSearch"
-      @reset="handleReset"
-    />
-
-    <div
-      v-if="selectedRowIds.length > 0"
-      class="bulk-actions-bar bg-blue-50 p-3 rounded flex items-center gap-2"
-    >
-      <span class="text-sm text-gray-700 font-medium">Đã chọn {{ selectedRowIds.length }} đơn</span>
-      <ElButton size="small" type="primary" @click="handleBulkApprove" :loading="bulkActionLoading">
-        Duyệt hàng loạt
-      </ElButton>
-      <ElButton size="small" type="success" @click="handleBulkPrint" :loading="bulkActionLoading">
-        In tem hàng loạt
-      </ElButton>
-      <ElButton size="small" type="danger" @click="handleBulkCancel" :loading="bulkActionLoading">
-        Hủy
-      </ElButton>
-    </div>
-
-    <ElCard class="art-table-card">
-      <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="fetchData">
-        <template #left>
-          <ElButton type="primary" v-ripple @click="handleRefresh">
-            <ElIcon class="mr-1"><Refresh /></ElIcon> Làm mới
-          </ElButton>
-        </template>
-      </ArtTableHeader>
-
-      <ArtTable
-        :loading="loading"
-        :data="paginatedOrders"
-        :columns="columns"
-        :selection="{ selectedRowIds, onChange: handleSelectionChange }"
-        @row-click="handleRowClick"
-      >
-        <template #createdAt="{ row }">
-          {{ formatDateTime(row.createdAt) }}
-        </template>
-        <template #customer="{ row }">
-          <div class="flex flex-col">
-            <span class="font-medium text-[var(--el-text-color-primary)]">{{
-              row.customerName || row.buyerName || '---'
-            }}</span>
-            <span class="text-xs text-[var(--el-text-color-secondary)]">{{
-              row.customerPhone || row.buyerEmail || '---'
-            }}</span>
-          </div>
-        </template>
-        <template #paymentMethod="{ row }">
-          {{ getPaymentMethodLabel(row.paymentMethod) }}
-        </template>
-        <template #paymentStatus="{ row }">
-          <ElTag :type="getPaymentStatusTagType(row.paymentStatus)" size="small">
-            {{ getPaymentStatusLabel(row.paymentStatus) }}
-          </ElTag>
-        </template>
-        <template #inventoryLock="{ row }">
-          <ElTag v-if="row.isInventoryLocked" type="warning" size="small" effect="plain">
-            🔒 Đã giữ chỗ
-          </ElTag>
-          <span v-else class="text-gray-400 text-xs">---</span>
-        </template>
-        <template #total="{ row }">
-          <span class="font-semibold text-[var(--el-text-color-primary)]">{{
-            formatCurrency(row.total || 0)
-          }}</span>
-        </template>
-        <template #statusId="{ row }">
-          <ElTag :type="getStatusTagType(row.statusId)" size="small">
-            {{ getStatusLabel(row.statusId) }}
-          </ElTag>
-        </template>
-        <template #id="{ row }"> ORD-{{ row.id }} </template>
-      </ArtTable>
-
-      <div class="flex justify-end mt-4">
-        <ElPagination
-          v-model:current-page="pagination.current"
-          v-model:page-size="pagination.size"
-          :total="filteredOrders.length"
-          layout="total, sizes, prev, pager, next"
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
-        />
-      </div>
-    </ElCard>
-
-    <ElDialog
-      v-model="drawer.visible"
-      :title="drawer.order ? `Chi tiết đơn #${drawer.order.id}` : ''"
-      width="60%"
-      :destroy-on-close="true"
-      :loading="rowClickLoading"
-    >
-      <div v-if="drawer.order" class="order-detail">
-        <div class="summary grid grid-cols-2 gap-4 mb-4">
-          <div><strong>Mã đơn:</strong> ORD-{{ drawer.order.id }}</div>
-          <div>
-            <strong>Ngày đặt:</strong>
-            {{ formatDateTime(drawer.order.createdAt) }}
-          </div>
-          <div>
-            <strong>Trạng thái:</strong>
-            <ElTag :type="getStatusTagType(drawer.order.statusId)" size="small" class="ml-2">
-              {{ getStatusLabel(drawer.order.statusId) }}
-            </ElTag>
-          </div>
-          <div>
-            <strong>Thanh toán:</strong>
-            <ElTag
-              :type="getPaymentStatusTagType(drawer.order.paymentStatus)"
-              size="small"
-              class="ml-2"
-            >
-              {{ getPaymentStatusLabel(drawer.order.paymentStatus) }}
-            </ElTag>
-          </div>
-          <div class="col-span-2">
-            <strong>Khách hàng:</strong>
-            {{ drawer.order.customerName || drawer.order.buyerName || '---' }}
-          </div>
-          <div>
-            <strong>SĐT:</strong>
-            {{ drawer.order.customerPhone || drawer.order.buyerPhone || '---' }}
-          </div>
-          <div class="col-span-2">
-            <strong>Địa chỉ giao hàng:</strong>
-            {{ drawer.order.customerAddress || '---' }}
-          </div>
-        </div>
-
-        <ElAlert
-          v-if="drawer.order.isCompanyInvoice"
-          title="Yêu cầu xuất hóa đơn công ty (VAT)"
-          type="info"
-          :closable="false"
-          show-icon
-          class="mb-4"
-        >
-          <div class="mt-2 text-xs space-y-1.5 font-medium text-[var(--el-text-color-regular)]">
-            <div><strong>Tên công ty:</strong> {{ drawer.order.companyName }}</div>
-            <div><strong>Mã số thuế:</strong> {{ drawer.order.companyTaxCode }}</div>
-            <div>
-              <strong>Địa chỉ công ty:</strong>
-              {{ drawer.order.companyAddress }}
-            </div>
-            <div v-if="drawer.order.companyEmail">
-              <strong>Email nhận HĐ:</strong> {{ drawer.order.companyEmail }}
-            </div>
-            <div v-if="drawer.order.budgetCode">
-              <strong>Mã đơn vị ngân sách:</strong>
-              {{ drawer.order.budgetCode }}
-            </div>
-          </div>
-        </ElAlert>
-
-        <div class="total-breakdown mb-4 p-3 bg-[var(--el-fill-color-light)] rounded">
-          <h4 class="font-bold mb-2 text-[var(--el-text-color-primary)]">Tổng doanh thu</h4>
-          <div class="space-y-1 text-sm">
-            <div class="flex justify-between">
-              <span>Tổng tiền hàng:</span>
-              <span class="font-medium">{{ formatCurrency(drawer.order.subtotal || 0) }}</span>
-            </div>
-            <div v-if="(drawer.order.shippingFee || 0) > 0" class="flex justify-between">
-              <span>Phí vận chuyển:</span>
-              <span class="font-medium">{{ formatCurrency(drawer.order.shippingFee) }}</span>
-            </div>
-
-            <div class="flex justify-between text-base font-bold text-primary border-t pt-1 mt-1">
-              <span>Tổng cộng:</span>
-              <span>{{ formatCurrency(drawer.order.total) }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="products-section">
-          <h4 class="font-bold mb-2 text-[var(--el-text-color-primary)]">Chi tiết giỏ hàng</h4>
-          <ElTable :data="drawer.order.products || []" border size="small" max-height="400">
-            <ElTableColumn label="Ảnh" width="80" align="center">
-              <template #default="{ row }">
-                <img
-                  v-if="row.coverImageUrl"
-                  :src="formatImageUrl(row.coverImageUrl)"
-                  class="w-12 h-12 object-cover rounded"
-                />
-                <span v-else class="text-gray-400">---</span>
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Tên sản phẩm" min-width="200">
-              <template #default="{ row }">
-                {{ row.productName || `Sản phẩm #${row.productVariantId}` }}
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Mã SKU" width="120">
-              <template #default="{ row }">
-                {{ row.productVariantId }}
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="SL" width="80" align="center">
-              <template #default="{ row }">
-                {{ row.count }}
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Đơn giá" width="120" align="right">
-              <template #default="{ row }">
-                {{ formatCurrency(row.price) }}
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Thành tiền" width="120" align="right">
-              <template #default="{ row }">
-                {{ formatCurrency((row.count || 0) * (row.price || 0)) }}
-              </template>
-            </ElTableColumn>
-          </ElTable>
-        </div>
-
-        <div class="mt-4 text-right border-t pt-2">
-          <div class="text-lg font-bold text-primary">
-            Tổng cộng: {{ formatCurrency(drawer.order.total) }}
-          </div>
-        </div>
-      </div>
-
-      <template #footer>
-        <div class="flex justify-end gap-2" v-if="drawer.order">
-          <ElButton @click="drawer.visible = false">Đóng</ElButton>
-          <ElButton
-            v-if="canPushToWarehouse(drawer.order)"
-            type="primary"
-            :loading="pushing"
-            @click="handlePushToWarehouse"
-          >
-            🖨️ In tem nhãn & Đẩy đơn sang kho
-          </ElButton>
-        </div>
-      </template>
-    </ElDialog>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { Refresh } from '@element-plus/icons-vue';
@@ -267,7 +6,6 @@ import { SalesOrderApi } from '@/api/sales';
 import type { SalesOrder, OrderProduct } from '@/domain/order/order.types';
 import type { ColumnOption } from '@/types/component';
 import { formatImageUrl } from '@/common/utils/image';
-
 
 type StatusGroupId = 'all' | 'pending' | 'packaged' | 'shipping' | 'failed';
 
@@ -568,7 +306,6 @@ async function handleBulkApprove() {
 }
 
 async function handleBulkPrint() {
-  console.log('Print labels for orders:', selectedRowIds.value);
   ElMessage.info(
     `Tính năng in tem hàng loạt cho ${selectedRowIds.value.length} đơn đang được phát triển`
   );
@@ -602,8 +339,6 @@ async function handlePushToWarehouse() {
   if (!drawer.order) return;
   try {
     pushing.value = true;
-    console.log('Printing label for order:', drawer.order.id);
-
     const nextStatus = determineNextWarehouseStatus(drawer.order.statusId);
     if (!nextStatus) {
       ElMessage.warning('Đơn hàng không thể chuyển sang trạng thái kho');
@@ -719,6 +454,267 @@ onMounted(() => {
   fetchData();
 });
 </script>
+
+<template>
+  <div class="resp-page online-orders-page flex flex-col gap-4 pb-5">
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+      <ArtStatsCard
+        v-for="tab in tabs"
+        :key="tab.id"
+        :title="tab.label"
+        :count="getCountForTab(tab.id)"
+        :icon="tab.icon"
+        :iconStyle="tab.iconStyle"
+        class="cursor-pointer"
+        @click="activeTab = tab.id"
+      />
+    </div>
+
+    <ArtSearchBar
+      v-model="searchForm"
+      :items="searchItems"
+      :label-width="110"
+      :span="8"
+      @search="handleSearch"
+      @reset="handleReset"
+    />
+
+    <div
+      v-if="selectedRowIds.length > 0"
+      class="bulk-actions-bar bg-blue-50 p-3 rounded flex items-center gap-2"
+    >
+      <span class="text-sm text-gray-700 font-medium">Đã chọn {{ selectedRowIds.length }} đơn</span>
+      <ElButton size="small" type="primary" @click="handleBulkApprove" :loading="bulkActionLoading">
+        Duyệt hàng loạt
+      </ElButton>
+      <ElButton size="small" type="success" @click="handleBulkPrint" :loading="bulkActionLoading">
+        In tem hàng loạt
+      </ElButton>
+      <ElButton size="small" type="danger" @click="handleBulkCancel" :loading="bulkActionLoading">
+        Hủy
+      </ElButton>
+    </div>
+
+    <ElCard class="art-table-card">
+      <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="fetchData">
+        <template #left>
+          <ElButton type="primary" v-ripple @click="handleRefresh">
+            <ElIcon class="mr-1"><Refresh /></ElIcon> Làm mới
+          </ElButton>
+        </template>
+      </ArtTableHeader>
+
+      <ArtTable
+        :loading="loading"
+        :data="paginatedOrders"
+        :columns="columns"
+        :selection="{ selectedRowIds, onChange: handleSelectionChange }"
+        @row-click="handleRowClick"
+      >
+        <template #createdAt="{ row }">
+          {{ formatDateTime(row.createdAt) }}
+        </template>
+        <template #customer="{ row }">
+          <div class="flex flex-col">
+            <span class="font-medium text-[var(--el-text-color-primary)]">{{
+              row.customerName || row.buyerName || '---'
+            }}</span>
+            <span class="text-xs text-[var(--el-text-color-secondary)]">{{
+              row.customerPhone || row.buyerEmail || '---'
+            }}</span>
+          </div>
+        </template>
+        <template #paymentMethod="{ row }">
+          {{ getPaymentMethodLabel(row.paymentMethod) }}
+        </template>
+        <template #paymentStatus="{ row }">
+          <ElTag :type="getPaymentStatusTagType(row.paymentStatus)" size="small">
+            {{ getPaymentStatusLabel(row.paymentStatus) }}
+          </ElTag>
+        </template>
+        <template #inventoryLock="{ row }">
+          <ElTag v-if="row.isInventoryLocked" type="warning" size="small" effect="plain">
+            🔒 Đã giữ chỗ
+          </ElTag>
+          <span v-else class="text-gray-400 text-xs">---</span>
+        </template>
+        <template #total="{ row }">
+          <span class="font-semibold text-[var(--el-text-color-primary)]">{{
+            formatCurrency(row.total || 0)
+          }}</span>
+        </template>
+        <template #statusId="{ row }">
+          <ElTag :type="getStatusTagType(row.statusId)" size="small">
+            {{ getStatusLabel(row.statusId) }}
+          </ElTag>
+        </template>
+        <template #id="{ row }"> ORD-{{ row.id }} </template>
+      </ArtTable>
+
+      <div class="flex justify-end mt-4">
+        <ElPagination
+          v-model:current-page="pagination.current"
+          v-model:page-size="pagination.size"
+          :total="filteredOrders.length"
+          layout="total, sizes, prev, pager, next"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+        />
+      </div>
+    </ElCard>
+
+    <ElDialog
+      v-model="drawer.visible"
+      :title="drawer.order ? `Chi tiết đơn #${drawer.order.id}` : ''"
+      width="60%"
+      :destroy-on-close="true"
+      :loading="rowClickLoading"
+    >
+      <div v-if="drawer.order" class="order-detail">
+        <div class="summary grid grid-cols-2 gap-4 mb-4">
+          <div><strong>Mã đơn:</strong> ORD-{{ drawer.order.id }}</div>
+          <div>
+            <strong>Ngày đặt:</strong>
+            {{ formatDateTime(drawer.order.createdAt) }}
+          </div>
+          <div>
+            <strong>Trạng thái:</strong>
+            <ElTag :type="getStatusTagType(drawer.order.statusId)" size="small" class="ml-2">
+              {{ getStatusLabel(drawer.order.statusId) }}
+            </ElTag>
+          </div>
+          <div>
+            <strong>Thanh toán:</strong>
+            <ElTag
+              :type="getPaymentStatusTagType(drawer.order.paymentStatus)"
+              size="small"
+              class="ml-2"
+            >
+              {{ getPaymentStatusLabel(drawer.order.paymentStatus) }}
+            </ElTag>
+          </div>
+          <div class="col-span-2">
+            <strong>Khách hàng:</strong>
+            {{ drawer.order.customerName || drawer.order.buyerName || '---' }}
+          </div>
+          <div>
+            <strong>SĐT:</strong>
+            {{ drawer.order.customerPhone || drawer.order.buyerPhone || '---' }}
+          </div>
+          <div class="col-span-2">
+            <strong>Địa chỉ giao hàng:</strong>
+            {{ drawer.order.customerAddress || '---' }}
+          </div>
+        </div>
+
+        <ElAlert
+          v-if="drawer.order.isCompanyInvoice"
+          title="Yêu cầu xuất hóa đơn công ty (VAT)"
+          type="info"
+          :closable="false"
+          show-icon
+          class="mb-4"
+        >
+          <div class="mt-2 text-xs space-y-1.5 font-medium text-[var(--el-text-color-regular)]">
+            <div><strong>Tên công ty:</strong> {{ drawer.order.companyName }}</div>
+            <div><strong>Mã số thuế:</strong> {{ drawer.order.companyTaxCode }}</div>
+            <div>
+              <strong>Địa chỉ công ty:</strong>
+              {{ drawer.order.companyAddress }}
+            </div>
+            <div v-if="drawer.order.companyEmail">
+              <strong>Email nhận HĐ:</strong> {{ drawer.order.companyEmail }}
+            </div>
+            <div v-if="drawer.order.budgetCode">
+              <strong>Mã đơn vị ngân sách:</strong>
+              {{ drawer.order.budgetCode }}
+            </div>
+          </div>
+        </ElAlert>
+
+        <div class="total-breakdown mb-4 p-3 bg-[var(--el-fill-color-light)] rounded">
+          <h4 class="font-bold mb-2 text-[var(--el-text-color-primary)]">Tổng doanh thu</h4>
+          <div class="space-y-1 text-sm">
+            <div class="flex justify-between">
+              <span>Tổng tiền hàng:</span>
+              <span class="font-medium">{{ formatCurrency(drawer.order.subtotal || 0) }}</span>
+            </div>
+            <div v-if="(drawer.order.shippingFee || 0) > 0" class="flex justify-between">
+              <span>Phí vận chuyển:</span>
+              <span class="font-medium">{{ formatCurrency(drawer.order.shippingFee) }}</span>
+            </div>
+
+            <div class="flex justify-between text-base font-bold text-primary border-t pt-1 mt-1">
+              <span>Tổng cộng:</span>
+              <span>{{ formatCurrency(drawer.order.total) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="products-section">
+          <h4 class="font-bold mb-2 text-[var(--el-text-color-primary)]">Chi tiết giỏ hàng</h4>
+          <ElTable :data="drawer.order.products || []" border size="small" max-height="400">
+            <ElTableColumn label="Ảnh" width="80" align="center">
+              <template #default="{ row }">
+                <img
+                  v-if="row.coverImageUrl"
+                  :src="formatImageUrl(row.coverImageUrl)"
+                  class="w-12 h-12 object-cover rounded"
+                />
+                <span v-else class="text-gray-400">---</span>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Tên sản phẩm" min-width="200">
+              <template #default="{ row }">
+                {{ row.productName || `Sản phẩm #${row.productVariantId}` }}
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Mã SKU" width="120">
+              <template #default="{ row }">
+                {{ row.productVariantId }}
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="SL" width="80" align="center">
+              <template #default="{ row }">
+                {{ row.count }}
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Đơn giá" width="120" align="right">
+              <template #default="{ row }">
+                {{ formatCurrency(row.price) }}
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Thành tiền" width="120" align="right">
+              <template #default="{ row }">
+                {{ formatCurrency((row.count || 0) * (row.price || 0)) }}
+              </template>
+            </ElTableColumn>
+          </ElTable>
+        </div>
+
+        <div class="mt-4 text-right border-t pt-2">
+          <div class="text-lg font-bold text-primary">
+            Tổng cộng: {{ formatCurrency(drawer.order.total) }}
+          </div>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="flex justify-end gap-2" v-if="drawer.order">
+          <ElButton @click="drawer.visible = false">Đóng</ElButton>
+          <ElButton
+            v-if="canPushToWarehouse(drawer.order)"
+            type="primary"
+            :loading="pushing"
+            @click="handlePushToWarehouse"
+          >
+            🖨️ In tem nhãn & Đẩy đơn sang kho
+          </ElButton>
+        </div>
+      </template>
+    </ElDialog>
+  </div>
+</template>
 
 <style scoped>
 .online-orders-page {

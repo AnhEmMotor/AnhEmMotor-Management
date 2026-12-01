@@ -1,41 +1,3 @@
-<template>
-  <ElDialog
-    :title="dialogTitle"
-    :model-value="visible"
-    @update:model-value="handleCancel"
-    width="860px"
-    align-center
-    class="menu-dialog"
-    @closed="handleClosed"
-  >
-    <ArtForm
-      ref="formRef"
-      v-model="form"
-      :items="formItems"
-      :rules="rules"
-      :span="width > 640 ? 12 : 24"
-      :gutter="20"
-      label-width="100px"
-      :show-reset="false"
-      :show-submit="false"
-    >
-      <template #menuType>
-        <ElRadioGroup v-model="form.menuType" :disabled="disableMenuType">
-          <ElRadioButton value="menu" label="menu">{{ $t('admin.t125') }}</ElRadioButton>
-          <ElRadioButton value="button" label="button">{{ $t('admin.t126') }}</ElRadioButton>
-        </ElRadioGroup>
-      </template>
-    </ArtForm>
-
-    <template #footer>
-      <span class="dialog-footer">
-        <ElButton @click="handleCancel">Hủy Thông</ElButton>
-        <ElButton type="primary" @click="handleSubmit">Chính định</ElButton>
-      </span>
-    </template>
-  </ElDialog>
-</template>
-
 <script setup lang="ts">
 import type { FormRules } from 'element-plus';
 import { ElIcon, ElTooltip } from 'element-plus';
@@ -394,3 +356,41 @@ watch(
   }
 );
 </script>
+
+<template>
+  <ElDialog
+    :title="dialogTitle"
+    :model-value="visible"
+    @update:model-value="handleCancel"
+    width="860px"
+    align-center
+    class="menu-dialog"
+    @closed="handleClosed"
+  >
+    <ArtForm
+      ref="formRef"
+      v-model="form"
+      :items="formItems"
+      :rules="rules"
+      :span="width > 640 ? 12 : 24"
+      :gutter="20"
+      label-width="100px"
+      :show-reset="false"
+      :show-submit="false"
+    >
+      <template #menuType>
+        <ElRadioGroup v-model="form.menuType" :disabled="disableMenuType">
+          <ElRadioButton value="menu" label="menu">{{ $t('admin.t125') }}</ElRadioButton>
+          <ElRadioButton value="button" label="button">{{ $t('admin.t126') }}</ElRadioButton>
+        </ElRadioGroup>
+      </template>
+    </ArtForm>
+
+    <template #footer>
+      <span class="dialog-footer">
+        <ElButton @click="handleCancel">Hủy Thông</ElButton>
+        <ElButton type="primary" @click="handleSubmit">Chính định</ElButton>
+      </span>
+    </template>
+  </ElDialog>
+</template>

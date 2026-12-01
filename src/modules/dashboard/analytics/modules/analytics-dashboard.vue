@@ -1,3 +1,70 @@
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+
+interface MonthlyPoint {
+  month: string;
+  income: number;
+  expense: number;
+}
+
+const isLoading = ref(false);
+
+const monthly = computed<MonthlyPoint[]>(() => []);
+
+const chartTextColor = '#aeb0bd';
+const chartAxisLineColor = 'rgba(255, 255, 255, 0.16)';
+const chartGridLineColor = 'rgba(255, 255, 255, 0.1)';
+
+const totalIncome = computed(() => 0);
+const totalExpense = computed(() => 0);
+const grossProfit = computed(() => 0);
+const netProfit = computed(() => 0);
+
+const chartOption = computed(() => {
+  return {
+    tooltip: { trigger: 'axis' },
+    legend: { top: 10, textStyle: { color: chartTextColor } },
+    grid: { left: 30, right: 20, top: 50, bottom: 25 },
+    xAxis: {
+      type: 'category',
+      data: monthly.value.map((x) => x.month),
+      axisLabel: { interval: 0, rotate: 0, color: chartTextColor },
+      axisLine: { lineStyle: { color: chartAxisLineColor } },
+    },
+    yAxis: {
+      type: 'value',
+      axisLabel: {
+        formatter: (v: number) => formatVnd(v),
+        color: chartTextColor,
+      },
+      splitLine: { lineStyle: { color: chartGridLineColor } },
+    },
+    series: [
+      {
+        name: 'Doanh thu',
+        type: 'bar',
+        barMaxWidth: 22,
+        data: monthly.value.map((x) => Math.round(x.income)),
+      },
+      {
+        name: 'Chi phí',
+        type: 'bar',
+        barMaxWidth: 22,
+        data: monthly.value.map((x) => Math.round(x.expense)),
+      },
+    ],
+  };
+});
+
+function formatVnd(value: number): string {
+  try {
+    return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value) + 'đ';
+  } catch {
+    return `${Math.round(value)}đ`;
+  }
+}
+</script>
+
 <template>
   <div class="art-card p-5 overflow-hidden bg-white">
     <div class="art-card-header">
@@ -87,73 +154,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed } from 'vue';
-
-interface MonthlyPoint {
-  month: string;
-  income: number;
-  expense: number;
-}
-
-const isLoading = ref(false);
-
-const monthly = computed<MonthlyPoint[]>(() => []);
-
-const chartTextColor = '#aeb0bd';
-const chartAxisLineColor = 'rgba(255, 255, 255, 0.16)';
-const chartGridLineColor = 'rgba(255, 255, 255, 0.1)';
-
-const totalIncome = computed(() => 0);
-const totalExpense = computed(() => 0);
-const grossProfit = computed(() => 0);
-const netProfit = computed(() => 0);
-
-const chartOption = computed(() => {
-  return {
-    tooltip: { trigger: 'axis' },
-    legend: { top: 10, textStyle: { color: chartTextColor } },
-    grid: { left: 30, right: 20, top: 50, bottom: 25 },
-    xAxis: {
-      type: 'category',
-      data: monthly.value.map((x) => x.month),
-      axisLabel: { interval: 0, rotate: 0, color: chartTextColor },
-      axisLine: { lineStyle: { color: chartAxisLineColor } },
-    },
-    yAxis: {
-      type: 'value',
-      axisLabel: {
-        formatter: (v: number) => formatVnd(v),
-        color: chartTextColor,
-      },
-      splitLine: { lineStyle: { color: chartGridLineColor } },
-    },
-    series: [
-      {
-        name: 'Doanh thu',
-        type: 'bar',
-        barMaxWidth: 22,
-        data: monthly.value.map((x) => Math.round(x.income)),
-      },
-      {
-        name: 'Chi phí',
-        type: 'bar',
-        barMaxWidth: 22,
-        data: monthly.value.map((x) => Math.round(x.expense)),
-      },
-    ],
-  };
-});
-
-function formatVnd(value: number): string {
-  try {
-    return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value) + 'đ';
-  } catch {
-    return `${Math.round(value)}đ`;
-  }
-}
-</script>
 
 <style scoped>
 .chart-wrap {

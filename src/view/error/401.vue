@@ -1,3 +1,18 @@
+<script setup lang="ts">
+import { useRouter } from 'vue-router';
+import { WarningFilled, UserFilled, Back } from '@element-plus/icons-vue';
+
+const router = useRouter();
+
+const goBack = () => {
+  router.back();
+};
+
+const goLogin = () => {
+  router.push('/login');
+};
+</script>
+
 <template>
   <div class="error-page">
     <div class="login-bg-overlay"></div>
@@ -40,21 +55,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { useRouter } from 'vue-router';
-import { WarningFilled, UserFilled, Back } from '@element-plus/icons-vue';
-
-const router = useRouter();
-
-const goBack = () => {
-  router.back();
-};
-
-const goLogin = () => {
-  router.push('/login');
-};
-</script>
 
 <style lang="scss" scoped>
 .error-page {

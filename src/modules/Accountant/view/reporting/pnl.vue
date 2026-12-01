@@ -1,4 +1,93 @@
-﻿<template>
+<script setup lang="ts">
+import { formatDateOnly } from '@/common/utils/date';
+
+import { computed, ref, onMounted } from 'vue';
+import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue';
+import { AnalyticsService } from '@/services/analytics.service';
+import type { PnlReport } from '@/services/analytics.types';
+import { exportReportWorkbook } from '@/utils/report-excel';
+import ReportPageHeader from './ReportPageHeader.vue';
+import ReportPeriodSwitcher from './ReportPeriodSwitcher.vue';
+
+const props = withDefaults(
+  defineProps<{
+    report?: PnlReport;
+    loading?: boolean;
+  }>(),
+  {
+    loading: false,
+  }
+);
+
+const emit = defineEmits<{
+  load: [month: number, year: number];
+}>();
+
+const selectedMonth = ref(formatDateOnly(new Date()).slice(0, 7));
+const localReport = ref<PnlReport>({
+  period: '',
+  totalRevenue: 0,
+  totalCostOfGoodsSold: 0,
+  totalOperatingExpenses: 0,
+  grossProfit: 0,
+  netProfit: 0,
+  expenseDetails: [],
+});
+
+const displayReport = computed(() => props.report ?? localReport.value);
+
+async function loadReport() {
+  const [year, month] = selectedMonth.value.split('-').map(Number);
+  if (props.report) {
+    emit('load', month, year);
+    return;
+  }
+  localReport.value = await AnalyticsService.getPnlReport(month, year);
+}
+
+function exportPnlExcel() {
+  const r = displayReport.value;
+  exportReportWorkbook({
+    fileName: 'Bao_cao_loi_nhuan',
+    sheets: [
+      {
+        name: 'P&L Tổng hợp',
+        rows: [
+          { Hạng_mục: 'Tổng thu nhập', Giá_trị: r.totalRevenue },
+          {
+            Hạng_mục: 'Giá vốn hàng bán (COGS)',
+            Giá_trị: r.totalCostOfGoodsSold,
+          },
+          { Hạng_mục: 'Lợi nhuận gộp', Giá_trị: r.grossProfit },
+          { Hạng_mục: 'Chi phí vận hành', Giá_trị: r.totalOperatingExpenses },
+          { Hạng_mục: 'Lợi nhuận ròng cuối cùng', Giá_trị: r.netProfit },
+        ],
+      },
+      {
+        name: 'Chi phí chi tiết',
+        rows: r.expenseDetails.map((e: any) => ({
+          Phan_loai: e.category,
+          So_tien: e.amount,
+        })),
+      },
+    ],
+  });
+}
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(value);
+}
+
+onMounted(() => {
+  if (!props.report) {
+    loadReport();
+  }
+});
+</script>
+
+<template>
   <div class="resp-page pnl-report">
     <div class="reporting-actions mb-4">
       <ElDatePicker
@@ -86,90 +175,3 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { computed, ref, onMounted } from 'vue';
-import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue';
-import { AnalyticsService } from '@/services/analytics.service';
-import type { PnlReport } from '@/services/analytics.types';
-import { exportReportWorkbook } from '@/utils/report-excel';
-import ReportPageHeader from './ReportPageHeader.vue';
-import ReportPeriodSwitcher from './ReportPeriodSwitcher.vue';
-
-const props = withDefaults(
-  defineProps<{
-    report?: PnlReport;
-    loading?: boolean;
-  }>(),
-  {
-    loading: false,
-  }
-);
-
-const emit = defineEmits<{
-  load: [month: number, year: number];
-}>();
-
-const selectedMonth = ref(new Date().toISOString().slice(0, 7)); 
-const localReport = ref<PnlReport>({
-  period: '',
-  totalRevenue: 0,
-  totalCostOfGoodsSold: 0,
-  totalOperatingExpenses: 0,
-  grossProfit: 0,
-  netProfit: 0,
-  expenseDetails: [],
-});
-
-const displayReport = computed(() => props.report ?? localReport.value);
-
-async function loadReport() {
-  const [year, month] = selectedMonth.value.split('-').map(Number);
-  if (props.report) {
-    emit('load', month, year);
-    return;
-  }
-  localReport.value = await AnalyticsService.getPnlReport(month, year);
-}
-
-function exportPnlExcel() {
-  const r = displayReport.value;
-  exportReportWorkbook({
-    fileName: 'Bao_cao_loi_nhuan',
-    sheets: [
-      {
-        name: 'P&L Tổng hợp',
-        rows: [
-          { Hạng_mục: 'Tổng thu nhập', Giá_trị: r.totalRevenue },
-          {
-            Hạng_mục: 'Giá vốn hàng bán (COGS)',
-            Giá_trị: r.totalCostOfGoodsSold,
-          },
-          { Hạng_mục: 'Lợi nhuận gộp', Giá_trị: r.grossProfit },
-          { Hạng_mục: 'Chi phí vận hành', Giá_trị: r.totalOperatingExpenses },
-          { Hạng_mục: 'Lợi nhuận ròng cuối cùng', Giá_trị: r.netProfit },
-        ],
-      },
-      {
-        name: 'Chi phí chi tiết',
-        rows: r.expenseDetails.map((e: any) => ({
-          Phan_loai: e.category,
-          So_tien: e.amount,
-        })),
-      },
-    ],
-  });
-}
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(value);
-}
-
-onMounted(() => {
-  if (!props.report) {
-    loadReport();
-  }
-});
-</script>

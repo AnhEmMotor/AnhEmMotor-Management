@@ -1,3 +1,13 @@
+<script setup lang="ts">
+import AppConfig from '@/config';
+import loginIcon from '@imgs/svg/login_icon.svg';
+import { themeAnimation } from '@/common/utils/ui/animation';
+
+defineProps<{
+  hideContent?: boolean;
+}>();
+</script>
+
 <template>
   <div class="login-left-view">
     <div class="logo">
@@ -62,16 +72,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import AppConfig from '@/config';
-import loginIcon from '@imgs/svg/login_icon.svg';
-import { themeAnimation } from '@/common/utils/ui/animation';
-
-defineProps<{
-  hideContent?: boolean;
-}>();
-</script>
 
 <style lang="scss" scoped>
 $primary-light-7: var(--el-color-primary-light-7);

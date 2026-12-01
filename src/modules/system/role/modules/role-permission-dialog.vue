@@ -1,54 +1,3 @@
-<template>
-  <ElDialog
-    v-model="visible"
-    :title="`Cấu hình quyền hạn cho: ${roleData?.name || ''}`"
-    width="600px"
-    align-center
-    class="el-dialog-border animate__animated animate__zoomIn"
-    @close="handleClose"
-  >
-    <div v-loading="loadingStructure || loadingCurrent" class="permission-tree-container">
-      <ElScrollbar height="60vh">
-        <ElTree
-          ref="treeRef"
-          :data="treeData"
-          show-checkbox
-          node-key="id"
-          :default-expand-all="isExpandAll"
-          :props="defaultProps"
-          @check="handleTreeCheck"
-        >
-          <template #default="{ data }">
-            <div class="custom-tree-node">
-              <span class="node-label">{{ data.label }}</span>
-              <span v-if="data.description" class="node-description">
-                - {{ data.description }}
-              </span>
-            </div>
-          </template>
-        </ElTree>
-      </ElScrollbar>
-    </div>
-
-    <template #footer>
-      <div class="dialog-footer flex justify-between items-center w-full">
-        <div>
-          <ElButton size="small" @click="toggleExpandAll">
-            {{ isExpandAll ? 'Thu gọn tất cả' : 'Mở rộng tất cả' }}
-          </ElButton>
-          <ElButton size="small" @click="toggleSelectAll">
-            {{ isSelectAll ? 'Hủy chọn tất cả' : 'Chọn tất cả' }}
-          </ElButton>
-        </div>
-        <div>
-          <ElButton @click="handleClose">Hủy</ElButton>
-          <ElButton type="primary" @click="savePermission" :loading="saving">Lưu thay đổi</ElButton>
-        </div>
-      </div>
-    </template>
-  </ElDialog>
-</template>
-
 <script setup lang="ts">
 import { fetchGetPermissionStructure, fetchGetRolePermissions, fetchUpdateRole } from '@/api/auth';
 
@@ -318,6 +267,57 @@ const handleTreeCheck = (data: any, state: any) => {
   isSelectAll.value = currentChecked.length === allKeys.length && allKeys.length > 0;
 };
 </script>
+
+<template>
+  <ElDialog
+    v-model="visible"
+    :title="`Cấu hình quyền hạn cho: ${roleData?.name || ''}`"
+    width="600px"
+    align-center
+    class="el-dialog-border animate__animated animate__zoomIn"
+    @close="handleClose"
+  >
+    <div v-loading="loadingStructure || loadingCurrent" class="permission-tree-container">
+      <ElScrollbar height="60vh">
+        <ElTree
+          ref="treeRef"
+          :data="treeData"
+          show-checkbox
+          node-key="id"
+          :default-expand-all="isExpandAll"
+          :props="defaultProps"
+          @check="handleTreeCheck"
+        >
+          <template #default="{ data }">
+            <div class="custom-tree-node">
+              <span class="node-label">{{ data.label }}</span>
+              <span v-if="data.description" class="node-description">
+                - {{ data.description }}
+              </span>
+            </div>
+          </template>
+        </ElTree>
+      </ElScrollbar>
+    </div>
+
+    <template #footer>
+      <div class="dialog-footer flex justify-between items-center w-full">
+        <div>
+          <ElButton size="small" @click="toggleExpandAll">
+            {{ isExpandAll ? 'Thu gọn tất cả' : 'Mở rộng tất cả' }}
+          </ElButton>
+          <ElButton size="small" @click="toggleSelectAll">
+            {{ isSelectAll ? 'Hủy chọn tất cả' : 'Chọn tất cả' }}
+          </ElButton>
+        </div>
+        <div>
+          <ElButton @click="handleClose">Hủy</ElButton>
+          <ElButton type="primary" @click="savePermission" :loading="saving">Lưu thay đổi</ElButton>
+        </div>
+      </div>
+    </template>
+  </ElDialog>
+</template>
 
 <style scoped lang="scss">
 .permission-tree-container {

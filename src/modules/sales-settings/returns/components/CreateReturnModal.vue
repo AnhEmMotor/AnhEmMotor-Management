@@ -1,84 +1,3 @@
-<template>
-  <el-dialog v-model="visible" title="Tiếp nhận Yêu cầu Trả hàng" width="760px">
-    <el-form :model="form" label-width="130px" :rules="rules" ref="formRef">
-      <el-form-item label="Đơn hàng" prop="orderId">
-        <el-select
-          v-model="form.orderId"
-          filterable
-          remote
-          clearable
-          :remote-method="searchOrders"
-          :loading="loadingOrders"
-          placeholder="Tìm đơn hàng online đã giao"
-          style="width: 100%"
-          @change="handleOrderChange"
-        >
-          <el-option
-            v-for="order in orderOptions"
-            :key="order.id"
-            :label="orderLabel(order)"
-            :value="order.id"
-          />
-        </el-select>
-      </el-form-item>
-
-      <el-form-item label="Tên khách hàng">
-        <el-input v-model="form.customerName" disabled placeholder="Tự điền từ đơn hàng" />
-      </el-form-item>
-
-      <el-form-item label="Lý do lỗi" prop="reason">
-        <el-input
-          type="textarea"
-          v-model="form.reason"
-          placeholder="Nhập chi tiết lỗi / lý do khách trả hàng"
-        />
-      </el-form-item>
-
-      <el-form-item label="Mặt hàng hoàn">
-        <ElTable
-          v-if="products.length"
-          ref="productTableRef"
-          :data="products"
-          size="small"
-          border
-          @selection-change="handleSelectionChange"
-        >
-          <ElTableColumn type="selection" width="45" />
-          <ElTableColumn label="Sản phẩm" min-width="220">
-            <template #default="{ row }">{{ getProductLabel(row as SelectableProduct) }}</template>
-          </ElTableColumn>
-          <ElTableColumn prop="count" label="Đã mua" width="90" align="center" />
-          <ElTableColumn width="90" align="right">
-            <template #default="{ row }">{{
-              formatMoney((row as SelectableProduct).price ?? 0)
-            }}</template>
-          </ElTableColumn>
-          <ElTableColumn width="150" align="center">
-            <template #header>Số lượng hoàn</template>
-            <template #default="{ row }">
-              <ElInputNumber
-                v-model="row.returnQuantity"
-                :min="1"
-                :max="row.count"
-                size="small"
-                style="width: 120px"
-              />
-            </template>
-          </ElTableColumn>
-        </ElTable>
-        <span v-else class="text-secondary">Chọn đơn hàng để hiển thị mặt hàng</span>
-      </el-form-item>
-    </el-form>
-
-    <template #footer>
-      <div class="dialog-footer">
-        <el-button @click="visible = false">Hủy</el-button>
-        <el-button type="primary" :loading="loading" @click="submitForm">Tiếp nhận</el-button>
-      </div>
-    </template>
-  </el-dialog>
-</template>
-
 <script setup lang="ts">
 import { ref, reactive, computed, nextTick, watch } from 'vue';
 import { ElMessage } from 'element-plus';
@@ -243,3 +162,84 @@ const submitForm = async () => {
   });
 };
 </script>
+
+<template>
+  <el-dialog v-model="visible" title="Tiếp nhận Yêu cầu Trả hàng" width="760px">
+    <el-form :model="form" label-width="130px" :rules="rules" ref="formRef">
+      <el-form-item label="Đơn hàng" prop="orderId">
+        <el-select
+          v-model="form.orderId"
+          filterable
+          remote
+          clearable
+          :remote-method="searchOrders"
+          :loading="loadingOrders"
+          placeholder="Tìm đơn hàng online đã giao"
+          style="width: 100%"
+          @change="handleOrderChange"
+        >
+          <el-option
+            v-for="order in orderOptions"
+            :key="order.id"
+            :label="orderLabel(order)"
+            :value="order.id"
+          />
+        </el-select>
+      </el-form-item>
+
+      <el-form-item label="Tên khách hàng">
+        <el-input v-model="form.customerName" disabled placeholder="Tự điền từ đơn hàng" />
+      </el-form-item>
+
+      <el-form-item label="Lý do lỗi" prop="reason">
+        <el-input
+          type="textarea"
+          v-model="form.reason"
+          placeholder="Nhập chi tiết lỗi / lý do khách trả hàng"
+        />
+      </el-form-item>
+
+      <el-form-item label="Mặt hàng hoàn">
+        <ElTable
+          v-if="products.length"
+          ref="productTableRef"
+          :data="products"
+          size="small"
+          border
+          @selection-change="handleSelectionChange"
+        >
+          <ElTableColumn type="selection" width="45" />
+          <ElTableColumn label="Sản phẩm" min-width="220">
+            <template #default="{ row }">{{ getProductLabel(row as SelectableProduct) }}</template>
+          </ElTableColumn>
+          <ElTableColumn prop="count" label="Đã mua" width="90" align="center" />
+          <ElTableColumn width="90" align="right">
+            <template #default="{ row }">{{
+              formatMoney((row as SelectableProduct).price ?? 0)
+            }}</template>
+          </ElTableColumn>
+          <ElTableColumn width="150" align="center">
+            <template #header>Số lượng hoàn</template>
+            <template #default="{ row }">
+              <ElInputNumber
+                v-model="row.returnQuantity"
+                :min="1"
+                :max="row.count"
+                size="small"
+                style="width: 120px"
+              />
+            </template>
+          </ElTableColumn>
+        </ElTable>
+        <span v-else class="text-secondary">Chọn đơn hàng để hiển thị mặt hàng</span>
+      </el-form-item>
+    </el-form>
+
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="visible = false">Hủy</el-button>
+        <el-button type="primary" :loading="loading" @click="submitForm">Tiếp nhận</el-button>
+      </div>
+    </template>
+  </el-dialog>
+</template>

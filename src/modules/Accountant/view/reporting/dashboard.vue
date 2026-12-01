@@ -1,247 +1,3 @@
-<template>
-  <div class="resp-page reporting-page">
-    <ReportPageHeader
-      title="Tổng quan điều hành"
-      description="Theo dõi doanh thu, lợi nhuận, đơn hàng và cảnh báo tồn kho trong cùng một màn hình."
-      icon="ri:dashboard-3-line"
-    >
-      <template #actions>
-        <div class="reporting-actions">
-          <ReportPeriodSwitcher
-            v-model="currentPeriod"
-            v-model:start-date="periodStart"
-            v-model:end-date="periodEnd"
-            @update:modelValue="onPeriodChange"
-          />
-          <ElButton type="primary" :disabled="loading" @click="exportDashboardExcel">
-            <ArtSvgIcon icon="ri:file-excel-2-line" />
-            Xuất Excel
-          </ElButton>
-        </div>
-      </template>
-    </ReportPageHeader>
-
-    <div class="reporting-kpi-grid dashboard-report__kpis">
-      <ArtStatsCard
-        :title="kpiRevenue.title"
-        :count="kpiRevenue.count"
-        :description="kpiRevenue.description"
-        icon="ri:money-dollar-circle-line"
-        :icon-style="kpiRevenue.style"
-        :loading="loading"
-      />
-      <ArtStatsCard
-        :title="kpiProfit.title"
-        :count="kpiProfit.count"
-        :description="kpiProfit.description"
-        icon="ri:line-chart-line"
-        :icon-style="kpiProfit.style"
-        :loading="loading"
-      />
-      <ArtStatsCard
-        title="Đơn hàng chờ xử lý"
-        :count="String(summary.pendingOrdersCount)"
-        :description="`Quá hạn: ${summary.overdueOrdersCount} đơn`"
-        icon="ri:timer-line"
-        :icon-style="summary.overdueOrdersCount > 0 ? 'bg-report-red-dark' : 'bg-report-red-light'"
-        :loading="loading"
-      />
-      <ArtStatsCard
-        title="Cảnh báo tồn kho"
-        :count="`Hết hàng: ${summary.outOfStockCount ?? 0}`"
-        :description="`Sắp hết: ${summary.lowStockCount ?? 0} sản phẩm`"
-        icon="ri:alarm-warning-line"
-        :icon-style="
-          (summary.outOfStockCount ?? 0) > 0
-            ? 'bg-report-red-dark'
-            : (summary.lowStockCount ?? 0) > 0
-              ? 'bg-report-red-light'
-              : 'bg-report-gray'
-        "
-        :loading="loading"
-      />
-    </div>
-
-    <div class="reporting-section-grid three-columns dashboard-report__overview">
-      <ElCard class="reporting-card dashboard-report__chart-card lg:col-span-2">
-        <template #header>
-          <div class="dashboard-report__card-header">
-            <span>Biểu đồ doanh thu theo chu kỳ</span>
-            <span>{{ selectedRangeLabel }}</span>
-          </div>
-        </template>
-        <div
-          v-show="dailyRevenue.length > 0"
-          ref="revenueChartRef"
-          class="reporting-chart dashboard-report__chart"
-        ></div>
-        <ElEmpty
-          v-if="dailyRevenue.length === 0"
-          description="Chưa có dữ liệu doanh thu trong kỳ này"
-          :image-size="72"
-        />
-      </ElCard>
-      <ElCard class="reporting-card dashboard-report__summary-card">
-        <template #header>
-          <div class="dashboard-report__card-header">
-            <span>Tóm tắt vận hành</span>
-            <span>{{ selectedRangeLabel }}</span>
-          </div>
-        </template>
-        <div class="dashboard-report__summary-grid">
-          <div class="dashboard-report__summary-item dashboard-report__summary-item--revenue">
-            <div class="dashboard-report__summary-icon">
-              <ArtSvgIcon icon="ri:money-dollar-circle-line" />
-            </div>
-            <div>
-              <span>Doanh thu kỳ này</span>
-              <strong>{{ formatCurrency(operationalSummary.revenue) }}</strong>
-            </div>
-          </div>
-          <div class="dashboard-report__summary-item">
-            <div>
-              <span>{{ operationalSummary.comparisonLabel }}</span>
-              <strong>{{ formatCurrency(operationalSummary.comparisonRevenue) }}</strong>
-            </div>
-          </div>
-          <div class="dashboard-report__summary-item">
-            <div>
-              <span>Xe bán trong kỳ</span>
-              <strong>{{ operationalSummary.vehiclesSold }}</strong>
-            </div>
-          </div>
-          <div class="dashboard-report__summary-item">
-            <div>
-              <span>Tồn kho khả dụng</span>
-              <strong>{{ summary.currentInventoryCount }}</strong>
-            </div>
-          </div>
-          <div class="dashboard-report__summary-item">
-            <div>
-              <span>Tổng sản phẩm đang bán</span>
-              <strong>{{ summary.totalSKUCount }}</strong>
-            </div>
-          </div>
-        </div>
-      </ElCard>
-    </div>
-
-    <div class="reporting-section-grid two-columns dashboard-report__analysis">
-      <ElCard class="reporting-card dashboard-report__chart-card">
-        <template #header>
-          <div class="dashboard-report__card-header">
-            <span>Doanh thu theo thương hiệu</span>
-            <span>{{ selectedRangeLabel }}</span>
-          </div>
-        </template>
-        <div
-          v-show="brandDistributionData.length > 0"
-          ref="brandChartRef"
-          class="reporting-chart dashboard-report__chart"
-        ></div>
-        <ElEmpty
-          v-if="brandDistributionData.length === 0"
-          description="Chưa có dữ liệu theo thương hiệu trong kỳ này"
-          :image-size="72"
-        />
-      </ElCard>
-      <ElCard class="reporting-card dashboard-report__table-card">
-        <template #header>
-          <div class="dashboard-report__card-header">
-            <span>Hiệu suất Sale (Top Ranking)</span>
-            <span>{{ selectedRangeLabel }}</span>
-          </div>
-        </template>
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-130 text-left text-sm">
-            <thead>
-              <tr
-                class="border-b border-(--el-border-color-light) text-(--el-text-color-secondary)"
-              >
-                <th class="pb-2">Nhân viên</th>
-                <th class="pb-2">Doanh số</th>
-                <th class="pb-2">KPI</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="staff in topStaff"
-                :key="staff.employeeName"
-                class="border-b border-(--art-card-border) last:border-0"
-              >
-                <td class="py-2 font-medium">{{ staff.employeeName }}</td>
-                <td class="py-2">{{ formatCurrency(staff.totalSales) }}</td>
-                <td class="py-2">
-                  <span :class="['px-2 py-1 rounded-full text-xs', getKpiClass(staff.kpiStatus)]">
-                    {{ staff.kpiStatus }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <ElEmpty v-if="topStaff.length === 0" description="Chưa có dữ liệu" :image-size="72" />
-        </div>
-      </ElCard>
-    </div>
-
-    <ElCard class="reporting-card dashboard-report__transactions">
-      <template #header>Luồng nhật ký giao dịch gần nhất</template>
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-170 text-left text-sm">
-          <thead>
-            <tr class="border-b border-(--el-border-color-light) text-(--el-text-color-secondary)">
-              <th class="pb-2">Mốc giờ</th>
-              <th class="pb-2">Khách hàng</th>
-              <th class="pb-2">Sản phẩm</th>
-              <th class="pb-2">Số tiền</th>
-              <th class="pb-2">Sale phụ trách</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="tx in transactions"
-              :key="tx.timestamp"
-              class="border-b border-(--art-card-border) last:border-0 hover:bg-(--el-fill-color-light) transition-colors"
-            >
-              <td class="py-2 text-(--el-text-color-secondary)">
-                {{ formatTime(tx.timestamp) }}
-              </td>
-              <td class="py-2 font-medium">{{ tx.customerName }}</td>
-              <td class="py-2">{{ tx.productName }}</td>
-              <td class="py-2 font-bold" :class="tx.isRevenue ? 'text-green-600' : 'text-red-600'">
-                {{ tx.isRevenue ? '+' : '-' }} {{ formatCurrency(tx.amount) }}
-              </td>
-              <td class="py-2">{{ tx.staffName }}</td>
-            </tr>
-          </tbody>
-        </table>
-        <ElEmpty v-if="transactions.length === 0" description="Chưa có dữ liệu" :image-size="72" />
-      </div>
-    </ElCard>
-
-    <ElCard class="reporting-card mt-4">
-      <template #header>Đơn hàng gần đây</template>
-      <ElTable :data="recentOrders" class="reporting-table" empty-text="Chưa có dữ liệu">
-        <ElTableColumn label="Mã đơn" min-width="120">
-          <template #default="{ row }">{{ row.orderCode || `#${row.id}` }}</template>
-        </ElTableColumn>
-        <ElTableColumn prop="buyerName" label="Khách hàng" min-width="180" />
-        <ElTableColumn prop="totalAmount" label="Số tiền" min-width="150" align="right">
-          <template #default="{ row }">{{ formatCurrency(row.totalAmount) }}</template>
-        </ElTableColumn>
-        <ElTableColumn prop="statusId" label="Trạng thái" min-width="130">
-          <template #default="{ row }">
-            <ElTag size="small" effect="light" round>{{ getOrderStatusLabel(row.statusId) }}</ElTag>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="createdAt" label="Thời gian" min-width="170">
-          <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
-        </ElTableColumn>
-      </ElTable>
-    </ElCard>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import * as echarts from 'echarts';
@@ -805,6 +561,250 @@ onUnmounted(() => {
   brandChart?.dispose();
 });
 </script>
+
+<template>
+  <div class="resp-page reporting-page">
+    <ReportPageHeader
+      title="Tổng quan điều hành"
+      description="Theo dõi doanh thu, lợi nhuận, đơn hàng và cảnh báo tồn kho trong cùng một màn hình."
+      icon="ri:dashboard-3-line"
+    >
+      <template #actions>
+        <div class="reporting-actions">
+          <ReportPeriodSwitcher
+            v-model="currentPeriod"
+            v-model:start-date="periodStart"
+            v-model:end-date="periodEnd"
+            @update:modelValue="onPeriodChange"
+          />
+          <ElButton type="primary" :disabled="loading" @click="exportDashboardExcel">
+            <ArtSvgIcon icon="ri:file-excel-2-line" />
+            Xuất Excel
+          </ElButton>
+        </div>
+      </template>
+    </ReportPageHeader>
+
+    <div class="reporting-kpi-grid dashboard-report__kpis">
+      <ArtStatsCard
+        :title="kpiRevenue.title"
+        :count="kpiRevenue.count"
+        :description="kpiRevenue.description"
+        icon="ri:money-dollar-circle-line"
+        :icon-style="kpiRevenue.style"
+        :loading="loading"
+      />
+      <ArtStatsCard
+        :title="kpiProfit.title"
+        :count="kpiProfit.count"
+        :description="kpiProfit.description"
+        icon="ri:line-chart-line"
+        :icon-style="kpiProfit.style"
+        :loading="loading"
+      />
+      <ArtStatsCard
+        title="Đơn hàng chờ xử lý"
+        :count="String(summary.pendingOrdersCount)"
+        :description="`Quá hạn: ${summary.overdueOrdersCount} đơn`"
+        icon="ri:timer-line"
+        :icon-style="summary.overdueOrdersCount > 0 ? 'bg-report-red-dark' : 'bg-report-red-light'"
+        :loading="loading"
+      />
+      <ArtStatsCard
+        title="Cảnh báo tồn kho"
+        :count="`Hết hàng: ${summary.outOfStockCount ?? 0}`"
+        :description="`Sắp hết: ${summary.lowStockCount ?? 0} sản phẩm`"
+        icon="ri:alarm-warning-line"
+        :icon-style="
+          (summary.outOfStockCount ?? 0) > 0
+            ? 'bg-report-red-dark'
+            : (summary.lowStockCount ?? 0) > 0
+              ? 'bg-report-red-light'
+              : 'bg-report-gray'
+        "
+        :loading="loading"
+      />
+    </div>
+
+    <div class="reporting-section-grid three-columns dashboard-report__overview">
+      <ElCard class="reporting-card dashboard-report__chart-card lg:col-span-2">
+        <template #header>
+          <div class="dashboard-report__card-header">
+            <span>Biểu đồ doanh thu theo chu kỳ</span>
+            <span>{{ selectedRangeLabel }}</span>
+          </div>
+        </template>
+        <div
+          v-show="dailyRevenue.length > 0"
+          ref="revenueChartRef"
+          class="reporting-chart dashboard-report__chart"
+        ></div>
+        <ElEmpty
+          v-if="dailyRevenue.length === 0"
+          description="Chưa có dữ liệu doanh thu trong kỳ này"
+          :image-size="72"
+        />
+      </ElCard>
+      <ElCard class="reporting-card dashboard-report__summary-card">
+        <template #header>
+          <div class="dashboard-report__card-header">
+            <span>Tóm tắt vận hành</span>
+            <span>{{ selectedRangeLabel }}</span>
+          </div>
+        </template>
+        <div class="dashboard-report__summary-grid">
+          <div class="dashboard-report__summary-item dashboard-report__summary-item--revenue">
+            <div class="dashboard-report__summary-icon">
+              <ArtSvgIcon icon="ri:money-dollar-circle-line" />
+            </div>
+            <div>
+              <span>Doanh thu kỳ này</span>
+              <strong>{{ formatCurrency(operationalSummary.revenue) }}</strong>
+            </div>
+          </div>
+          <div class="dashboard-report__summary-item">
+            <div>
+              <span>{{ operationalSummary.comparisonLabel }}</span>
+              <strong>{{ formatCurrency(operationalSummary.comparisonRevenue) }}</strong>
+            </div>
+          </div>
+          <div class="dashboard-report__summary-item">
+            <div>
+              <span>Xe bán trong kỳ</span>
+              <strong>{{ operationalSummary.vehiclesSold }}</strong>
+            </div>
+          </div>
+          <div class="dashboard-report__summary-item">
+            <div>
+              <span>Tồn kho khả dụng</span>
+              <strong>{{ summary.currentInventoryCount }}</strong>
+            </div>
+          </div>
+          <div class="dashboard-report__summary-item">
+            <div>
+              <span>Tổng sản phẩm đang bán</span>
+              <strong>{{ summary.totalSKUCount }}</strong>
+            </div>
+          </div>
+        </div>
+      </ElCard>
+    </div>
+
+    <div class="reporting-section-grid two-columns dashboard-report__analysis">
+      <ElCard class="reporting-card dashboard-report__chart-card">
+        <template #header>
+          <div class="dashboard-report__card-header">
+            <span>Doanh thu theo thương hiệu</span>
+            <span>{{ selectedRangeLabel }}</span>
+          </div>
+        </template>
+        <div
+          v-show="brandDistributionData.length > 0"
+          ref="brandChartRef"
+          class="reporting-chart dashboard-report__chart"
+        ></div>
+        <ElEmpty
+          v-if="brandDistributionData.length === 0"
+          description="Chưa có dữ liệu theo thương hiệu trong kỳ này"
+          :image-size="72"
+        />
+      </ElCard>
+      <ElCard class="reporting-card dashboard-report__table-card">
+        <template #header>
+          <div class="dashboard-report__card-header">
+            <span>Hiệu suất Sale (Top Ranking)</span>
+            <span>{{ selectedRangeLabel }}</span>
+          </div>
+        </template>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-130 text-left text-sm">
+            <thead>
+              <tr
+                class="border-b border-(--el-border-color-light) text-(--el-text-color-secondary)"
+              >
+                <th class="pb-2">Nhân viên</th>
+                <th class="pb-2">Doanh số</th>
+                <th class="pb-2">KPI</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="staff in topStaff"
+                :key="staff.employeeName"
+                class="border-b border-(--art-card-border) last:border-0"
+              >
+                <td class="py-2 font-medium">{{ staff.employeeName }}</td>
+                <td class="py-2">{{ formatCurrency(staff.totalSales) }}</td>
+                <td class="py-2">
+                  <span :class="['px-2 py-1 rounded-full text-xs', getKpiClass(staff.kpiStatus)]">
+                    {{ staff.kpiStatus }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <ElEmpty v-if="topStaff.length === 0" description="Chưa có dữ liệu" :image-size="72" />
+        </div>
+      </ElCard>
+    </div>
+
+    <ElCard class="reporting-card dashboard-report__transactions">
+      <template #header>Luồng nhật ký giao dịch gần nhất</template>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-170 text-left text-sm">
+          <thead>
+            <tr class="border-b border-(--el-border-color-light) text-(--el-text-color-secondary)">
+              <th class="pb-2">Mốc giờ</th>
+              <th class="pb-2">Khách hàng</th>
+              <th class="pb-2">Sản phẩm</th>
+              <th class="pb-2">Số tiền</th>
+              <th class="pb-2">Sale phụ trách</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="tx in transactions"
+              :key="tx.timestamp"
+              class="border-b border-(--art-card-border) last:border-0 hover:bg-(--el-fill-color-light) transition-colors"
+            >
+              <td class="py-2 text-(--el-text-color-secondary)">
+                {{ formatTime(tx.timestamp) }}
+              </td>
+              <td class="py-2 font-medium">{{ tx.customerName }}</td>
+              <td class="py-2">{{ tx.productName }}</td>
+              <td class="py-2 font-bold" :class="tx.isRevenue ? 'text-green-600' : 'text-red-600'">
+                {{ tx.isRevenue ? '+' : '-' }} {{ formatCurrency(tx.amount) }}
+              </td>
+              <td class="py-2">{{ tx.staffName }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <ElEmpty v-if="transactions.length === 0" description="Chưa có dữ liệu" :image-size="72" />
+      </div>
+    </ElCard>
+
+    <ElCard class="reporting-card mt-4">
+      <template #header>Đơn hàng gần đây</template>
+      <ElTable :data="recentOrders" class="reporting-table" empty-text="Chưa có dữ liệu">
+        <ElTableColumn label="Mã đơn" min-width="120">
+          <template #default="{ row }">{{ row.orderCode || `#${row.id}` }}</template>
+        </ElTableColumn>
+        <ElTableColumn prop="buyerName" label="Khách hàng" min-width="180" />
+        <ElTableColumn prop="totalAmount" label="Số tiền" min-width="150" align="right">
+          <template #default="{ row }">{{ formatCurrency(row.totalAmount) }}</template>
+        </ElTableColumn>
+        <ElTableColumn prop="statusId" label="Trạng thái" min-width="130">
+          <template #default="{ row }">
+            <ElTag size="small" effect="light" round>{{ getOrderStatusLabel(row.statusId) }}</ElTag>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="createdAt" label="Thời gian" min-width="170">
+          <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
+        </ElTableColumn>
+      </ElTable>
+    </ElCard>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .dashboard-report__kpis,

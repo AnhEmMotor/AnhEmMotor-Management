@@ -1,66 +1,3 @@
-<template>
-  <div class="dashboard-panel mb-5">
-    <div class="panel-header">
-      <div class="panel-header__left">
-        <div class="panel-icon panel-icon--red">
-          <ArtSvgIcon icon="ri:alarm-warning-line" class="text-2xl" />
-        </div>
-        <div>
-          <h4 class="panel-title">Cảnh báo Đa Phân hệ</h4>
-          <p class="panel-desc">
-            Cần xử lý gấp:
-            <span class="alert-total">{{ totalAlerts }}</span> vấn đề trên 5 phân hệ
-          </p>
-        </div>
-      </div>
-      <ElButtonGroup size="small">
-        <ElButton :type="filter === 'day' ? 'primary' : 'default'" @click="setFilter('day')"
-          >Hôm nay</ElButton
-        >
-        <ElButton :type="filter === 'week' ? 'primary' : 'default'" @click="setFilter('week')"
-          >Tuần này</ElButton
-        >
-        <ElButton :type="filter === 'month' ? 'primary' : 'default'" @click="setFilter('month')"
-          >Tháng này</ElButton
-        >
-      </ElButtonGroup>
-    </div>
-
-    <div v-if="isLoading" class="mt-4">
-      <ElSkeleton :rows="4" animated />
-    </div>
-    <div v-else-if="list.length === 0" class="empty-state">
-      <ArtSvgIcon icon="ri:shield-check-line" class="text-4xl" />
-      <span>Không có cảnh báo tồn đọng nào</span>
-      <small>Tất cả 5 phân hệ đang vận hành ổn định</small>
-    </div>
-    <ElScrollbar v-else class="alert-scroll">
-      <div
-        v-for="(item, index) in list"
-        :key="index"
-        class="alert-row"
-        :class="`alert-row--${item.priority}`"
-      >
-        <div class="alert-row__icon-wrap" :class="`alert-row__icon-wrap--${item.priority}`">
-          <span class="alert-row__emoji">{{ CATEGORY_EMOJI[item.category] ?? '📌' }}</span>
-        </div>
-        <div class="alert-row__body">
-          <div class="alert-row__title">{{ item.title }}</div>
-          <div class="alert-row__meta">
-            <el-tag :type="item.priority" size="small" effect="light" round>
-              {{ CATEGORY_LABELS[item.category] ?? item.category }}
-            </el-tag>
-            <span class="alert-row__time">{{ item.timeAgo }}</span>
-          </div>
-        </div>
-        <RouterLink :to="item.actionUrl" class="alert-row__action">
-          Xử lý <ArtSvgIcon icon="ri:arrow-right-line" class="text-xs" />
-        </RouterLink>
-      </div>
-    </ElScrollbar>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch } from 'vue';
 import { RouterLink } from 'vue-router';
@@ -236,6 +173,69 @@ watch(
   }
 );
 </script>
+
+<template>
+  <div class="dashboard-panel mb-5">
+    <div class="panel-header">
+      <div class="panel-header__left">
+        <div class="panel-icon panel-icon--red">
+          <ArtSvgIcon icon="ri:alarm-warning-line" class="text-2xl" />
+        </div>
+        <div>
+          <h4 class="panel-title">Cảnh báo Đa Phân hệ</h4>
+          <p class="panel-desc">
+            Cần xử lý gấp:
+            <span class="alert-total">{{ totalAlerts }}</span> vấn đề trên 5 phân hệ
+          </p>
+        </div>
+      </div>
+      <ElButtonGroup size="small">
+        <ElButton :type="filter === 'day' ? 'primary' : 'default'" @click="setFilter('day')"
+          >Hôm nay</ElButton
+        >
+        <ElButton :type="filter === 'week' ? 'primary' : 'default'" @click="setFilter('week')"
+          >Tuần này</ElButton
+        >
+        <ElButton :type="filter === 'month' ? 'primary' : 'default'" @click="setFilter('month')"
+          >Tháng này</ElButton
+        >
+      </ElButtonGroup>
+    </div>
+
+    <div v-if="isLoading" class="mt-4">
+      <ElSkeleton :rows="4" animated />
+    </div>
+    <div v-else-if="list.length === 0" class="empty-state">
+      <ArtSvgIcon icon="ri:shield-check-line" class="text-4xl" />
+      <span>Không có cảnh báo tồn đọng nào</span>
+      <small>Tất cả 5 phân hệ đang vận hành ổn định</small>
+    </div>
+    <ElScrollbar v-else class="alert-scroll">
+      <div
+        v-for="(item, index) in list"
+        :key="index"
+        class="alert-row"
+        :class="`alert-row--${item.priority}`"
+      >
+        <div class="alert-row__icon-wrap" :class="`alert-row__icon-wrap--${item.priority}`">
+          <span class="alert-row__emoji">{{ CATEGORY_EMOJI[item.category] ?? '📌' }}</span>
+        </div>
+        <div class="alert-row__body">
+          <div class="alert-row__title">{{ item.title }}</div>
+          <div class="alert-row__meta">
+            <el-tag :type="item.priority" size="small" effect="light" round>
+              {{ CATEGORY_LABELS[item.category] ?? item.category }}
+            </el-tag>
+            <span class="alert-row__time">{{ item.timeAgo }}</span>
+          </div>
+        </div>
+        <RouterLink :to="item.actionUrl" class="alert-row__action">
+          Xử lý <ArtSvgIcon icon="ri:arrow-right-line" class="text-xs" />
+        </RouterLink>
+      </div>
+    </ElScrollbar>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .dashboard-panel {

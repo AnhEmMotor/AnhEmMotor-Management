@@ -1,3 +1,284 @@
+<script setup lang="ts">
+import { API_BASE_URL } from '@/config/endpoints';
+import { Permissions } from '@/domain/constants/permissions';
+import { ref } from 'vue';
+import {
+  Plus,
+  Download,
+  Phone,
+  Message,
+  Upload,
+  DocumentCopy,
+  Delete,
+  RefreshRight,
+  RefreshLeft,
+  ArrowDown,
+  SuccessFilled,
+  WarningFilled,
+  Help,
+} from '@element-plus/icons-vue';
+import { useSupplierTable } from '@/views/inventory/supplier/hooks/useSupplierTable';
+import { driver } from 'driver.js';
+import 'driver.js/dist/driver.css';
+
+defineOptions({ name: 'InventorySupplier' });
+
+const apiUrl = API_BASE_URL;
+
+const searchForm = ref({
+  name: '',
+  type: [] as string[],
+});
+
+const searchItems = ref([
+  {
+    key: 'name',
+    label: 'Từ khóa',
+    type: 'input',
+    placeholder: 'Tìm theo tên, SĐT, CCCD, địa chỉ...',
+  },
+  {
+    key: 'type',
+    label: 'Đối tác',
+    type: 'select',
+    props: {
+      options: [] as { label: string; value: string }[],
+      multiple: true,
+      collapseTags: true,
+      filterable: true,
+      clearable: true,
+      placeholder: 'Chọn loại đối tác...',
+    },
+  },
+]);
+
+const formatDateTime = (val: string | null | undefined) => {
+  if (!val) return 'Chưa có cập nhật';
+  return new Date(val).toLocaleString('vi-VN');
+};
+
+const startTour = () => {
+  const driverObj = driver({
+    showProgress: true,
+    animate: true,
+    nextBtnText: 'Tiếp theo',
+    prevBtnText: 'Quay lại',
+    doneBtnText: 'Hoàn thành',
+    steps: [
+      {
+        element: '#tour-stats',
+        popover: {
+          title: 'Thống kê tổng quan',
+          description: 'Khu vực này hiển thị các thông tin thống kê chung về các loại đối tác.',
+          side: 'bottom',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-search',
+        popover: {
+          title: 'Tìm kiếm',
+          description:
+            'Sử dụng thanh tìm kiếm để nhanh chóng lọc các đối tác theo từ khóa hoặc phân loại.',
+          side: 'bottom',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-add-btn',
+        popover: {
+          title: 'Thêm mới',
+          description: 'Nhấn vào đây để tạo một đối tác mới trên hệ thống.',
+          side: 'bottom',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-table',
+        popover: {
+          title: 'Danh sách đối tác',
+          description:
+            'Bảng hiển thị chi tiết các đối tác. Bạn có thể chọn nhiều dòng để thao tác nhanh.',
+          side: 'top',
+          align: 'start',
+        },
+      },
+    ],
+  });
+  driverObj.drive();
+};
+
+const startDialogTour = () => {
+  const driverObj = driver({
+    showProgress: true,
+    animate: true,
+    nextBtnText: 'Tiếp theo',
+    prevBtnText: 'Quay lại',
+    doneBtnText: 'Hoàn thành',
+    steps: [
+      {
+        element: '#tour-form-type',
+        popover: {
+          title: 'Loại đối tác',
+          description: 'Bắt buộc chọn loại đối tác.',
+          side: 'right',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-form-name',
+        popover: {
+          title: 'Tên đối tác',
+          description: 'Nhập tên của đối tác (bắt buộc).',
+          side: 'right',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-form-phone',
+        popover: {
+          title: 'Điện thoại',
+          description: 'Số điện thoại liên hệ.',
+          side: 'right',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-form-email',
+        popover: {
+          title: 'Email',
+          description: 'Địa chỉ email liên hệ.',
+          side: 'right',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-form-actions',
+        popover: {
+          title: 'Thao tác',
+          description: 'Nhấn Xác nhận để lưu thay đổi hoặc Hủy để đóng.',
+          side: 'top',
+          align: 'end',
+        },
+      },
+    ],
+  });
+  driverObj.drive();
+};
+
+const startRestoreTour = () => {
+  const driverObj = driver({
+    showProgress: true,
+    animate: true,
+    nextBtnText: 'Tiếp theo',
+    prevBtnText: 'Quay lại',
+    doneBtnText: 'Hoàn thành',
+    steps: [
+      {
+        element: '#tour-restore-desc',
+        popover: {
+          title: 'Hướng dẫn khôi phục',
+          description: 'Danh sách các đối tác đã xóa sẽ hiển thị tại đây.',
+          side: 'bottom',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-restore-table',
+        popover: {
+          title: 'Chọn đối tác',
+          description: 'Tích chọn vào các đối tác mà bạn muốn khôi phục lại.',
+          side: 'top',
+          align: 'start',
+        },
+      },
+      {
+        element: '#tour-restore-actions',
+        popover: {
+          title: 'Thực hiện khôi phục',
+          description: "Sau khi chọn, nhấn nút 'Khôi phục đã chọn' để hoàn tất.",
+          side: 'top',
+          align: 'end',
+        },
+      },
+    ],
+  });
+  driverObj.drive();
+};
+
+const {
+  data,
+  loading,
+  pagination,
+  columns: baseColumns,
+  columnChecks,
+  handleSizeChange,
+  handleCurrentChange,
+  handleSearch,
+  handleReset,
+  refreshData,
+  stats,
+  partnerTypes,
+
+  selectedRows,
+  handleSelectionChange,
+  handleDeleteMany,
+  handleCloneMany,
+
+  restoreDialogVisible,
+  deletedSuppliersData,
+  deletedSuppliersLoading,
+  selectedDeletedSuppliers,
+  handleDeletedSelectionChange,
+  openRestoreDialog,
+  handleRestoreMany,
+
+  importing,
+  importResultData,
+  importResultDialogVisible,
+  handleImport,
+  handleDownloadTemplate,
+
+  dialogVisible,
+  dialogTitle,
+  formData,
+  submitting,
+  handleAdd,
+  handleEdit,
+  handleDelete,
+  submitForm,
+
+  exporting,
+  handleExport,
+} = useSupplierTable();
+
+import { watchEffect } from 'vue';
+watchEffect(() => {
+  if (partnerTypes.value && searchItems.value[1].props) {
+    searchItems.value[1].props.options = partnerTypes.value.map((pt) => ({
+      label: pt.name,
+      value: pt.key,
+    }));
+  }
+});
+
+const getPartnerTypeTag = (type: string) => {
+  const partnerType = partnerTypes.value.find((pt) => pt.key === type);
+  if (!partnerType) return 'info';
+  return type === 'supplier' ? 'primary' : type === 'financial' ? 'success' : 'warning';
+};
+
+const getPartnerTypeName = (type: string) => {
+  const partnerType = partnerTypes.value.find((pt) => pt.key === type);
+  return partnerType?.name || type;
+};
+
+const columns = ref([
+  { type: 'selection' as const, width: 50, align: 'center' },
+  ...baseColumns.value,
+]);
+</script>
+
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
     <div id="tour-stats" class="resp-stats-3 grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -338,287 +619,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { API_BASE_URL } from '@/config/endpoints';
-import { Permissions } from '@/domain/constants/permissions';
-import { ref } from 'vue';
-import {
-  Plus,
-  Download,
-  Phone,
-  Message,
-  Upload,
-  DocumentCopy,
-  Delete,
-  RefreshRight,
-  RefreshLeft,
-  ArrowDown,
-  SuccessFilled,
-  WarningFilled,
-  Help,
-} from '@element-plus/icons-vue';
-import { useSupplierTable } from '@/views/inventory/supplier/hooks/useSupplierTable';
-import { driver } from 'driver.js';
-import 'driver.js/dist/driver.css';
-
-defineOptions({ name: 'InventorySupplier' });
-
-const apiUrl = API_BASE_URL;
-
-const searchForm = ref({
-  name: '',
-  type: [] as string[],
-});
-
-const searchItems = ref([
-  {
-    key: 'name',
-    label: 'Từ khóa',
-    type: 'input',
-    placeholder: 'Tìm theo tên, SĐT, CCCD, địa chỉ...',
-  },
-  {
-    key: 'type',
-    label: 'Đối tác',
-    type: 'select',
-    props: {
-      options: [] as { label: string; value: string }[],
-      multiple: true,
-      collapseTags: true,
-      filterable: true,
-      clearable: true,
-      placeholder: 'Chọn loại đối tác...',
-    },
-  },
-]);
-
-const formatDateTime = (val: string | null | undefined) => {
-  if (!val) return 'Chưa có cập nhật';
-  return new Date(val).toLocaleString('vi-VN');
-};
-
-const startTour = () => {
-  const driverObj = driver({
-    showProgress: true,
-    animate: true,
-    nextBtnText: 'Tiếp theo',
-    prevBtnText: 'Quay lại',
-    doneBtnText: 'Hoàn thành',
-    steps: [
-      {
-        element: '#tour-stats',
-        popover: {
-          title: 'Thống kê tổng quan',
-          description: 'Khu vực này hiển thị các thông tin thống kê chung về các loại đối tác.',
-          side: 'bottom',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-search',
-        popover: {
-          title: 'Tìm kiếm',
-          description:
-            'Sử dụng thanh tìm kiếm để nhanh chóng lọc các đối tác theo từ khóa hoặc phân loại.',
-          side: 'bottom',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-add-btn',
-        popover: {
-          title: 'Thêm mới',
-          description: 'Nhấn vào đây để tạo một đối tác mới trên hệ thống.',
-          side: 'bottom',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-table',
-        popover: {
-          title: 'Danh sách đối tác',
-          description:
-            'Bảng hiển thị chi tiết các đối tác. Bạn có thể chọn nhiều dòng để thao tác nhanh.',
-          side: 'top',
-          align: 'start',
-        },
-      },
-    ],
-  });
-  driverObj.drive();
-};
-
-const startDialogTour = () => {
-  const driverObj = driver({
-    showProgress: true,
-    animate: true,
-    nextBtnText: 'Tiếp theo',
-    prevBtnText: 'Quay lại',
-    doneBtnText: 'Hoàn thành',
-    steps: [
-      {
-        element: '#tour-form-type',
-        popover: {
-          title: 'Loại đối tác',
-          description: 'Bắt buộc chọn loại đối tác.',
-          side: 'right',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-form-name',
-        popover: {
-          title: 'Tên đối tác',
-          description: 'Nhập tên của đối tác (bắt buộc).',
-          side: 'right',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-form-phone',
-        popover: {
-          title: 'Điện thoại',
-          description: 'Số điện thoại liên hệ.',
-          side: 'right',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-form-email',
-        popover: {
-          title: 'Email',
-          description: 'Địa chỉ email liên hệ.',
-          side: 'right',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-form-actions',
-        popover: {
-          title: 'Thao tác',
-          description: 'Nhấn Xác nhận để lưu thay đổi hoặc Hủy để đóng.',
-          side: 'top',
-          align: 'end',
-        },
-      },
-    ],
-  });
-  driverObj.drive();
-};
-
-const startRestoreTour = () => {
-  const driverObj = driver({
-    showProgress: true,
-    animate: true,
-    nextBtnText: 'Tiếp theo',
-    prevBtnText: 'Quay lại',
-    doneBtnText: 'Hoàn thành',
-    steps: [
-      {
-        element: '#tour-restore-desc',
-        popover: {
-          title: 'Hướng dẫn khôi phục',
-          description: 'Danh sách các đối tác đã xóa sẽ hiển thị tại đây.',
-          side: 'bottom',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-restore-table',
-        popover: {
-          title: 'Chọn đối tác',
-          description: 'Tích chọn vào các đối tác mà bạn muốn khôi phục lại.',
-          side: 'top',
-          align: 'start',
-        },
-      },
-      {
-        element: '#tour-restore-actions',
-        popover: {
-          title: 'Thực hiện khôi phục',
-          description: "Sau khi chọn, nhấn nút 'Khôi phục đã chọn' để hoàn tất.",
-          side: 'top',
-          align: 'end',
-        },
-      },
-    ],
-  });
-  driverObj.drive();
-};
-
-const {
-  data,
-  loading,
-  pagination,
-  columns: baseColumns,
-  columnChecks,
-  handleSizeChange,
-  handleCurrentChange,
-  handleSearch,
-  handleReset,
-  refreshData,
-  stats,
-  partnerTypes,
-
-  selectedRows,
-  handleSelectionChange,
-  handleDeleteMany,
-  handleCloneMany,
-
-  restoreDialogVisible,
-  deletedSuppliersData,
-  deletedSuppliersLoading,
-  selectedDeletedSuppliers,
-  handleDeletedSelectionChange,
-  openRestoreDialog,
-  handleRestoreMany,
-
-  importing,
-  importResultData,
-  importResultDialogVisible,
-  handleImport,
-  handleDownloadTemplate,
-
-  dialogVisible,
-  dialogTitle,
-  formData,
-  submitting,
-  handleAdd,
-  handleEdit,
-  handleDelete,
-  submitForm,
-
-  exporting,
-  handleExport,
-} = useSupplierTable();
-
-import { watchEffect } from 'vue';
-watchEffect(() => {
-  if (partnerTypes.value && searchItems.value[1].props) {
-    searchItems.value[1].props.options = partnerTypes.value.map((pt) => ({
-      label: pt.name,
-      value: pt.key,
-    }));
-  }
-});
-
-const getPartnerTypeTag = (type: string) => {
-  const partnerType = partnerTypes.value.find((pt) => pt.key === type);
-  if (!partnerType) return 'info';
-  return type === 'supplier' ? 'primary' : type === 'financial' ? 'success' : 'warning';
-};
-
-const getPartnerTypeName = (type: string) => {
-  const partnerType = partnerTypes.value.find((pt) => pt.key === type);
-  return partnerType?.name || type;
-};
-
-const columns = ref([
-  { type: 'selection' as const, width: 50, align: 'center' },
-  ...baseColumns.value,
-]);
-</script>
 
 <style scoped>
 .art-table-card :deep(.el-card__header) {

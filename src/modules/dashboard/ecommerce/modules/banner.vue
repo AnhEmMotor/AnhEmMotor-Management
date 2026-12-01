@@ -1,3 +1,14 @@
+<script setup lang="ts">
+import bannerCover from '@imgs/login/lf_icon2.webp';
+import { useUserStore } from '@/application/store/user';
+
+const userStore = useUserStore();
+
+const userInfo = computed(() => userStore.getUserInfo);
+
+const handleBannerClick = (): void => {};
+</script>
+
 <template>
   <ArtBasicBanner
     class="justify-center !h-53 mb-5 max-sm:!pt-8 max-sm:!h-48 max-sm:mb-4"
@@ -48,14 +59,3 @@
     </div>
   </ArtBasicBanner>
 </template>
-
-<script setup lang="ts">
-import bannerCover from '@imgs/login/lf_icon2.webp';
-import { useUserStore } from '@/application/store/user';
-
-const userStore = useUserStore();
-
-const userInfo = computed(() => userStore.getUserInfo);
-
-const handleBannerClick = (): void => {};
-</script>

@@ -1,93 +1,3 @@
-<template>
-  <div class="resp-page expense-management">
-    <div
-      class="reporting-actions resp-search mb-4 flex items-center justify-between flex-nowrap overflow-x-auto gap-3"
-    >
-      <ElInput
-        v-model="searchInput"
-        placeholder="Tìm kiếm tên khoản chi..."
-        clearable
-        style="width: 300px"
-        @clear="onSearch"
-        @keyup.enter="onSearch"
-      >
-        <template #prefix>
-          <ElIcon><Search /></ElIcon>
-        </template>
-      </ElInput>
-      <ElButton type="primary" @click="openCreateForm">
-        <ElIcon><Plus /></ElIcon>
-        Thêm khoản chi
-      </ElButton>
-      <ElButton type="success" @click="exportExpenseExcel">
-        <ArtSvgIcon icon="ri:file-excel-2-line" />
-        Xuất Excel
-      </ElButton>
-    </div>
-
-    <ElTable
-      :data="tableExpenses"
-      class="reporting-table resp-table"
-      v-loading="props.loading"
-      empty-text="Không có dữ liệu chi phí"
-    >
-      <ElTableColumn prop="expenseDate" label="Ngày ghi nhận" min-width="140">
-        <template #default="{ row }">
-          {{ formatDate(row.expenseDate) }}
-        </template>
-      </ElTableColumn>
-      <ElTableColumn prop="name" label="Tên khoản chi" min-width="220" />
-      <ElTableColumn prop="category" label="Phân loại" min-width="150">
-        <template #default="{ row }">
-          <ElTag :type="row.category === 0 ? 'danger' : 'warning'" effect="light" round>
-            {{ row.category === 0 ? 'Chi phí cố định' : 'Chi phí biến đổi' }}
-          </ElTag>
-        </template>
-      </ElTableColumn>
-      <ElTableColumn prop="amount" label="Số tiền (VNĐ)" min-width="150" align="right">
-        <template #default="{ row }">{{ formatCurrency(row.amount) }}</template>
-      </ElTableColumn>
-      <ElTableColumn prop="note" label="Ghi chú" min-width="220" />
-      <ElTableColumn label="Hành động" width="120" align="center">
-        <template #default="{ row }">
-          <ElButton type="primary" link @click="editExpense(row as Expense)">Sửa</ElButton>
-          <ElButton type="danger" link @click="deleteExpense((row as Expense).id)">Xóa</ElButton>
-        </template>
-      </ElTableColumn>
-    </ElTable>
-
-    <div class="flex justify-end mt-4">
-      <ElPagination
-        v-model:current-page="currentPage"
-        v-model:page-size="pageSize"
-        :page-sizes="[10, 20, 50]"
-        :total="paginatedTotal"
-        layout="total, sizes, prev, pager, next, jumper"
-        @size-change="fetchExpenses"
-        @current-change="fetchExpenses"
-      />
-    </div>
-
-    <ElDialog
-      v-if="isFormVisible"
-      v-model="isFormVisible"
-      :title="dialogTitle"
-      width="520px"
-      class="reporting-dialog resp-dialog"
-      destroy-on-close
-      align-center
-    >
-      <ExpenseForm
-        :mode="formMode"
-        :expense-id="editingId"
-        :initial-data="editingData"
-        @close="closeForm"
-        @submit="handleFormSubmit"
-      />
-    </ElDialog>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue';
 import { ElMessageBox } from 'element-plus';
@@ -281,3 +191,93 @@ function formatDate(dateStr: string) {
 
 onMounted(fetchExpenses);
 </script>
+
+<template>
+  <div class="resp-page expense-management">
+    <div
+      class="reporting-actions resp-search mb-4 flex items-center justify-between flex-nowrap overflow-x-auto gap-3"
+    >
+      <ElInput
+        v-model="searchInput"
+        placeholder="Tìm kiếm tên khoản chi..."
+        clearable
+        style="width: 300px"
+        @clear="onSearch"
+        @keyup.enter="onSearch"
+      >
+        <template #prefix>
+          <ElIcon><Search /></ElIcon>
+        </template>
+      </ElInput>
+      <ElButton type="primary" @click="openCreateForm">
+        <ElIcon><Plus /></ElIcon>
+        Thêm khoản chi
+      </ElButton>
+      <ElButton type="success" @click="exportExpenseExcel">
+        <ArtSvgIcon icon="ri:file-excel-2-line" />
+        Xuất Excel
+      </ElButton>
+    </div>
+
+    <ElTable
+      :data="tableExpenses"
+      class="reporting-table resp-table"
+      v-loading="props.loading"
+      empty-text="Không có dữ liệu chi phí"
+    >
+      <ElTableColumn prop="expenseDate" label="Ngày ghi nhận" min-width="140">
+        <template #default="{ row }">
+          {{ formatDate(row.expenseDate) }}
+        </template>
+      </ElTableColumn>
+      <ElTableColumn prop="name" label="Tên khoản chi" min-width="220" />
+      <ElTableColumn prop="category" label="Phân loại" min-width="150">
+        <template #default="{ row }">
+          <ElTag :type="row.category === 0 ? 'danger' : 'warning'" effect="light" round>
+            {{ row.category === 0 ? 'Chi phí cố định' : 'Chi phí biến đổi' }}
+          </ElTag>
+        </template>
+      </ElTableColumn>
+      <ElTableColumn prop="amount" label="Số tiền (VNĐ)" min-width="150" align="right">
+        <template #default="{ row }">{{ formatCurrency(row.amount) }}</template>
+      </ElTableColumn>
+      <ElTableColumn prop="note" label="Ghi chú" min-width="220" />
+      <ElTableColumn label="Hành động" width="120" align="center">
+        <template #default="{ row }">
+          <ElButton type="primary" link @click="editExpense(row as Expense)">Sửa</ElButton>
+          <ElButton type="danger" link @click="deleteExpense((row as Expense).id)">Xóa</ElButton>
+        </template>
+      </ElTableColumn>
+    </ElTable>
+
+    <div class="flex justify-end mt-4">
+      <ElPagination
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :page-sizes="[10, 20, 50]"
+        :total="paginatedTotal"
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="fetchExpenses"
+        @current-change="fetchExpenses"
+      />
+    </div>
+
+    <ElDialog
+      v-if="isFormVisible"
+      v-model="isFormVisible"
+      :title="dialogTitle"
+      width="520px"
+      class="reporting-dialog resp-dialog"
+      destroy-on-close
+      align-center
+    >
+      <ExpenseForm
+        :mode="formMode"
+        :expense-id="editingId"
+        :initial-data="editingData"
+        @close="closeForm"
+        @submit="handleFormSubmit"
+      />
+    </ElDialog>
+  </div>
+</template>

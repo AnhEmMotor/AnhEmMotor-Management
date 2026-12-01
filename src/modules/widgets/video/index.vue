@@ -1,3 +1,15 @@
+<script setup lang="ts">
+import lockImg from '@imgs/lock/bg_dark.webp';
+
+defineOptions({ name: 'WidgetsVideo' });
+
+const videoUrl = ref(
+  '//lf3-static.bytednsdoc.com/obj/eden-cn/nupenuvpxnuvo/xgplayer_doc/xgplayer-demo.mp4'
+);
+
+const posterUrl = ref(lockImg);
+</script>
+
 <template>
   <div class="resp-page page-content">
     <div class="max-w-150">
@@ -12,15 +24,3 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import lockImg from '@imgs/lock/bg_dark.webp';
-
-defineOptions({ name: 'WidgetsVideo' });
-
-const videoUrl = ref(
-  '//lf3-static.bytednsdoc.com/obj/eden-cn/nupenuvpxnuvo/xgplayer_doc/xgplayer-demo.mp4'
-);
-
-const posterUrl = ref(lockImg);
-</script>

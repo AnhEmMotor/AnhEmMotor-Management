@@ -1,61 +1,3 @@
-<template>
-  <div class="art-card p-5 h-[27.8rem] mb-5 overflow-hidden max-sm:mb-4">
-    <div class="art-card-header">
-      <div class="title">
-        <h4>{{ $t('dashboard.ecommerce.hotProducts') }}</h4>
-        <p>{{ $t('dashboard.ecommerce.monthlySales') }}</p>
-      </div>
-    </div>
-
-    <ElScrollbar style="height: 21.55rem" class="w-full">
-      <ArtTable
-        :data="tableData"
-        style="margin-top: 0 !important"
-        :border="false"
-        :stripe="false"
-        :header-cell-style="{ background: 'transparent' }"
-      >
-        <template #default>
-          <ElTableColumn :label="$t('dashboard.ecommerce.product')" prop="product" width="220px">
-            <template #default="scope">
-              <div class="flex-c">
-                <img class="size-12.5 object-cover rounded-md" :src="scope.row.image" />
-                <div class="flex flex-col ml-3">
-                  <div class="font-medium">{{ scope.row.name }}</div>
-                  <div class="text-xs text-slate-500">
-                    {{ scope.row.category }}
-                  </div>
-                </div>
-              </div>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn :label="$t('dashboard.ecommerce.price')" prop="price">
-            <template #default="scope">
-              <span class="font-semibold">¥{{ scope.row.price.toLocaleString() }}</span>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn :label="$t('dashboard.ecommerce.stock')" prop="stock">
-            <template #default="scope">
-              <div
-                class="inline-block px-2 py-1 text-xs font-medium rounded"
-                :class="getStockClass(scope.row.stock)"
-              >
-                {{ getStockStatus(scope.row.stock) }}
-              </div>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn :label="$t('dashboard.ecommerce.sales')" prop="sales" />
-          <ElTableColumn :label="$t('dashboard.ecommerce.salesTrend')" width="240">
-            <template #default="scope">
-              <ElProgress :percentage="scope.row.pro" :color="scope.row.color" :stroke-width="4" />
-            </template>
-          </ElTableColumn>
-        </template>
-      </ArtTable>
-    </ElScrollbar>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 const { t } = useI18n();
@@ -180,3 +122,61 @@ onMounted(() => {
   addAnimation();
 });
 </script>
+
+<template>
+  <div class="art-card p-5 h-[27.8rem] mb-5 overflow-hidden max-sm:mb-4">
+    <div class="art-card-header">
+      <div class="title">
+        <h4>{{ $t('dashboard.ecommerce.hotProducts') }}</h4>
+        <p>{{ $t('dashboard.ecommerce.monthlySales') }}</p>
+      </div>
+    </div>
+
+    <ElScrollbar style="height: 21.55rem" class="w-full">
+      <ArtTable
+        :data="tableData"
+        style="margin-top: 0 !important"
+        :border="false"
+        :stripe="false"
+        :header-cell-style="{ background: 'transparent' }"
+      >
+        <template #default>
+          <ElTableColumn :label="$t('dashboard.ecommerce.product')" prop="product" width="220px">
+            <template #default="scope">
+              <div class="flex-c">
+                <img class="size-12.5 object-cover rounded-md" :src="scope.row.image" />
+                <div class="flex flex-col ml-3">
+                  <div class="font-medium">{{ scope.row.name }}</div>
+                  <div class="text-xs text-slate-500">
+                    {{ scope.row.category }}
+                  </div>
+                </div>
+              </div>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn :label="$t('dashboard.ecommerce.price')" prop="price">
+            <template #default="scope">
+              <span class="font-semibold">¥{{ scope.row.price.toLocaleString() }}</span>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn :label="$t('dashboard.ecommerce.stock')" prop="stock">
+            <template #default="scope">
+              <div
+                class="inline-block px-2 py-1 text-xs font-medium rounded"
+                :class="getStockClass(scope.row.stock)"
+              >
+                {{ getStockStatus(scope.row.stock) }}
+              </div>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn :label="$t('dashboard.ecommerce.sales')" prop="sales" />
+          <ElTableColumn :label="$t('dashboard.ecommerce.salesTrend')" width="240">
+            <template #default="scope">
+              <ElProgress :percentage="scope.row.pro" :color="scope.row.color" :stroke-width="4" />
+            </template>
+          </ElTableColumn>
+        </template>
+      </ArtTable>
+    </ElScrollbar>
+  </div>
+</template>

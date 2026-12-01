@@ -1,3 +1,181 @@
+<script setup lang="ts">
+import { computed, onActivated, onMounted, ref } from 'vue';
+import { useDebounceFn } from '@vueuse/core';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { router } from '@/router';
+import { NewsApi } from '@/api/marketing';
+import { useCommon } from '@/common/composables/useCommon';
+import { formatImageUrl } from '@/common/utils/image';
+
+defineOptions({ name: 'ArticleListAnalytics' });
+
+interface ArticleListItem {
+  id: number;
+  title: string;
+  slug: string;
+  categoryName?: string | null;
+  coverImageUrl?: string | null;
+  authorName?: string | null;
+  metaDescription?: string | null;
+  publishedDate?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  isPublished: boolean;
+}
+
+interface ArticleListResponse {
+  items?: ArticleListItem[];
+  totalCount?: number;
+}
+
+const DEFAULT_PAGE_SIZE = 10;
+
+const searchVal = ref('');
+const currentPage = ref(1);
+const pageSize = ref(DEFAULT_PAGE_SIZE);
+const total = ref(0);
+const loading = ref(false);
+const loadError = ref('');
+const failedImages = ref(new Set<number>());
+const articleList = ref<ArticleListItem[]>([]);
+
+const showEmpty = computed(() => articleList.value.length === 0 && !loading.value);
+const publishedOnPage = computed(() => articleList.value.filter((item) => item.isPublished).length);
+const draftsOnPage = computed(() => articleList.value.filter((item) => !item.isPublished).length);
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)));
+const pageStart = computed(() =>
+  total.value === 0 ? 0 : (currentPage.value - 1) * pageSize.value + 1
+);
+const pageEnd = computed(() => Math.min(currentPage.value * pageSize.value, total.value));
+
+const getStatusClasses = (isPublished: boolean) =>
+  isPublished ? 'article-status--published' : 'article-status--draft';
+
+const formatDate = (value?: string | null) => {
+  if (!value) return 'Chưa cập nhật';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Chưa cập nhật';
+  return new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date);
+};
+
+const getDescription = (item: ArticleListItem) =>
+  item.metaDescription?.trim() ||
+  'Bài viết chưa có mô tả ngắn. Hãy bổ sung mô tả để người quản lý nhận biết nội dung nhanh hơn.';
+
+const getTitleInitial = (title: string) => title.trim().charAt(0).toLocaleUpperCase('vi-VN') || 'A';
+
+const markImageFailed = (id: number) => {
+  failedImages.value = new Set(failedImages.value).add(id);
+};
+
+const normalizeSearchTerm = (value: string) => value.trim().replace(/[(),|]/g, ' ');
+
+const fetchList = async () => {
+  try {
+    loading.value = true;
+    loadError.value = '';
+    failedImages.value = new Set();
+    const searchTerm = normalizeSearchTerm(searchVal.value);
+    const response = (await NewsApi.getList({
+      current: currentPage.value,
+      size: pageSize.value,
+      Filters: searchTerm ? `Title@=*${searchTerm}` : undefined,
+      Sorts: '-CreatedAt',
+    })) as ArticleListResponse | ArticleListItem[];
+    const items = Array.isArray(response) ? response : response.items || [];
+    articleList.value = items;
+    total.value = Array.isArray(response) ? response.length : response.totalCount || items.length;
+  } catch {
+    articleList.value = [];
+    total.value = 0;
+    loadError.value = 'Kết nối tới máy chủ thất bại. Vui lòng kiểm tra dịch vụ backend và thử lại.';
+    ElMessage.error('Không thể lấy danh sách bài viết');
+  } finally {
+    loading.value = false;
+  }
+};
+
+const debouncedSearch = useDebounceFn(() => {
+  currentPage.value = 1;
+  fetchList();
+}, 350);
+
+const searchArticle = () => {
+  debouncedSearch();
+};
+
+const runSearchNow = () => {
+  currentPage.value = 1;
+  fetchList();
+};
+
+const clearSearch = () => {
+  searchVal.value = '';
+  currentPage.value = 1;
+  fetchList();
+};
+
+const handleCurrentChange = (page: number) => {
+  currentPage.value = page;
+  useCommon().scrollToTop();
+  fetchList();
+};
+
+const handleSizeChange = (size: number) => {
+  pageSize.value = size;
+  currentPage.value = 1;
+  fetchList();
+};
+
+const toEdit = (item: ArticleListItem) =>
+  router.push({
+    name: 'ArticlePublish',
+    query: { id: item.id, slug: item.slug },
+  });
+
+const toAddArticle = () => router.push({ name: 'ArticlePublish' });
+
+const toDelete = async (item: ArticleListItem) => {
+  try {
+    await ElMessageBox.confirm(
+      `Bạn có chắc chắn muốn xóa bài viết “${item.title}”?`,
+      'Xác nhận xóa',
+      {
+        confirmButtonText: 'Xóa bài viết',
+        cancelButtonText: 'Hủy',
+        type: 'warning',
+      }
+    );
+  } catch {
+    return;
+  }
+
+  try {
+    await NewsApi.delete(item.id);
+    if (articleList.value.length === 1 && currentPage.value > 1) {
+      currentPage.value -= 1;
+    }
+    await fetchList();
+    ElMessage.success('Đã xóa bài viết');
+  } catch {
+    ElMessage.error('Không thể xóa bài viết');
+  }
+};
+
+onMounted(() => {
+  useCommon().scrollToTop();
+  fetchList();
+});
+
+onActivated(() => {
+  fetchList();
+});
+</script>
+
 <template>
   <main class="article-list-page">
     <section class="article-hero">
@@ -201,184 +379,6 @@
     </section>
   </main>
 </template>
-
-<script setup lang="ts">
-import { computed, onActivated, onMounted, ref } from 'vue';
-import { useDebounceFn } from '@vueuse/core';
-import { ElMessage, ElMessageBox } from 'element-plus';
-import { router } from '@/router';
-import { NewsApi } from '@/api/marketing';
-import { useCommon } from '@/common/composables/useCommon';
-import { formatImageUrl } from '@/common/utils/image';
-
-defineOptions({ name: 'ArticleListAnalytics' });
-
-interface ArticleListItem {
-  id: number;
-  title: string;
-  slug: string;
-  categoryName?: string | null;
-  coverImageUrl?: string | null;
-  authorName?: string | null;
-  metaDescription?: string | null;
-  publishedDate?: string | null;
-  createdAt?: string | null;
-  updatedAt?: string | null;
-  isPublished: boolean;
-}
-
-interface ArticleListResponse {
-  items?: ArticleListItem[];
-  totalCount?: number;
-}
-
-const DEFAULT_PAGE_SIZE = 10;
-
-const searchVal = ref('');
-const currentPage = ref(1);
-const pageSize = ref(DEFAULT_PAGE_SIZE);
-const total = ref(0);
-const loading = ref(false);
-const loadError = ref('');
-const failedImages = ref(new Set<number>());
-const articleList = ref<ArticleListItem[]>([]);
-
-const showEmpty = computed(() => articleList.value.length === 0 && !loading.value);
-const publishedOnPage = computed(() => articleList.value.filter((item) => item.isPublished).length);
-const draftsOnPage = computed(() => articleList.value.filter((item) => !item.isPublished).length);
-const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)));
-const pageStart = computed(() =>
-  total.value === 0 ? 0 : (currentPage.value - 1) * pageSize.value + 1
-);
-const pageEnd = computed(() => Math.min(currentPage.value * pageSize.value, total.value));
-
-const getStatusClasses = (isPublished: boolean) =>
-  isPublished ? 'article-status--published' : 'article-status--draft';
-
-const formatDate = (value?: string | null) => {
-  if (!value) return 'Chưa cập nhật';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Chưa cập nhật';
-  return new Intl.DateTimeFormat('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(date);
-};
-
-const getDescription = (item: ArticleListItem) =>
-  item.metaDescription?.trim() ||
-  'Bài viết chưa có mô tả ngắn. Hãy bổ sung mô tả để người quản lý nhận biết nội dung nhanh hơn.';
-
-const getTitleInitial = (title: string) => title.trim().charAt(0).toLocaleUpperCase('vi-VN') || 'A';
-
-const markImageFailed = (id: number) => {
-  failedImages.value = new Set(failedImages.value).add(id);
-};
-
-const normalizeSearchTerm = (value: string) => value.trim().replace(/[(),|]/g, ' ');
-
-const fetchList = async () => {
-  try {
-    loading.value = true;
-    loadError.value = '';
-    failedImages.value = new Set();
-    const searchTerm = normalizeSearchTerm(searchVal.value);
-    const response = (await NewsApi.getList({
-      current: currentPage.value,
-      size: pageSize.value,
-      Filters: searchTerm ? `Title@=*${searchTerm}` : undefined,
-      Sorts: '-CreatedAt',
-    })) as ArticleListResponse | ArticleListItem[];
-    const items = Array.isArray(response) ? response : response.items || [];
-    articleList.value = items;
-    total.value = Array.isArray(response) ? response.length : response.totalCount || items.length;
-  } catch {
-    articleList.value = [];
-    total.value = 0;
-    loadError.value = 'Kết nối tới máy chủ thất bại. Vui lòng kiểm tra dịch vụ backend và thử lại.';
-    ElMessage.error('Không thể lấy danh sách bài viết');
-  } finally {
-    loading.value = false;
-  }
-};
-
-const debouncedSearch = useDebounceFn(() => {
-  currentPage.value = 1;
-  fetchList();
-}, 350);
-
-const searchArticle = () => {
-  debouncedSearch();
-};
-
-const runSearchNow = () => {
-  currentPage.value = 1;
-  fetchList();
-};
-
-const clearSearch = () => {
-  searchVal.value = '';
-  currentPage.value = 1;
-  fetchList();
-};
-
-const handleCurrentChange = (page: number) => {
-  currentPage.value = page;
-  useCommon().scrollToTop();
-  fetchList();
-};
-
-const handleSizeChange = (size: number) => {
-  pageSize.value = size;
-  currentPage.value = 1;
-  fetchList();
-};
-
-const toEdit = (item: ArticleListItem) =>
-  router.push({
-    name: 'ArticlePublish',
-    query: { id: item.id, slug: item.slug },
-  });
-
-const toAddArticle = () => router.push({ name: 'ArticlePublish' });
-
-const toDelete = async (item: ArticleListItem) => {
-  try {
-    await ElMessageBox.confirm(
-      `Bạn có chắc chắn muốn xóa bài viết “${item.title}”?`,
-      'Xác nhận xóa',
-      {
-        confirmButtonText: 'Xóa bài viết',
-        cancelButtonText: 'Hủy',
-        type: 'warning',
-      }
-    );
-  } catch {
-    return;
-  }
-
-  try {
-    await NewsApi.delete(item.id);
-    if (articleList.value.length === 1 && currentPage.value > 1) {
-      currentPage.value -= 1;
-    }
-    await fetchList();
-    ElMessage.success('Đã xóa bài viết');
-  } catch {
-    ElMessage.error('Không thể xóa bài viết');
-  }
-};
-
-onMounted(() => {
-  useCommon().scrollToTop();
-  fetchList();
-});
-
-onActivated(() => {
-  fetchList();
-});
-</script>
 
 <style lang="scss" scoped>
 .article-list-page {

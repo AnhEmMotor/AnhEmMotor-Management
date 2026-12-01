@@ -1,3 +1,40 @@
+<script setup lang="ts">
+import { useFastEnter } from '@/common/composables/useFastEnter';
+import type { FastEnterApplication, FastEnterQuickLink } from '@/types/config';
+
+defineOptions({ name: 'ArtFastEnter' });
+
+const router = useRouter();
+const popoverRef = ref();
+
+const { enabledApplications, enabledQuickLinks } = useFastEnter();
+
+const handleNavigate = (routeName?: string, link?: string): void => {
+  const targetPath = routeName || link;
+
+  if (!targetPath) {
+    console.warn('Điều hướngCauHinhvôhiệu：thiếuthiểuRoutingdanhtênhoặcliêntiếp');
+    return;
+  }
+
+  if (targetPath.startsWith('http')) {
+    window.open(targetPath, '_blank');
+  } else {
+    router.push({ name: targetPath });
+  }
+
+  popoverRef.value?.hide();
+};
+
+const handleApplicationClick = (application: FastEnterApplication): void => {
+  handleNavigate(application.routeName, application.link);
+};
+
+const handleQuickLinkClick = (quickLink: FastEnterQuickLink): void => {
+  handleNavigate(quickLink.routeName, quickLink.link);
+};
+</script>
+
 <template>
   <ElPopover
     ref="popoverRef"
@@ -62,40 +99,3 @@
     </div>
   </ElPopover>
 </template>
-
-<script setup lang="ts">
-import { useFastEnter } from '@/common/composables/useFastEnter';
-import type { FastEnterApplication, FastEnterQuickLink } from '@/types/config';
-
-defineOptions({ name: 'ArtFastEnter' });
-
-const router = useRouter();
-const popoverRef = ref();
-
-const { enabledApplications, enabledQuickLinks } = useFastEnter();
-
-const handleNavigate = (routeName?: string, link?: string): void => {
-  const targetPath = routeName || link;
-
-  if (!targetPath) {
-    console.warn('Điều hướngCauHinhvôhiệu：thiếuthiểuRoutingdanhtênhoặcliêntiếp');
-    return;
-  }
-
-  if (targetPath.startsWith('http')) {
-    window.open(targetPath, '_blank');
-  } else {
-    router.push({ name: targetPath });
-  }
-
-  popoverRef.value?.hide();
-};
-
-const handleApplicationClick = (application: FastEnterApplication): void => {
-  handleNavigate(application.routeName, application.link);
-};
-
-const handleQuickLinkClick = (quickLink: FastEnterQuickLink): void => {
-  handleNavigate(quickLink.routeName, quickLink.link);
-};
-</script>

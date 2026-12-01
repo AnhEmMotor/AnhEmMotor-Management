@@ -1,16 +1,3 @@
-<template>
-  <div class="report-placeholder">
-    <div class="report-placeholder__icon">
-      <ArtSvgIcon :icon="icon" />
-    </div>
-    <div class="report-placeholder__content">
-      <div class="report-placeholder__title">{{ title }}</div>
-      <p v-if="description">{{ description }}</p>
-      <code v-if="endpoint">{{ endpoint }}</code>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 defineOptions({ name: 'ReportPlaceholder' });
 
@@ -26,6 +13,19 @@ withDefaults(
   }
 );
 </script>
+
+<template>
+  <div class="report-placeholder">
+    <div class="report-placeholder__icon">
+      <ArtSvgIcon :icon="icon" />
+    </div>
+    <div class="report-placeholder__content">
+      <div class="report-placeholder__title">{{ title }}</div>
+      <p v-if="description">{{ description }}</p>
+      <code v-if="endpoint">{{ endpoint }}</code>
+    </div>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .report-placeholder {

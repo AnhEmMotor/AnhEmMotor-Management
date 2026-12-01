@@ -1,3 +1,65 @@
+<script setup lang="ts">
+import { formatDateOnly } from '@/common/utils/date';
+
+import { computed, reactive } from 'vue';
+import { ElMessage } from 'element-plus';
+
+type ExpenseFormData = {
+  name: string;
+  category: number;
+  amount: number;
+  expenseDate: string;
+  note?: string;
+};
+
+const props = withDefaults(
+  defineProps<{
+    mode?: 'create' | 'edit';
+    expenseId?: number;
+    initialData?: Partial<ExpenseFormData>;
+  }>(),
+  { mode: 'create', expenseId: undefined, initialData: undefined }
+);
+
+const emit = defineEmits<{
+  close: [];
+  submit: [value: ExpenseFormData & { editId?: number }];
+}>();
+
+const submitLabel = computed(() => (props.mode === 'edit' ? 'Cập nhật chi phí' : 'Lưu chi phí'));
+
+interface Expense {
+  id: number;
+  name: string;
+  amount: number;
+  expenseDate: string;
+  category: number;
+  note?: string;
+  updatedAt?: string;
+}
+
+const defaultDate = formatDateOnly(new Date());
+
+const form = reactive<ExpenseFormData>({
+  name: props.initialData?.name ?? '',
+  category: props.initialData?.category ?? 0,
+  amount: props.initialData?.amount ?? 0,
+  expenseDate: props.initialData?.expenseDate ?? defaultDate,
+  note: props.initialData?.note ?? '',
+});
+
+const submitForm = () => {
+  if (!form.name || form.amount <= 0) {
+    ElMessage.warning('Vui lòng nhập tên khoản chi và số tiền hợp lệ.');
+    return;
+  }
+  emit('submit', {
+    ...form,
+    editId: props.mode === 'edit' ? props.expenseId : undefined,
+  });
+};
+</script>
+
 <template>
   <ElForm label-position="top" class="resp-page expense-form">
     <ElFormItem label="Tên khoản chi" required>
@@ -42,63 +104,3 @@
     </div>
   </ElForm>
 </template>
-
-<script setup lang="ts">
-import { computed, reactive } from 'vue';
-import { ElMessage } from 'element-plus';
-
-type ExpenseFormData = {
-  name: string;
-  category: number;
-  amount: number;
-  expenseDate: string;
-  note?: string;
-};
-
-const props = withDefaults(
-  defineProps<{
-    mode?: 'create' | 'edit';
-    expenseId?: number;
-    initialData?: Partial<ExpenseFormData>;
-  }>(),
-  { mode: 'create', expenseId: undefined, initialData: undefined }
-);
-
-const emit = defineEmits<{
-  close: [];
-  submit: [value: ExpenseFormData & { editId?: number }];
-}>();
-
-const submitLabel = computed(() => (props.mode === 'edit' ? 'Cập nhật chi phí' : 'Lưu chi phí'));
-
-interface Expense {
-  id: number;
-  name: string;
-  amount: number;
-  expenseDate: string;
-  category: number;
-  note?: string;
-  updatedAt?: string;
-}
-
-const defaultDate = new Date().toISOString().split('T')[0];
-
-const form = reactive<ExpenseFormData>({
-  name: props.initialData?.name ?? '',
-  category: props.initialData?.category ?? 0,
-  amount: props.initialData?.amount ?? 0,
-  expenseDate: props.initialData?.expenseDate ?? defaultDate,
-  note: props.initialData?.note ?? '',
-});
-
-const submitForm = () => {
-  if (!form.name || form.amount <= 0) {
-    ElMessage.warning('Vui lòng nhập tên khoản chi và số tiền hợp lệ.');
-    return;
-  }
-  emit('submit', {
-    ...form,
-    editId: props.mode === 'edit' ? props.expenseId : undefined,
-  });
-};
-</script>

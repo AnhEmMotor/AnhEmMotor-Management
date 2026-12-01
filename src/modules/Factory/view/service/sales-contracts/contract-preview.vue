@@ -1,3 +1,208 @@
+<script setup lang="ts">
+import { Permissions } from '@/domain/constants/permissions';
+import { ref, computed, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
+import {
+  UploadFilled,
+  Document,
+  DocumentCopy,
+  EditPen,
+  Printer,
+  CircleCheck,
+  Check,
+} from '@element-plus/icons-vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { SalesContractApi } from '@/api/sales';
+import type { SalesContractStatus } from '@/domain/sales/contract.types';
+import ReportPageHeader from '@/modules/Accountant/view/reporting/ReportPageHeader.vue';
+import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue';
+
+const route = useRoute();
+
+const contractData = ref({
+  id: '' as string,
+  orderId: undefined as number | undefined,
+  contractNumber: '' as string,
+  status: 'Draft' as SalesContractStatus,
+
+  showroomName: '',
+  showroomTaxCode: '',
+  showroomAddress: '',
+  showroomRepresentative: '',
+
+  customerFullName: '',
+  customerCCCD: '',
+  customerAddress: '',
+  customerPhone: '',
+
+  vehicleModel: '',
+  vehicleVersion: '',
+  vehicleColor: '',
+  frameNumber: '',
+  engineNumber: '',
+  actualSalePrice: 0,
+
+  depositAmount: 0,
+  remainingAmount: 0,
+  finalPaymentDeadline: '',
+
+  warrantyPeriod: '',
+  warrantyScope: '',
+  specialTerms: '',
+  note: '',
+
+  scannedFileUrl: null as string | null,
+});
+
+const uploadZoneRef = ref<HTMLElement | null>(null);
+const isHighlightUpload = ref(false);
+
+const activeStep = computed(() => {
+  if (contractData.value.status === 'Fulfilled') return 2;
+  if (contractData.value.status === 'Signed') return 1;
+  return 0;
+});
+
+const isContractSigned = computed(() => contractData.value.status !== 'Draft');
+
+const getStatusLabel = (status: SalesContractStatus): string => {
+  switch (status) {
+    case 'Draft':
+      return 'Nháp';
+    case 'Signed':
+      return 'Đã ký';
+    case 'Fulfilled':
+      return 'Hoàn tất';
+    default:
+      return status;
+  }
+};
+
+const loadData = async () => {
+  const contractId = route.params?.id as string | undefined;
+  if (!contractId) {
+    ElMessage.error('Thiếu ID hợp đồng.');
+    return;
+  }
+
+  try {
+    const c = await SalesContractApi.getById(contractId);
+    contractData.value.id = c.id;
+    contractData.value.orderId = c.orderId;
+    contractData.value.contractNumber = c.contractNumber;
+    contractData.value.status = c.status as SalesContractStatus;
+    contractData.value.customerFullName = c.customerFullName || '';
+    contractData.value.customerCCCD = c.customerCCCD || '';
+    contractData.value.customerAddress = c.customerAddress || '';
+    contractData.value.customerPhone = c.customerPhone || '';
+    contractData.value.showroomName = c.showroomName || '';
+    contractData.value.showroomTaxCode = c.showroomTaxCode || '';
+    contractData.value.showroomAddress = c.showroomAddress || '';
+    contractData.value.showroomRepresentative = c.showroomRepresentative || '';
+    contractData.value.vehicleModel = c.vehicleModel || '';
+    contractData.value.vehicleVersion = c.vehicleVersion || '';
+    contractData.value.vehicleColor = c.vehicleColor || '';
+    contractData.value.frameNumber = c.frameNumber || '';
+    contractData.value.engineNumber = c.engineNumber || '';
+    contractData.value.actualSalePrice = c.actualSalePrice;
+    contractData.value.depositAmount = c.depositAmount;
+    contractData.value.remainingAmount = c.remainingAmount;
+    contractData.value.finalPaymentDeadline = c.finalPaymentDeadline || '';
+    contractData.value.warrantyPeriod = c.warrantyPeriod || '';
+    contractData.value.warrantyScope = c.warrantyScope || '';
+    contractData.value.specialTerms = c.specialTerms || '';
+    contractData.value.note = c.note || '';
+    contractData.value.scannedFileUrl = c.scannedFileUrl || null;
+  } catch (_e) {
+    ElMessage.error('Không tải được dữ liệu hợp đồng.');
+  }
+};
+
+onMounted(loadData);
+
+const handlePrint = () => {
+  window.print();
+  if (contractData.value.status === 'Draft') {
+    setTimeout(() => {
+      uploadZoneRef.value?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+      isHighlightUpload.value = true;
+      setTimeout(() => {
+        isHighlightUpload.value = false;
+      }, 3000);
+    }, 500);
+  }
+};
+
+const handleSaveDraft = async () => {
+  try {
+    await SalesContractApi.update(contractData.value.id, {
+      specialTerms: contractData.value.specialTerms,
+      warrantyPeriod: contractData.value.warrantyPeriod,
+      warrantyScope: contractData.value.warrantyScope,
+      note: contractData.value.note,
+    });
+    ElMessage.success('Đã lưu bản nháp hợp đồng.');
+  } catch (_e) {
+    ElMessage.error('Lưu bản nháp thất bại.');
+  }
+};
+
+const handleCreateAddendum = () => {
+  ElMessage.info('Chức năng tạo Phụ lục hợp đồng đang được phát triển.');
+};
+
+const customUploadRequest = async (options: any) => {
+  try {
+    const res = await SalesContractApi.uploadScannedFile(contractData.value.id, options.file);
+    contractData.value.scannedFileUrl = res.scannedFileUrl;
+    contractData.value.status = 'Signed';
+    ElMessage.success(
+      'Đã tải lên bản gốc thành công. Hợp đồng chuyển sang trạng thái Signed. Đã khóa chỉnh sửa.'
+    );
+    options.onSuccess();
+  } catch (_e) {
+    ElMessage.error('Upload file thất bại.');
+    options.onError();
+  }
+};
+
+const handleHandover = async () => {
+  if (contractData.value.status !== 'Signed') {
+    ElMessageBox.alert(
+      'Hợp đồng chưa được ký kết (thiếu bản scan). Không thể xuất bãi và bàn giao xe!',
+      'Cảnh báo Rào Chắn',
+      { confirmButtonText: 'Đóng', type: 'error' }
+    );
+    return;
+  }
+
+  try {
+    await SalesContractApi.updateStatus(contractData.value.id, {
+      status: 'Fulfilled',
+    });
+    contractData.value.status = 'Fulfilled';
+    ElMessage.success('Đã hoàn tất bàn giao xe. Hợp đồng đóng (Fulfilled).');
+  } catch (_e) {
+    ElMessage.error('Cập nhật trạng thái bàn giao thất bại.');
+  }
+};
+
+const formatCurrency = (value: number) => {
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(value);
+};
+
+const formatDate = (dateString: string) => {
+  if (!dateString) return '';
+  return new Date(dateString).toLocaleDateString('vi-VN');
+};
+</script>
+
 <template>
   <div class="resp-page contract-preview-container">
     <ReportPageHeader
@@ -337,211 +542,6 @@
     </el-row>
   </div>
 </template>
-
-<script setup lang="ts">
-import { Permissions } from '@/domain/constants/permissions';
-import { ref, computed, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
-import {
-  UploadFilled,
-  Document,
-  DocumentCopy,
-  EditPen,
-  Printer,
-  CircleCheck,
-  Check,
-} from '@element-plus/icons-vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
-import { SalesContractApi } from '@/api/sales';
-import type { SalesContractStatus } from '@/domain/sales/contract.types';
-import ReportPageHeader from '@/modules/Accountant/view/reporting/ReportPageHeader.vue';
-import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue';
-
-const route = useRoute();
-
-const contractData = ref({
-  id: '' as string,
-  orderId: undefined as number | undefined,
-  contractNumber: '' as string,
-  status: 'Draft' as SalesContractStatus,
-
-  showroomName: '',
-  showroomTaxCode: '',
-  showroomAddress: '',
-  showroomRepresentative: '',
-
-  customerFullName: '',
-  customerCCCD: '',
-  customerAddress: '',
-  customerPhone: '',
-
-  vehicleModel: '',
-  vehicleVersion: '',
-  vehicleColor: '',
-  frameNumber: '',
-  engineNumber: '',
-  actualSalePrice: 0,
-
-  depositAmount: 0,
-  remainingAmount: 0,
-  finalPaymentDeadline: '',
-
-  warrantyPeriod: '',
-  warrantyScope: '',
-  specialTerms: '',
-  note: '',
-
-  scannedFileUrl: null as string | null,
-});
-
-const uploadZoneRef = ref<HTMLElement | null>(null);
-const isHighlightUpload = ref(false);
-
-const activeStep = computed(() => {
-  if (contractData.value.status === 'Fulfilled') return 2;
-  if (contractData.value.status === 'Signed') return 1;
-  return 0;
-});
-
-const isContractSigned = computed(() => contractData.value.status !== 'Draft');
-
-const getStatusLabel = (status: SalesContractStatus): string => {
-  switch (status) {
-    case 'Draft':
-      return 'Nháp';
-    case 'Signed':
-      return 'Đã ký';
-    case 'Fulfilled':
-      return 'Hoàn tất';
-    default:
-      return status;
-  }
-};
-
-const loadData = async () => {
-  const contractId = route.params?.id as string | undefined;
-  if (!contractId) {
-    ElMessage.error('Thiếu ID hợp đồng.');
-    return;
-  }
-
-  try {
-    const c = await SalesContractApi.getById(contractId);
-    contractData.value.id = c.id;
-    contractData.value.orderId = c.orderId;
-    contractData.value.contractNumber = c.contractNumber;
-    contractData.value.status = c.status as SalesContractStatus;
-    contractData.value.customerFullName = c.customerFullName || '';
-    contractData.value.customerCCCD = c.customerCCCD || '';
-    contractData.value.customerAddress = c.customerAddress || '';
-    contractData.value.customerPhone = c.customerPhone || '';
-    contractData.value.showroomName = c.showroomName || '';
-    contractData.value.showroomTaxCode = c.showroomTaxCode || '';
-    contractData.value.showroomAddress = c.showroomAddress || '';
-    contractData.value.showroomRepresentative = c.showroomRepresentative || '';
-    contractData.value.vehicleModel = c.vehicleModel || '';
-    contractData.value.vehicleVersion = c.vehicleVersion || '';
-    contractData.value.vehicleColor = c.vehicleColor || '';
-    contractData.value.frameNumber = c.frameNumber || '';
-    contractData.value.engineNumber = c.engineNumber || '';
-    contractData.value.actualSalePrice = c.actualSalePrice;
-    contractData.value.depositAmount = c.depositAmount;
-    contractData.value.remainingAmount = c.remainingAmount;
-    contractData.value.finalPaymentDeadline = c.finalPaymentDeadline || '';
-    contractData.value.warrantyPeriod = c.warrantyPeriod || '';
-    contractData.value.warrantyScope = c.warrantyScope || '';
-    contractData.value.specialTerms = c.specialTerms || '';
-    contractData.value.note = c.note || '';
-    contractData.value.scannedFileUrl = c.scannedFileUrl || null;
-  } catch (_e) {
-    ElMessage.error('Không tải được dữ liệu hợp đồng.');
-  }
-};
-
-onMounted(loadData);
-
-const handlePrint = () => {
-  window.print();
-  if (contractData.value.status === 'Draft') {
-    setTimeout(() => {
-      uploadZoneRef.value?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
-      });
-      isHighlightUpload.value = true;
-      setTimeout(() => {
-        isHighlightUpload.value = false;
-      }, 3000);
-    }, 500);
-  }
-};
-
-const handleSaveDraft = async () => {
-  try {
-    await SalesContractApi.update(contractData.value.id, {
-      specialTerms: contractData.value.specialTerms,
-      warrantyPeriod: contractData.value.warrantyPeriod,
-      warrantyScope: contractData.value.warrantyScope,
-      note: contractData.value.note,
-    });
-    ElMessage.success('Đã lưu bản nháp hợp đồng.');
-  } catch (_e) {
-    ElMessage.error('Lưu bản nháp thất bại.');
-  }
-};
-
-const handleCreateAddendum = () => {
-  ElMessage.info('Chức năng tạo Phụ lục hợp đồng đang được phát triển.');
-};
-
-const customUploadRequest = async (options: any) => {
-  try {
-    const res = await SalesContractApi.uploadScannedFile(contractData.value.id, options.file);
-    contractData.value.scannedFileUrl = res.scannedFileUrl;
-    contractData.value.status = 'Signed';
-    ElMessage.success(
-      'Đã tải lên bản gốc thành công. Hợp đồng chuyển sang trạng thái Signed. Đã khóa chỉnh sửa.'
-    );
-    options.onSuccess();
-  } catch (_e) {
-    ElMessage.error('Upload file thất bại.');
-    options.onError();
-  }
-};
-
-const handleHandover = async () => {
-  if (contractData.value.status !== 'Signed') {
-    ElMessageBox.alert(
-      'Hợp đồng chưa được ký kết (thiếu bản scan). Không thể xuất bãi và bàn giao xe!',
-      'Cảnh báo Rào Chắn',
-      { confirmButtonText: 'Đóng', type: 'error' }
-    );
-    return;
-  }
-
-  try {
-    await SalesContractApi.updateStatus(contractData.value.id, {
-      status: 'Fulfilled',
-    });
-    contractData.value.status = 'Fulfilled';
-    ElMessage.success('Đã hoàn tất bàn giao xe. Hợp đồng đóng (Fulfilled).');
-  } catch (_e) {
-    ElMessage.error('Cập nhật trạng thái bàn giao thất bại.');
-  }
-};
-
-const formatCurrency = (value: number) => {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(value);
-};
-
-const formatDate = (dateString: string) => {
-  if (!dateString) return '';
-  return new Date(dateString).toLocaleDateString('vi-VN');
-};
-</script>
 
 <style scoped lang="scss">
 .contract-preview-container {

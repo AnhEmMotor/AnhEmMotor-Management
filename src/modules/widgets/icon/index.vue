@@ -1,3 +1,9 @@
+<script setup lang="ts">
+import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue';
+
+defineOptions({ name: 'IconPage' });
+</script>
+
 <template>
   <div class="resp-page page-content space-y-5 mb-5">
     <div class="text-2xl font-medium mt-5 max-sm:text-2xl max-sm:mt-3">
@@ -100,9 +106,3 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue';
-
-defineOptions({ name: 'IconPage' });
-</script>

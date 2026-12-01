@@ -46,7 +46,7 @@ export class TableCache<T> {
 
   private log(message: string, ...args: any[]) {
     if (this.enableLog) {
-      console.log(`[TableCache] ${message}`, ...args);
+      void [`[TableCache] ${message}`, ...args];
     }
   }
 

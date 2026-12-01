@@ -1,14 +1,3 @@
-<template>
-  <div
-    class="mt-10 flex gap-8 border-t border-[var(--default-border)] bg-[var(--art-bg-color)] pt-5"
-  >
-    <ElButton type="primary" class="flex-1 !h-8" @click="handleSaveConfig"> Lưu cấu hình </ElButton>
-    <ElButton type="danger" plain class="flex-1 !h-8" @click="handleResetConfig">
-      {{ $t('setting.actions.resetConfig') }}
-    </ElButton>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { nextTick } from 'vue';
 import { useSettingStore } from '@/application/store/setting';
@@ -205,3 +194,14 @@ const handleResetConfig = async () => {
   }
 };
 </script>
+
+<template>
+  <div
+    class="mt-10 flex gap-8 border-t border-[var(--default-border)] bg-[var(--art-bg-color)] pt-5"
+  >
+    <ElButton type="primary" class="flex-1 !h-8" @click="handleSaveConfig"> Lưu cấu hình </ElButton>
+    <ElButton type="danger" plain class="flex-1 !h-8" @click="handleResetConfig">
+      {{ $t('setting.actions.resetConfig') }}
+    </ElButton>
+  </div>
+</template>

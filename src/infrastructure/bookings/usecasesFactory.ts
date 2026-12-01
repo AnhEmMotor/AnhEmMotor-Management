@@ -1,7 +1,9 @@
-import {
+import type {
   ConfirmBookingUseCase,
   CreateBookingUseCase,
   GetBookingEventsUseCase,
+} from '@/application/bookings/usecases';
+import {
   RealConfirmBookingUseCase,
   RealCreateBookingUseCase,
   RealGetBookingEventsUseCase,

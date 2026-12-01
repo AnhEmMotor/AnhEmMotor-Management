@@ -1,15 +1,3 @@
-<template>
-  <ArtDataListCard
-    class="mb-5 max-sm:mb-4"
-    :maxCount="4"
-    :list="dataList"
-    :title="$t('dashboard.ecommerce.recentActivity')"
-    :subtitle="$t('dashboard.ecommerce.orderStatus')"
-    :showMoreButton="true"
-    @more="handleMore"
-  />
-</template>
-
 <script setup lang="ts">
 interface TransactionItem {
   title: string;
@@ -59,3 +47,15 @@ const dataList: TransactionItem[] = [
 
 const handleMore = (): void => {};
 </script>
+
+<template>
+  <ArtDataListCard
+    class="mb-5 max-sm:mb-4"
+    :maxCount="4"
+    :list="dataList"
+    :title="$t('dashboard.ecommerce.recentActivity')"
+    :subtitle="$t('dashboard.ecommerce.orderStatus')"
+    :showMoreButton="true"
+    @more="handleMore"
+  />
+</template>

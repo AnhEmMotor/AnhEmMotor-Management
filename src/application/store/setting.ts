@@ -1,13 +1,9 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import { MenuThemeType } from '@/types/store';
+import type { MenuThemeType } from '@/types/store';
 import AppConfig from '@/config';
-import {
-  SystemThemeEnum,
-  MenuThemeEnum,
-  MenuTypeEnum,
-  ContainerWidthEnum,
-} from '@/common/enums/appEnum';
+import type { MenuThemeEnum, MenuTypeEnum, ContainerWidthEnum } from '@/common/enums/appEnum';
+import { SystemThemeEnum } from '@/common/enums/appEnum';
 import { setElementThemeColor } from '@/common/utils/ui';
 import { useCeremony } from '@/common/composables/useCeremony';
 import { StorageConfig } from '@/common/utils';

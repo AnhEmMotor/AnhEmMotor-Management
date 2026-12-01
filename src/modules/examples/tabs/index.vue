@@ -1,3 +1,51 @@
+<script setup lang="ts">
+import { useWorktabStore } from '@/application/store/worktab';
+import type { WorkTab } from '@/types';
+
+defineOptions({ name: 'TabsExample' });
+
+const worktabStore = useWorktabStore();
+const currentTab = ref<WorkTab | null>(null);
+const newTabTitle = ref('');
+const routePath = '/examples/tabs';
+
+const handleUpdateTabTitle = (): void => {
+  const trimmedTitle = newTabTitle.value.trim();
+  if (trimmedTitle) {
+    worktabStore.updateTabTitle(routePath, trimmedTitle);
+    ElMessage.success('Thẻ TabTieuDeĐãCập nhật');
+  }
+};
+
+const handleResetTabTitle = (): void => {
+  worktabStore.resetTabTitle(routePath);
+  newTabTitle.value = '';
+  ElMessage.success('Thẻ TabTieuDeĐãĐặt lại');
+};
+
+const handleGetCurrentTabTitle = (path: string): void => {
+  const tab = worktabStore.getTabTitle(path);
+  if (tab) {
+    currentTab.value = tab;
+    ElMessage.success('ĐãLấyThẻ TabThongTin');
+  } else {
+    ElMessage.warning('ChưatìmđếnTagThongTin');
+  }
+};
+
+const handleCloseTab = (path: string): void => {
+  worktabStore.removeTab(path);
+};
+
+const handleCloseOthersTab = (path: string): void => {
+  worktabStore.removeOthers(path);
+};
+
+const handleCloseAllTab = (): void => {
+  worktabStore.removeAll();
+};
+</script>
+
 <template>
   <div class="page-content">
     <h3 class="mb-5 text-xl font-normal">{{ $t('admin.t107') }}</h3>
@@ -46,51 +94,3 @@
     </ElCard>
   </div>
 </template>
-
-<script setup lang="ts">
-import { useWorktabStore } from '@/application/store/worktab';
-import { WorkTab } from '@/types';
-
-defineOptions({ name: 'TabsExample' });
-
-const worktabStore = useWorktabStore();
-const currentTab = ref<WorkTab | null>(null);
-const newTabTitle = ref('');
-const routePath = '/examples/tabs';
-
-const handleUpdateTabTitle = (): void => {
-  const trimmedTitle = newTabTitle.value.trim();
-  if (trimmedTitle) {
-    worktabStore.updateTabTitle(routePath, trimmedTitle);
-    ElMessage.success('Thẻ TabTieuDeĐãCập nhật');
-  }
-};
-
-const handleResetTabTitle = (): void => {
-  worktabStore.resetTabTitle(routePath);
-  newTabTitle.value = '';
-  ElMessage.success('Thẻ TabTieuDeĐãĐặt lại');
-};
-
-const handleGetCurrentTabTitle = (path: string): void => {
-  const tab = worktabStore.getTabTitle(path);
-  if (tab) {
-    currentTab.value = tab;
-    ElMessage.success('ĐãLấyThẻ TabThongTin');
-  } else {
-    ElMessage.warning('ChưatìmđếnTagThongTin');
-  }
-};
-
-const handleCloseTab = (path: string): void => {
-  worktabStore.removeTab(path);
-};
-
-const handleCloseOthersTab = (path: string): void => {
-  worktabStore.removeOthers(path);
-};
-
-const handleCloseAllTab = (): void => {
-  worktabStore.removeAll();
-};
-</script>

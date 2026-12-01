@@ -1,42 +1,3 @@
-<template>
-  <div class="kpi-grid mb-5">
-    <div
-      v-for="item in domainCards"
-      :key="item.domainKey"
-      class="kpi-card"
-      :class="`kpi-card--${item.color}`"
-    >
-      <div class="kpi-card__top">
-        <div class="kpi-card__domain-tag" :class="`tag--${item.color}`">
-          {{ item.domainName }}
-        </div>
-        <div class="kpi-card__icon">
-          <ArtSvgIcon :icon="item.icon" class="text-xl" />
-        </div>
-      </div>
-
-      <div class="kpi-card__body">
-        <div class="kpi-card__label">{{ item.label }}</div>
-        <div class="kpi-card__value">{{ item.value }}</div>
-      </div>
-
-      <div class="kpi-card__footer">
-        <div class="kpi-card__sub-badge" :title="item.subDesc">
-          <ArtSvgIcon :icon="item.subIcon" class="text-xs mr-1" />
-          <span>{{ item.subText }}</span>
-        </div>
-        <div
-          v-if="item.change !== null"
-          class="kpi-card__trend"
-          :class="item.change >= 0 ? 'up' : 'down'"
-        >
-          {{ item.change >= 0 ? '▲' : '▼' }} {{ Math.abs(item.change).toFixed(1) }}%
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, reactive, watch, onMounted } from 'vue';
 import {
@@ -229,6 +190,45 @@ onMounted(load);
 watch(() => props.timeFilter, load);
 watch(() => props.dateRange, load);
 </script>
+
+<template>
+  <div class="kpi-grid mb-5">
+    <div
+      v-for="item in domainCards"
+      :key="item.domainKey"
+      class="kpi-card"
+      :class="`kpi-card--${item.color}`"
+    >
+      <div class="kpi-card__top">
+        <div class="kpi-card__domain-tag" :class="`tag--${item.color}`">
+          {{ item.domainName }}
+        </div>
+        <div class="kpi-card__icon">
+          <ArtSvgIcon :icon="item.icon" class="text-xl" />
+        </div>
+      </div>
+
+      <div class="kpi-card__body">
+        <div class="kpi-card__label">{{ item.label }}</div>
+        <div class="kpi-card__value">{{ item.value }}</div>
+      </div>
+
+      <div class="kpi-card__footer">
+        <div class="kpi-card__sub-badge" :title="item.subDesc">
+          <ArtSvgIcon :icon="item.subIcon" class="text-xs mr-1" />
+          <span>{{ item.subText }}</span>
+        </div>
+        <div
+          v-if="item.change !== null"
+          class="kpi-card__trend"
+          :class="item.change >= 0 ? 'up' : 'down'"
+        >
+          {{ item.change >= 0 ? '▲' : '▼' }} {{ Math.abs(item.change).toFixed(1) }}%
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .kpi-grid {

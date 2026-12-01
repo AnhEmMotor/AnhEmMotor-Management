@@ -1,7 +1,3 @@
-<template>
-  <div ref="chartRef" :style="{ height: props.height }" v-loading="props.loading"></div>
-</template>
-
 <script setup lang="ts">
 import { useChartOps, useChartComponent } from '@/common/composables/useChart';
 import { getCssVar } from '@/common/utils/ui';
@@ -181,3 +177,7 @@ const {
   },
 });
 </script>
+
+<template>
+  <div ref="chartRef" :style="{ height: props.height }" v-loading="props.loading"></div>
+</template>

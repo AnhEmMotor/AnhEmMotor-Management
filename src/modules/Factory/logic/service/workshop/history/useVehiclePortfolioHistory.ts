@@ -141,10 +141,13 @@ export function useVehiclePortfolioHistory(): UseVehiclePortfolioHistoryResult {
               } else if (parsed && typeof parsed === 'object') {
                 if (Array.isArray(parsed.Parts)) {
                   parsed.Parts.forEach((p: any) => {
-                    const fallbackName = p.ProductVariantId ? `Sản phẩm ID: ${p.ProductVariantId}` : null;
+                    const fallbackName = p.ProductVariantId
+                      ? `Sản phẩm ID: ${p.ProductVariantId}`
+                      : null;
                     itemsList.push({
                       type: 'Part',
-                      variantName: p.ProductVariantName || p.productVariantName || p.Name || fallbackName,
+                      variantName:
+                        p.ProductVariantName || p.productVariantName || p.Name || fallbackName,
                       count: p.Count || p.count || 1,
                       notes: p.Notes || p.notes,
                     });

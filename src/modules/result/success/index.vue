@@ -1,3 +1,7 @@
+<script setup lang="ts">
+defineOptions({ name: 'ResultSuccess' });
+</script>
+
 <template>
   <ArtResultPage
     type="success"
@@ -15,7 +19,3 @@
     </template>
   </ArtResultPage>
 </template>
-
-<script setup lang="ts">
-defineOptions({ name: 'ResultSuccess' });
-</script>

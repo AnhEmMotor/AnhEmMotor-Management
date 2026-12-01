@@ -1,3 +1,16 @@
+<script setup lang="ts">
+withDefaults(
+  defineProps<{
+    visible: boolean;
+    text?: string;
+  }>(),
+  {
+    visible: false,
+    text: 'Đang tải dữ liệu',
+  }
+);
+</script>
+
 <template>
   <transition name="fade-scale">
     <div v-if="visible" class="success-transition-overlay">
@@ -27,19 +40,6 @@
     </div>
   </transition>
 </template>
-
-<script setup lang="ts">
-withDefaults(
-  defineProps<{
-    visible: boolean;
-    text?: string;
-  }>(),
-  {
-    visible: false,
-    text: 'Đang tải dữ liệu',
-  }
-);
-</script>
 
 <style lang="scss" scoped>
 .success-transition-overlay {

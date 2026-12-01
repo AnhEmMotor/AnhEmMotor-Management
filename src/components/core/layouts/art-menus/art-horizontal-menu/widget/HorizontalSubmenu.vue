@@ -1,51 +1,6 @@
-<template>
-  <ElSubMenu v-if="hasChildren" :index="item.path || item.meta.title" class="!p-0">
-    <template #title>
-      <ArtSvgIcon :icon="item.meta.icon" :color="theme?.iconColor" class="mr-1 text-lg" />
-      <span class="text-md">{{ formatMenuTitle(item.meta.title) }}</span>
-      <div v-if="item.meta.showBadge" class="art-badge art-badge-horizontal" />
-      <div v-if="item.meta.showTextBadge" class="art-text-badge">
-        {{ item.meta.showTextBadge }}
-      </div>
-    </template>
-
-    <HorizontalSubmenu
-      v-for="child in filteredChildren"
-      :key="child.path"
-      :item="child"
-      :theme="theme"
-      :is-mobile="isMobile"
-      :level="level + 1"
-      @close="closeMenu"
-    />
-  </ElSubMenu>
-
-  <ElMenuItem
-    v-else-if="isNavigableRoute"
-    :index="item.path || item.meta.title"
-    @click="goPage(item)"
-  >
-    <ArtSvgIcon
-      :icon="item.meta.icon"
-      :color="theme?.iconColor"
-      class="mr-1 text-lg"
-      :style="{ color: theme.iconColor }"
-    />
-    <span class="text-md">{{ formatMenuTitle(item.meta.title) }}</span>
-    <div
-      v-if="item.meta.showBadge"
-      class="art-badge"
-      :style="{ right: level === 0 ? '10px' : '20px' }"
-    />
-    <div v-if="item.meta.showTextBadge && level !== 0" class="art-text-badge">
-      {{ item.meta.showTextBadge }}
-    </div>
-  </ElMenuItem>
-</template>
-
 <script lang="ts" setup>
 import { computed, type PropType } from 'vue';
-import { AppRouteRecord } from '@/types/router';
+import type { AppRouteRecord } from '@/types/router';
 import { handleMenuJump } from '@/common/utils/navigation';
 import { formatMenuTitle } from '@/common/utils/router';
 
@@ -94,6 +49,51 @@ const closeMenu = () => {
   emit('close');
 };
 </script>
+
+<template>
+  <ElSubMenu v-if="hasChildren" :index="item.path || item.meta.title" class="!p-0">
+    <template #title>
+      <ArtSvgIcon :icon="item.meta.icon" :color="theme?.iconColor" class="mr-1 text-lg" />
+      <span class="text-md">{{ formatMenuTitle(item.meta.title) }}</span>
+      <div v-if="item.meta.showBadge" class="art-badge art-badge-horizontal" />
+      <div v-if="item.meta.showTextBadge" class="art-text-badge">
+        {{ item.meta.showTextBadge }}
+      </div>
+    </template>
+
+    <HorizontalSubmenu
+      v-for="child in filteredChildren"
+      :key="child.path"
+      :item="child"
+      :theme="theme"
+      :is-mobile="isMobile"
+      :level="level + 1"
+      @close="closeMenu"
+    />
+  </ElSubMenu>
+
+  <ElMenuItem
+    v-else-if="isNavigableRoute"
+    :index="item.path || item.meta.title"
+    @click="goPage(item)"
+  >
+    <ArtSvgIcon
+      :icon="item.meta.icon"
+      :color="theme?.iconColor"
+      class="mr-1 text-lg"
+      :style="{ color: theme.iconColor }"
+    />
+    <span class="text-md">{{ formatMenuTitle(item.meta.title) }}</span>
+    <div
+      v-if="item.meta.showBadge"
+      class="art-badge"
+      :style="{ right: level === 0 ? '10px' : '20px' }"
+    />
+    <div v-if="item.meta.showTextBadge && level !== 0" class="art-text-badge">
+      {{ item.meta.showTextBadge }}
+    </div>
+  </ElMenuItem>
+</template>
 
 <style scoped>
 :deep(.el-sub-menu__title .el-sub-menu__icon-arrow) {

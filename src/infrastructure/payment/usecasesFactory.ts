@@ -1,8 +1,10 @@
-import {
+import type {
   CreatePaymentUseCase,
   GetPaymentDetailUseCase,
   GetPaymentsUseCase,
   GetPaymentStatsUseCase,
+} from '@/application/payment/usecases';
+import {
   RealCreatePaymentUseCase,
   RealGetPaymentDetailUseCase,
   RealGetPaymentsUseCase,

@@ -1,3 +1,18 @@
+<script setup lang="ts">
+import { useSettingStore } from '@/application/store/setting';
+import { useCeremony } from '@/common/composables/useCeremony';
+
+defineOptions({ name: 'ArtFestivalTextScroll' });
+
+const settingStore = useSettingStore();
+const { showFestivalText } = storeToRefs(settingStore);
+const { currentFestivalData } = useCeremony();
+
+const handleClose = () => {
+  settingStore.setShowFestivalText(false);
+};
+</script>
+
 <template>
   <div
     class="overflow-hidden transition-[height] duration-600 ease-in-out"
@@ -14,18 +29,3 @@
     />
   </div>
 </template>
-
-<script setup lang="ts">
-import { useSettingStore } from '@/application/store/setting';
-import { useCeremony } from '@/common/composables/useCeremony';
-
-defineOptions({ name: 'ArtFestivalTextScroll' });
-
-const settingStore = useSettingStore();
-const { showFestivalText } = storeToRefs(settingStore);
-const { currentFestivalData } = useCeremony();
-
-const handleClose = () => {
-  settingStore.setShowFestivalText(false);
-};
-</script>

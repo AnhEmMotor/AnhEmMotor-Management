@@ -1,5 +1,6 @@
 import { router } from '@/router';
-import { App, Directive, DirectiveBinding, watch } from 'vue';
+import type { App, Directive, DirectiveBinding } from 'vue';
+import { watch } from 'vue';
 import { useUserStore } from '@/application/store/user';
 import { useAppMode } from '@/common/composables/useAppMode';
 

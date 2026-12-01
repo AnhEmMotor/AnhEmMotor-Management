@@ -1,3 +1,54 @@
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { Avatar, Refresh } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
+import { statisticsApi } from '@/api/operations';
+
+defineOptions({ name: 'WorkshopTechnicians' });
+
+const loading = ref(false);
+
+interface TechPerformance {
+  name: string;
+  completed: number;
+  revenue: number;
+  complaintRate: number;
+}
+
+const techniciansList = ref<TechPerformance[]>([]);
+
+const formatVnd = (value: number) => {
+  return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value) + 'đ';
+};
+
+const loadTechnicians = async () => {
+  loading.value = true;
+  try {
+    const res = await statisticsApi.getWorkshopDashboardOverview().catch(() => null);
+
+    if (res && (res as any).Productivity?.TechnicianRankings) {
+      const rankings = (res as any).Productivity.TechnicianRankings;
+      techniciansList.value = rankings.map((r: any) => ({
+        name: r.TechnicianName ?? r.technicianName ?? 'Kỹ thuật viên',
+        completed: r.CompletedTickets ?? r.completedTickets ?? 0,
+        revenue: r.TotalRevenue ?? r.totalRevenue ?? 0,
+        complaintRate: r.ComplaintRate ?? r.complaintRate ?? 0.0,
+      }));
+    } else {
+      techniciansList.value = [];
+    }
+  } catch (err: any) {
+    ElMessage.error(err?.message || 'Không thể tải danh sách kỹ thuật viên');
+  } finally {
+    loading.value = false;
+  }
+};
+
+onMounted(() => {
+  loadTechnicians();
+});
+</script>
+
 <template>
   <div class="resp-page p-4 technicians-container">
     <div class="flex items-start justify-between gap-4 mb-6 flex-wrap">
@@ -89,57 +140,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { Avatar, Refresh } from '@element-plus/icons-vue';
-import { ElMessage } from 'element-plus';
-import { statisticsApi } from '@/api/operations';
-
-defineOptions({ name: 'WorkshopTechnicians' });
-
-const loading = ref(false);
-
-interface TechPerformance {
-  name: string;
-  completed: number;
-  revenue: number;
-  complaintRate: number;
-}
-
-const techniciansList = ref<TechPerformance[]>([]);
-
-const formatVnd = (value: number) => {
-  return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value) + 'đ';
-};
-
-const loadTechnicians = async () => {
-  loading.value = true;
-  try {
-    const res = await statisticsApi.getWorkshopDashboardOverview().catch(() => null);
-
-    if (res && (res as any).Productivity?.TechnicianRankings) {
-      const rankings = (res as any).Productivity.TechnicianRankings;
-      techniciansList.value = rankings.map((r: any) => ({
-        name: r.TechnicianName ?? r.technicianName ?? 'Kỹ thuật viên',
-        completed: r.CompletedTickets ?? r.completedTickets ?? 0,
-        revenue: r.TotalRevenue ?? r.totalRevenue ?? 0,
-        complaintRate: r.ComplaintRate ?? r.complaintRate ?? 0.0,
-      }));
-    } else {
-      techniciansList.value = [];
-    }
-  } catch (err: any) {
-    ElMessage.error(err?.message || 'Không thể tải danh sách kỹ thuật viên');
-  } finally {
-    loading.value = false;
-  }
-};
-
-onMounted(() => {
-  loadTechnicians();
-});
-</script>
 
 <style scoped>
 .technicians-container {

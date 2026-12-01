@@ -1,3 +1,47 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
+import { ElMessageBox } from 'element-plus';
+import { useUserStore } from '@/application/store/user';
+import { mittBus } from '@/common/utils/sys';
+
+defineOptions({ name: 'ArtUserMenu' });
+
+const router = useRouter();
+const { t } = useI18n();
+const userStore = useUserStore();
+
+const { getUserInfo: userInfo } = storeToRefs(userStore);
+const userMenuPopover = ref();
+
+const goPage = (path: string): void => {
+  router.push(path);
+};
+
+const lockScreen = (): void => {
+  mittBus.emit('openLockScreen');
+};
+
+const loginOut = (): void => {
+  closeUserMenu();
+  setTimeout(() => {
+    ElMessageBox.confirm(t('common.logOutTips'), t('common.tips'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      customClass: 'login-out-dialog',
+    }).then(() => {
+      userStore.logOut();
+    });
+  }, 200);
+};
+
+const closeUserMenu = (): void => {
+  setTimeout(() => {
+    userMenuPopover.value.hide();
+  }, 100);
+};
+</script>
+
 <template>
   <ElPopover
     ref="userMenuPopover"
@@ -51,50 +95,6 @@
     </template>
   </ElPopover>
 </template>
-
-<script setup lang="ts">
-import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
-import { ElMessageBox } from 'element-plus';
-import { useUserStore } from '@/application/store/user';
-import { mittBus } from '@/common/utils/sys';
-
-defineOptions({ name: 'ArtUserMenu' });
-
-const router = useRouter();
-const { t } = useI18n();
-const userStore = useUserStore();
-
-const { getUserInfo: userInfo } = storeToRefs(userStore);
-const userMenuPopover = ref();
-
-const goPage = (path: string): void => {
-  router.push(path);
-};
-
-const lockScreen = (): void => {
-  mittBus.emit('openLockScreen');
-};
-
-const loginOut = (): void => {
-  closeUserMenu();
-  setTimeout(() => {
-    ElMessageBox.confirm(t('common.logOutTips'), t('common.tips'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      customClass: 'login-out-dialog',
-    }).then(() => {
-      userStore.logOut();
-    });
-  }, 200);
-};
-
-const closeUserMenu = (): void => {
-  setTimeout(() => {
-    userMenuPopover.value.hide();
-  }, 100);
-};
-</script>
 
 <style scoped>
 @reference '@styles/core/tailwind.css';

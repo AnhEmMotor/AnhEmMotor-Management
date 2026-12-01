@@ -1,3 +1,164 @@
+<script setup lang="ts">
+import { formatDateOnly } from '@/common/utils/date';
+
+import { computed, onMounted, ref } from 'vue';
+import { statisticsApi } from '@/api/operations';
+import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue';
+import ArtBarChart from '@/components/core/charts/art-bar-chart/index.vue';
+import ReportPageHeader from './ReportPageHeader.vue';
+import ReportPeriodSwitcher from './ReportPeriodSwitcher.vue';
+import { exportReportWorkbook } from '@/utils/report-excel';
+import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue';
+
+const currentPeriod = ref<'today' | 'month' | 'year' | 'custom'>('month');
+const periodStart = ref('');
+const periodEnd = ref('');
+
+const loading = ref(false);
+const kpi = ref({
+  inProgressCount: 0,
+  avgCompletionHours: 0,
+  monthlyRevenue: 0,
+  overdueCount: 0,
+});
+const chartData = ref([
+  { name: 'Doanh thu xưởng', data: [] as number[] },
+  { name: 'Doanh thu bán xe', data: [] as number[] },
+]);
+const chartXAxisData = ref<string[]>([]);
+const repairOrders = ref<
+  Array<{
+    id: number;
+    orderCode: string;
+    customerName: string;
+    vehicleInfo: string;
+    technicianName: string;
+    status: string;
+    startedAt: string;
+    laborFee: number;
+  }>
+>([]);
+
+const currentPage = ref(1);
+const pageSize = ref(10);
+
+const paginatedRepairOrders = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value;
+  return repairOrders.value.slice(start, start + pageSize.value);
+});
+
+function onPeriodChange() {
+  loadData();
+}
+
+function exportWorkshopExcel() {
+  exportReportWorkbook({
+    fileName: `Bao_cao_xuong_${formatDateOnly(new Date())}`,
+    sheets: [
+      {
+        name: 'Tổng quan',
+        rows: [
+          {
+            'Phiếu đang sửa': kpi.value.inProgressCount,
+            'Thời gian hoàn thành TB (giờ)': kpi.value.avgCompletionHours,
+            'Doanh thu xưởng': kpi.value.monthlyRevenue,
+            'Phiếu quá hạn': kpi.value.overdueCount,
+          },
+        ],
+      },
+      {
+        name: 'Phiếu sửa chữa',
+        rows: repairOrders.value.map((item) => ({
+          'Mã phiếu': item.orderCode,
+          'Khách hàng': item.customerName,
+          'Thông tin xe': item.vehicleInfo,
+          'Kỹ thuật viên': item.technicianName,
+          'Trạng thái': item.status,
+          'Ngày bắt đầu': item.startedAt,
+          'Tiền công': item.laborFee,
+        })),
+      },
+      {
+        name: 'So sánh doanh thu',
+        rows: chartXAxisData.value.map((month, index) => ({
+          Tháng: month,
+          'Doanh thu xưởng': chartData.value[0]?.data[index] ?? 0,
+          'Doanh thu bán xe': chartData.value[1]?.data[index] ?? 0,
+        })),
+      },
+    ],
+  });
+}
+
+async function loadData() {
+  loading.value = true;
+  try {
+    const data = await statisticsApi.getWorkshopOverview(
+      currentPeriod.value === 'custom' ? undefined : currentPeriod.value,
+      periodStart.value,
+      periodEnd.value
+    );
+    kpi.value = data.kpi;
+    repairOrders.value = data.repairOrders;
+
+    if (data.revenueComparisonChart) {
+      chartXAxisData.value = data.revenueComparisonChart.map((x) => x.month);
+      chartData.value = [
+        {
+          name: 'Doanh thu xưởng',
+          data: data.revenueComparisonChart.map((x) => x.workshopRevenue),
+        },
+        {
+          name: 'Doanh thu bán xe',
+          data: data.revenueComparisonChart.map((x) => x.retailRevenue),
+        },
+      ];
+    }
+  } catch (error) {
+    kpi.value = {
+      inProgressCount: 0,
+      avgCompletionHours: 0,
+      monthlyRevenue: 0,
+      overdueCount: 0,
+    };
+    repairOrders.value = [];
+    chartXAxisData.value = [];
+    chartData.value = [
+      { name: 'Doanh thu xưởng', data: [] },
+      { name: 'Doanh thu bán xe', data: [] },
+    ];
+  } finally {
+    loading.value = false;
+  }
+}
+
+function statusType(status: string): 'primary' | 'success' | 'info' | 'danger' | 'warning' {
+  const map: Record<string, 'primary' | 'success' | 'info' | 'danger' | 'warning'> = {
+    'Đang sửa': 'warning',
+    'Chờ phụ tùng': 'info',
+    'Sẵn sàng bàn giao': 'success',
+    'Đã bàn giao': 'success',
+  };
+  return map[status] || 'info';
+}
+
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(value);
+}
+
+function formatDate(iso: string) {
+  if (!iso) return '-';
+  return new Date(iso).toLocaleDateString('vi-VN');
+}
+
+onMounted(() => {
+  loadData();
+});
+</script>
+
 <template>
   <div class="resp-page reporting-page">
     <ReportPageHeader
@@ -104,162 +265,3 @@
     </ElCard>
   </div>
 </template>
-
-<script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
-import { statisticsApi } from '@/api/operations';
-import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue';
-import ArtBarChart from '@/components/core/charts/art-bar-chart/index.vue';
-import ReportPageHeader from './ReportPageHeader.vue';
-import ReportPeriodSwitcher from './ReportPeriodSwitcher.vue';
-import { exportReportWorkbook } from '@/utils/report-excel';
-import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue';
-
-const currentPeriod = ref<'today' | 'month' | 'year' | 'custom'>('month');
-const periodStart = ref('');
-const periodEnd = ref('');
-
-const loading = ref(false);
-const kpi = ref({
-  inProgressCount: 0,
-  avgCompletionHours: 0,
-  monthlyRevenue: 0,
-  overdueCount: 0,
-});
-const chartData = ref([
-  { name: 'Doanh thu xưởng', data: [] as number[] },
-  { name: 'Doanh thu bán xe', data: [] as number[] },
-]);
-const chartXAxisData = ref<string[]>([]);
-const repairOrders = ref<
-  Array<{
-    id: number;
-    orderCode: string;
-    customerName: string;
-    vehicleInfo: string;
-    technicianName: string;
-    status: string;
-    startedAt: string;
-    laborFee: number;
-  }>
->([]);
-
-const currentPage = ref(1);
-const pageSize = ref(10);
-
-const paginatedRepairOrders = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value;
-  return repairOrders.value.slice(start, start + pageSize.value);
-});
-
-function onPeriodChange() {
-  loadData();
-}
-
-function exportWorkshopExcel() {
-  exportReportWorkbook({
-    fileName: `Bao_cao_xuong_${new Date().toISOString().slice(0, 10)}`,
-    sheets: [
-      {
-        name: 'Tổng quan',
-        rows: [
-          {
-            'Phiếu đang sửa': kpi.value.inProgressCount,
-            'Thời gian hoàn thành TB (giờ)': kpi.value.avgCompletionHours,
-            'Doanh thu xưởng': kpi.value.monthlyRevenue,
-            'Phiếu quá hạn': kpi.value.overdueCount,
-          },
-        ],
-      },
-      {
-        name: 'Phiếu sửa chữa',
-        rows: repairOrders.value.map((item) => ({
-          'Mã phiếu': item.orderCode,
-          'Khách hàng': item.customerName,
-          'Thông tin xe': item.vehicleInfo,
-          'Kỹ thuật viên': item.technicianName,
-          'Trạng thái': item.status,
-          'Ngày bắt đầu': item.startedAt,
-          'Tiền công': item.laborFee,
-        })),
-      },
-      {
-        name: 'So sánh doanh thu',
-        rows: chartXAxisData.value.map((month, index) => ({
-          Tháng: month,
-          'Doanh thu xưởng': chartData.value[0]?.data[index] ?? 0,
-          'Doanh thu bán xe': chartData.value[1]?.data[index] ?? 0,
-        })),
-      },
-    ],
-  });
-}
-
-async function loadData() {
-  loading.value = true;
-  try {
-    const data = await statisticsApi.getWorkshopOverview(
-      currentPeriod.value === 'custom' ? undefined : currentPeriod.value,
-      periodStart.value,
-      periodEnd.value
-    );
-    kpi.value = data.kpi;
-    repairOrders.value = data.repairOrders;
-
-    if (data.revenueComparisonChart) {
-      chartXAxisData.value = data.revenueComparisonChart.map((x) => x.month);
-      chartData.value = [
-        {
-          name: 'Doanh thu xưởng',
-          data: data.revenueComparisonChart.map((x) => x.workshopRevenue),
-        },
-        {
-          name: 'Doanh thu bán xe',
-          data: data.revenueComparisonChart.map((x) => x.retailRevenue),
-        },
-      ];
-    }
-  } catch (error) {
-    kpi.value = {
-      inProgressCount: 0,
-      avgCompletionHours: 0,
-      monthlyRevenue: 0,
-      overdueCount: 0,
-    };
-    repairOrders.value = [];
-    chartXAxisData.value = [];
-    chartData.value = [
-      { name: 'Doanh thu xưởng', data: [] },
-      { name: 'Doanh thu bán xe', data: [] },
-    ];
-  } finally {
-    loading.value = false;
-  }
-}
-
-function statusType(status: string): 'primary' | 'success' | 'info' | 'danger' | 'warning' {
-  const map: Record<string, 'primary' | 'success' | 'info' | 'danger' | 'warning'> = {
-    'Đang sửa': 'warning',
-    'Chờ phụ tùng': 'info',
-    'Sẵn sàng bàn giao': 'success',
-    'Đã bàn giao': 'success',
-  };
-  return map[status] || 'info';
-}
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(value);
-}
-
-function formatDate(iso: string) {
-  if (!iso) return '-';
-  return new Date(iso).toLocaleDateString('vi-VN');
-}
-
-onMounted(() => {
-  loadData();
-});
-</script>

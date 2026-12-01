@@ -1,4 +1,4 @@
-import { AppRouteRecord } from '@/types';
+import type { AppRouteRecord } from '@/types';
 
 export function isIframe(url: string): boolean {
   return url.startsWith('/outside/iframe/');

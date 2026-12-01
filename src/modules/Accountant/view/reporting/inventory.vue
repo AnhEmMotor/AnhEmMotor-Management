@@ -1,3 +1,18 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import ReportPageHeader from './ReportPageHeader.vue';
+import ReportPeriodSwitcher from './ReportPeriodSwitcher.vue';
+import ProductReport from './product-report.vue';
+import WarehouseReport from './warehouse-report.vue';
+
+const activeTab = ref('product');
+const currentPeriod = ref<'today' | 'month' | 'year' | 'custom'>('month');
+const periodStart = ref('');
+const periodEnd = ref('');
+
+function onPeriodChange() {}
+</script>
+
 <template>
   <div class="resp-page reporting-page">
     <ReportPageHeader
@@ -27,19 +42,3 @@
     </ElCard>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref } from 'vue';
-import ReportPageHeader from './ReportPageHeader.vue';
-import ReportPeriodSwitcher from './ReportPeriodSwitcher.vue';
-import ProductReport from './product-report.vue';
-import WarehouseReport from './warehouse-report.vue';
-
-const activeTab = ref('product');
-const currentPeriod = ref<'today' | 'month' | 'year' | 'custom'>('month');
-const periodStart = ref('');
-const periodEnd = ref('');
-
-function onPeriodChange() {
-}
-</script>

@@ -1,3 +1,59 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { Plus } from '@element-plus/icons-vue';
+import { useBookingTable } from '@/modules/Factory/logic/service/booking/list/hooks/useBookingTable';
+
+defineOptions({ name: 'ServiceBookingList' });
+
+const searchForm = ref({});
+
+const {
+  data,
+  loading,
+  pagination,
+  columns,
+  columnChecks,
+  handleSizeChange,
+  handleCurrentChange,
+  handleSearch,
+  handleReset,
+  refreshData,
+  statistics,
+
+  dialogVisible,
+  dialogTitle,
+  formData,
+  submitting,
+  handleAdd,
+  handleConfirm,
+  submitForm,
+} = useBookingTable();
+
+const formatDateTime = (val: string | null | undefined) => {
+  if (!val) return '';
+  return new Date(val).toLocaleString('vi-VN');
+};
+
+const searchItems = [
+  {
+    key: 'keyword',
+    label: 'Tìm kiếm',
+    type: 'input',
+    props: { placeholder: 'Tên, SĐT khách hàng...' },
+  },
+  {
+    key: 'status',
+    label: 'Trạng thái',
+    type: 'select',
+    options: [
+      { label: 'Chờ xác nhận', value: 'Pending' },
+      { label: 'Đã xác nhận', value: 'Confirmed' },
+      { label: 'Đã hủy', value: 'Cancelled' },
+    ],
+  },
+];
+</script>
+
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
     <div class="resp-stats-3 grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -166,62 +222,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref } from 'vue';
-import { Plus } from '@element-plus/icons-vue';
-import { useBookingTable } from '@/modules/Factory/logic/service/booking/list/hooks/useBookingTable';
-
-defineOptions({ name: 'ServiceBookingList' });
-
-const searchForm = ref({});
-
-const {
-  data,
-  loading,
-  pagination,
-  columns,
-  columnChecks,
-  handleSizeChange,
-  handleCurrentChange,
-  handleSearch,
-  handleReset,
-  refreshData,
-  statistics,
-
-  dialogVisible,
-  dialogTitle,
-  formData,
-  submitting,
-  handleAdd,
-  handleConfirm,
-  submitForm,
-} = useBookingTable();
-
-const formatDateTime = (val: string | null | undefined) => {
-  if (!val) return '';
-  return new Date(val).toLocaleString('vi-VN');
-};
-
-const searchItems = [
-  {
-    key: 'keyword',
-    label: 'Tìm kiếm',
-    type: 'input',
-    props: { placeholder: 'Tên, SĐT khách hàng...' },
-  },
-  {
-    key: 'status',
-    label: 'Trạng thái',
-    type: 'select',
-    options: [
-      { label: 'Chờ xác nhận', value: 'Pending' },
-      { label: 'Đã xác nhận', value: 'Confirmed' },
-      { label: 'Đã hủy', value: 'Cancelled' },
-    ],
-  },
-];
-</script>
 
 <style scoped>
 .art-table-card :deep(.el-card__header) {

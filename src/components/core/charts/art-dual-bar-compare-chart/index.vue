@@ -1,7 +1,3 @@
-<template>
-  <div ref="chartRef" :style="{ height: props.height }" v-loading="props.loading"></div>
-</template>
-
 <script setup lang="ts">
 import { useChartOps, useChartComponent } from '@/common/composables/useChart';
 import type { EChartsOption, BarSeriesOption } from '@/plugins/echarts';
@@ -174,3 +170,7 @@ const {
   },
 });
 </script>
+
+<template>
+  <div ref="chartRef" :style="{ height: props.height }" v-loading="props.loading"></div>
+</template>

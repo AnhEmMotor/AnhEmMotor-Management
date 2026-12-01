@@ -1,3 +1,83 @@
+<script setup lang="ts">
+import { Permissions } from '@/domain/constants/permissions';
+import { computed } from 'vue';
+import { Plus } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
+import { useServiceTable } from '@/modules/Factory/logic/service/list/hooks/useServiceTable';
+import { ServiceApi } from '@/api/service';
+
+defineOptions({ name: 'ServiceList' });
+
+const {
+  categories,
+  loadingCategories,
+  data,
+  loading,
+  pagination,
+  columns,
+  columnChecks,
+  handleSizeChange,
+  handleCurrentChange,
+  handleSearch,
+  handleReset,
+  refreshData,
+  dialogVisible,
+  dialogTitle,
+  formData,
+  submitting,
+  handleAdd,
+  handleEdit,
+  handleDelete,
+  submitForm,
+} = useServiceTable();
+
+const searchItems = [
+  {
+    label: 'Tên dịch vụ',
+    key: 'name',
+    prop: 'name',
+    type: 'text',
+    placeholder: 'Nhập tên dịch vụ...',
+  },
+  {
+    label: 'Danh mục',
+    key: 'categoryId',
+    prop: 'categoryId',
+    type: 'select',
+    options: categories.value.map((c) => ({ label: c.name, value: c.id })),
+  },
+  {
+    label: 'Trạng thái',
+    key: 'isActive',
+    prop: 'isActive',
+    type: 'select',
+    options: [
+      { label: 'Tất cả', value: '' },
+      { label: 'Kích hoạt', value: true },
+      { label: 'Vô hiệu hóa', value: false },
+    ],
+  },
+];
+
+const activeCount = computed(() => {
+  return (data.value || []).filter((item: any) => item.isActive).length;
+});
+
+const inactiveCount = computed(() => {
+  return (data.value || []).filter((item: any) => !item.isActive).length;
+});
+
+const toggleActive = async (row: any) => {
+  try {
+    await ServiceApi.update(row.id, { isActive: row.isActive });
+    ElMessage.success('Cập nhật trạng thái thành công');
+  } catch (err: any) {
+    row.isActive = !row.isActive;
+    ElMessage.error(err.message || 'Cập nhật trạng thái thất bại');
+  }
+};
+</script>
+
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
     <div class="resp-stats-3 grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -171,85 +251,4 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { Permissions } from '@/domain/constants/permissions';
-import { computed } from 'vue';
-import { Plus } from '@element-plus/icons-vue';
-import { ElMessage } from 'element-plus';
-import { useServiceTable } from '@/modules/Factory/logic/service/list/hooks/useServiceTable';
-import { ServiceApi } from '@/api/service';
-
-defineOptions({ name: 'ServiceList' });
-
-const {
-  categories,
-  loadingCategories,
-  data,
-  loading,
-  pagination,
-  columns,
-  columnChecks,
-  handleSizeChange,
-  handleCurrentChange,
-  handleSearch,
-  handleReset,
-  refreshData,
-  dialogVisible,
-  dialogTitle,
-  formData,
-  submitting,
-  handleAdd,
-  handleEdit,
-  handleDelete,
-  submitForm,
-} = useServiceTable();
-
-const searchItems = [
-  {
-    label: 'Tên dịch vụ',
-    key: 'name',
-    prop: 'name',
-    type: 'text',
-    placeholder: 'Nhập tên dịch vụ...',
-  },
-  {
-    label: 'Danh mục',
-    key: 'categoryId',
-    prop: 'categoryId',
-    type: 'select',
-    options: categories.value.map((c) => ({ label: c.name, value: c.id })),
-  },
-  {
-    label: 'Trạng thái',
-    key: 'isActive',
-    prop: 'isActive',
-    type: 'select',
-    options: [
-      { label: 'Tất cả', value: '' },
-      { label: 'Kích hoạt', value: true },
-      { label: 'Vô hiệu hóa', value: false },
-    ],
-  },
-];
-
-const activeCount = computed(() => {
-  return (data.value || []).filter((item: any) => item.isActive).length;
-});
-
-const inactiveCount = computed(() => {
-  return (data.value || []).filter((item: any) => !item.isActive).length;
-});
-
-const toggleActive = async (row: any) => {
-  try {
-    await ServiceApi.update(row.id, { isActive: row.isActive });
-    ElMessage.success('Cập nhật trạng thái thành công');
-  } catch (err: any) {
-    row.isActive = !row.isActive; 
-    ElMessage.error(err.message || 'Cập nhật trạng thái thất bại');
-  }
-};
-</script>
-
-<style scoped>
-</style>
+<style scoped></style>

@@ -1,370 +1,3 @@
-<template>
-  <div class="resp-page fulfillment-container p-4">
-    <el-card shadow="never" class="mb-4">
-      <div class="flex items-center justify-between mb-4 flex-wrap gap-4">
-        <div>
-          <h2 class="text-xl font-bold mb-1">
-            {{ t('logistics.fulfillment.title') }}
-          </h2>
-          <div class="text-gray-500 text-sm">
-            Quản lý quy trình nhặt hàng, đóng gói, liên kết đối tác 3PL và bàn giao kiện hàng.
-          </div>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-4 flex-wrap">
-        <div class="flex items-center">
-          <span class="text-sm font-medium mr-2 text-gray-700">Thời gian:</span>
-          <el-date-picker
-            v-model="filterParams.dateRange"
-            type="daterange"
-            range-separator="Tới"
-            start-placeholder="Từ ngày"
-            end-placeholder="Đến ngày"
-            value-format="YYYY-MM-DD"
-            size="default"
-            style="width: 260px"
-            @change="fetchOrders"
-          />
-        </div>
-
-        <div class="flex items-center">
-          <span class="text-sm font-medium mr-2 text-gray-700">Đối tác:</span>
-          <el-select
-            v-model="filterParams.carrier"
-            clearable
-            placeholder="Tất cả đối tác"
-            style="width: 160px"
-            @change="fetchOrders"
-          >
-            <el-option label="Giao Hàng Tiết Kiệm" value="GHTK" />
-            <el-option label="Giao Hàng Nhanh" value="GHN" />
-            <el-option label="Viettel Post" value="ViettelPost" />
-            <el-option label="Đội xe nội bộ" value="Internal" />
-          </el-select>
-        </div>
-
-        <div class="flex items-center">
-          <span class="text-sm font-medium mr-2 text-gray-700">Khu vực:</span>
-          <el-input
-            v-model="filterParams.region"
-            clearable
-            placeholder="Tỉnh / Thành phố..."
-            style="width: 180px"
-          />
-        </div>
-
-        <div class="flex items-center">
-          <span class="text-sm font-medium mr-2 text-gray-700">Trạng thái:</span>
-          <el-select
-            v-model="filterParams.status"
-            clearable
-            placeholder="Tất cả trạng thái"
-            style="width: 180px"
-            @change="fetchOrders"
-          >
-            <el-option
-              v-for="st in deliveryStatuses"
-              :key="st.id"
-              :label="st.nameVi"
-              :value="st.id"
-            />
-          </el-select>
-        </div>
-
-        <el-button type="primary" @click="fetchOrders">
-          <el-icon class="mr-1"><Search /></el-icon> Tìm kiếm
-        </el-button>
-        <el-button @click="resetFilters">Đặt lại</el-button>
-      </div>
-    </el-card>
-
-    <el-card shadow="never" class="art-table-card">
-      <ArtTable
-        ref="tableRef"
-        :loading="loading"
-        :data="pagedOrderList"
-        :columns="columns"
-        :pagination="pagination"
-        @pagination:size-change="handleSizeChange"
-        @pagination:current-change="handleCurrentChange"
-      >
-        <template #originalOrderCode="{ row }">
-          <span class="font-bold text-gray-800">#{{ row.originalOrderCode }}</span>
-        </template>
-
-        <template #status="{ row }">
-          <el-tag :type="getStatusTagType(row.status)" size="small">
-            {{ getStatusLabel(row.status) }}
-          </el-tag>
-        </template>
-
-        <template #trackingNumber="{ row }">
-          <el-tag v-if="row.trackingNumber" type="success" effect="plain" class="font-mono">
-            {{ row.trackingNumber }}
-          </el-tag>
-          <span v-else class="text-gray-400 font-mono italic">Chưa liên kết</span>
-        </template>
-
-        <template #carrier="{ row }">
-          <el-tag :type="getCarrierTagType(row.carrier)" size="small">
-            {{ getCarrierLabel(row.carrier) }}
-          </el-tag>
-        </template>
-
-        <template #codAmount="{ row }">
-          <span class="font-semibold text-red-500">{{ formatCurrency(row.codAmount) }}</span>
-        </template>
-
-        <template #shippingCost="{ row }">
-          <span class="text-gray-600">{{ formatCurrency(row.shippingCost) }}</span>
-        </template>
-
-        <template #createdAt="{ row }">
-          <span class="text-xs text-gray-500">{{ formatDate(row.createdAt) }}</span>
-        </template>
-
-        <template #deliveredAt="{ row }">
-          <span v-if="row.deliveredAt" class="text-xs text-gray-500">{{
-            formatDate(row.deliveredAt)
-          }}</span>
-          <span v-else class="text-gray-400 italic text-xs">-</span>
-        </template>
-
-        <template #actions="{ row }">
-          <el-button type="primary" size="small" @click="openDetail(row)"> Chi tiết </el-button>
-        </template>
-      </ArtTable>
-    </el-card>
-
-    <el-drawer
-      v-model="drawerVisible"
-      title="Chi tiết quy trình Vận đơn"
-      size="60%"
-      destroy-on-close
-    >
-      <div v-loading="loadingDetail" class="p-2">
-        <div v-if="detailData.id" class="flex flex-col gap-6">
-          <div
-            class="flex items-center justify-between flex-wrap gap-4 border-b pb-4 border-gray-100"
-          >
-            <div>
-              <div class="text-sm text-gray-500 mb-1">
-                {{ t('logistics.fulfillment.orderId') }}:
-                <strong class="text-black font-mono">#{{ detailData.id }}</strong>
-              </div>
-              <div class="text-sm">
-                {{ t('logistics.fulfillment.originalOrder') }}:
-                <strong class="text-primary font-mono">{{ detailData.originalOrderCode }}</strong>
-              </div>
-            </div>
-            <div class="w-full">
-              <el-steps align-center size="small">
-                <el-step title="Đang giao hàng" :status="step0Status" />
-                <el-step
-                  :title="isReturned ? 'Bị hoàn trả' : 'Đã hoàn thành'"
-                  :status="step1Status"
-                />
-              </el-steps>
-            </div>
-          </div>
-
-          <el-alert
-            v-if="isReturned"
-            title="Đơn hàng này đã bị hoàn trả / hủy giao hàng từ đối tác."
-            type="error"
-            show-icon
-            :closable="false"
-          />
-          <el-alert
-            v-if="hasRestrictedItems"
-            :title="t('logistics.fulfillment.alerts.restricted')"
-            type="error"
-            show-icon
-            :closable="false"
-          />
-          <el-alert
-            v-if="hasOutOfStockItems"
-            :title="t('logistics.fulfillment.alerts.outOfStock')"
-            type="warning"
-            show-icon
-            :closable="false"
-          />
-
-          <div class="flex flex-col gap-6">
-            <div>
-              <el-card shadow="never">
-                <template #header>
-                  <div class="flex justify-between items-center">
-                    <span class="font-bold">Danh sách sản phẩm</span>
-                    <el-tag type="info" size="small">{{ detailData.items.length }} sản phẩm</el-tag>
-                  </div>
-                </template>
-
-                <el-table :data="detailData.items" stripe style="width: 100%" size="small">
-
-                  <el-table-column :label="t('logistics.fulfillment.table.image')" width="65">
-                    <template #default="scope">
-                      <el-image
-                        v-if="scope.row.thumbnailUrl"
-                        :src="scope.row.thumbnailUrl"
-                        class="w-10 h-10 rounded border border-gray-100"
-                        fit="cover"
-                      >
-                        <template #error>
-                          <div
-                            class="flex items-center justify-center w-full h-full bg-gray-50 text-gray-300"
-                          >
-                            <el-icon><Picture /></el-icon>
-                          </div>
-                        </template>
-                      </el-image>
-                      <div
-                        v-else
-                        class="w-10 h-10 rounded flex items-center justify-center bg-gray-50 text-gray-300 border border-gray-100"
-                      >
-                        <el-icon><Picture /></el-icon>
-                      </div>
-                    </template>
-                  </el-table-column>
-
-                  <el-table-column
-                    :label="t('logistics.fulfillment.table.product')"
-                    min-width="120"
-                  >
-                    <template #default="scope">
-                      <div class="font-medium text-xs text-gray-900 leading-tight">
-                        {{ scope.row.productName }}
-                      </div>
-                      <div class="text-[10px] text-gray-400 font-mono mt-0.5">
-                        SKU: {{ scope.row.sku }}
-                      </div>
-                    </template>
-                  </el-table-column>
-
-
-                  <el-table-column
-                    :label="t('logistics.fulfillment.table.qty')"
-                    width="50"
-                    align="center"
-                  >
-                    <template #default="scope">
-                      <span
-                        class="font-bold text-xs"
-                        :class="scope.row.quantity > 1 ? 'text-orange-600' : 'text-gray-700'"
-                      >
-                        x{{ scope.row.quantity }}
-                      </span>
-                    </template>
-                  </el-table-column>
-
-                </el-table>
-              </el-card>
-            </div>
-
-            <div>
-              <div class="flex flex-col gap-4">
-                <el-card shadow="never">
-                  <template #header>
-                    <span class="font-bold">{{ t('logistics.fulfillment.dispatchPanel') }}</span>
-                  </template>
-
-                  <div class="mb-4">
-                    <h4 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
-                      {{ t('logistics.fulfillment.customer') }}
-                    </h4>
-                    <div class="font-medium text-sm text-gray-900 mb-1">
-                      {{ detailData.customerName || '-' }}
-                    </div>
-                    <div class="text-xs text-gray-600 mb-1 flex items-center gap-1.5">
-                      <el-icon><Phone /></el-icon>
-                      {{ detailData.customerPhone || '-' }}
-                    </div>
-                    <div class="text-xs text-gray-600 flex items-start gap-1.5 leading-snug">
-                      <el-icon class="mt-0.5"><Location /></el-icon>
-                      <span>{{ detailData.customerAddress || '-' }}</span>
-                    </div>
-                  </div>
-
-                  <el-divider class="my-3" />
-
-                  <div class="mb-4">
-                    <h4 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
-                      {{ t('logistics.fulfillment.financial') }}
-                    </h4>
-                    <div class="flex justify-between text-xs mb-1.5">
-                      <span class="text-gray-600">{{ t('logistics.fulfillment.codAmount') }}:</span>
-                      <span class="font-bold text-red-500">{{
-                        formatCurrency(detailData.codAmount)
-                      }}</span>
-                    </div>
-                    <div class="flex justify-between text-xs">
-                      <span class="text-gray-600"
-                        >{{ t('logistics.fulfillment.shippingCost') }}:</span
-                      >
-                      <span class="font-semibold text-gray-800">{{
-                        formatCurrency(detailData.shippingCost)
-                      }}</span>
-                    </div>
-                  </div>
-
-                  <el-divider class="my-3" />
-
-
-                  <div class="mt-4 flex flex-col gap-2">
-                    <el-button
-                      v-if="detailData.status === 0"
-                      type="primary"
-                      size="default"
-                      class="w-full font-bold"
-                      @click="handleUpdateStatus(1)"
-                    >
-                      Xác nhận Đã hoàn thành (Giao thành công)
-                    </el-button>
-                  </div>
-                </el-card>
-
-                <el-card v-if="detailData.trackingNumber" shadow="never" class="timeline-card">
-                  <template #header>
-                    <div class="flex items-center gap-1.5 font-bold">
-                      <el-icon class="text-blue-500"><Calendar /></el-icon>
-                      <span>{{ t('logistics.tracking.timelineTitle') }}</span>
-                    </div>
-                  </template>
-
-                  <div v-loading="loadingTracking" class="min-h-24">
-                    <div v-if="sortedMilestones.length > 0" class="p-1">
-                      <el-timeline class="tracking-timeline-dense">
-                        <el-timeline-item
-                          v-for="(milestone, idx) in sortedMilestones"
-                          :key="idx"
-                          :timestamp="formatDate(milestone.timestamp)"
-                          :color="milestone.isCurrent ? '#409eff' : '#909399'"
-                          :size="milestone.isCurrent ? 'large' : 'normal'"
-                        >
-                          <div class="font-semibold text-xs text-gray-800">
-                            {{ milestone.location }}
-                          </div>
-                          <div class="text-[11px] text-gray-500 mt-0.5">
-                            {{ milestone.description }}
-                          </div>
-                        </el-timeline-item>
-                      </el-timeline>
-                    </div>
-                    <div v-else class="text-center py-6 text-xs text-gray-400 italic">
-                      Chưa phát sinh lịch trình vận chuyển từ đối tác 3PL
-                    </div>
-                  </div>
-                </el-card>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </el-drawer>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -503,7 +136,7 @@ const loadingTracking = ref(false);
 
 const isReturned = computed(() => {
   const st = detailData.value.status;
-  console.log(st.toString().toUpperCase());
+  void [st.toString().toUpperCase()];
   return st.toString().toUpperCase() === 'RETURNED';
 });
 
@@ -726,6 +359,369 @@ onMounted(() => {
   void fetchOrders();
 });
 </script>
+
+<template>
+  <div class="resp-page fulfillment-container p-4">
+    <el-card shadow="never" class="mb-4">
+      <div class="flex items-center justify-between mb-4 flex-wrap gap-4">
+        <div>
+          <h2 class="text-xl font-bold mb-1">
+            {{ t('logistics.fulfillment.title') }}
+          </h2>
+          <div class="text-gray-500 text-sm">
+            Quản lý quy trình nhặt hàng, đóng gói, liên kết đối tác 3PL và bàn giao kiện hàng.
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4 flex-wrap">
+        <div class="flex items-center">
+          <span class="text-sm font-medium mr-2 text-gray-700">Thời gian:</span>
+          <el-date-picker
+            v-model="filterParams.dateRange"
+            type="daterange"
+            range-separator="Tới"
+            start-placeholder="Từ ngày"
+            end-placeholder="Đến ngày"
+            value-format="YYYY-MM-DD"
+            size="default"
+            style="width: 260px"
+            @change="fetchOrders"
+          />
+        </div>
+
+        <div class="flex items-center">
+          <span class="text-sm font-medium mr-2 text-gray-700">Đối tác:</span>
+          <el-select
+            v-model="filterParams.carrier"
+            clearable
+            placeholder="Tất cả đối tác"
+            style="width: 160px"
+            @change="fetchOrders"
+          >
+            <el-option label="Giao Hàng Tiết Kiệm" value="GHTK" />
+            <el-option label="Giao Hàng Nhanh" value="GHN" />
+            <el-option label="Viettel Post" value="ViettelPost" />
+            <el-option label="Đội xe nội bộ" value="Internal" />
+          </el-select>
+        </div>
+
+        <div class="flex items-center">
+          <span class="text-sm font-medium mr-2 text-gray-700">Khu vực:</span>
+          <el-input
+            v-model="filterParams.region"
+            clearable
+            placeholder="Tỉnh / Thành phố..."
+            style="width: 180px"
+          />
+        </div>
+
+        <div class="flex items-center">
+          <span class="text-sm font-medium mr-2 text-gray-700">Trạng thái:</span>
+          <el-select
+            v-model="filterParams.status"
+            clearable
+            placeholder="Tất cả trạng thái"
+            style="width: 180px"
+            @change="fetchOrders"
+          >
+            <el-option
+              v-for="st in deliveryStatuses"
+              :key="st.id"
+              :label="st.nameVi"
+              :value="st.id"
+            />
+          </el-select>
+        </div>
+
+        <el-button type="primary" @click="fetchOrders">
+          <el-icon class="mr-1"><Search /></el-icon> Tìm kiếm
+        </el-button>
+        <el-button @click="resetFilters">Đặt lại</el-button>
+      </div>
+    </el-card>
+
+    <el-card shadow="never" class="art-table-card">
+      <ArtTable
+        ref="tableRef"
+        :loading="loading"
+        :data="pagedOrderList"
+        :columns="columns"
+        :pagination="pagination"
+        @pagination:size-change="handleSizeChange"
+        @pagination:current-change="handleCurrentChange"
+      >
+        <template #originalOrderCode="{ row }">
+          <span class="font-bold text-gray-800">#{{ row.originalOrderCode }}</span>
+        </template>
+
+        <template #status="{ row }">
+          <el-tag :type="getStatusTagType(row.status)" size="small">
+            {{ getStatusLabel(row.status) }}
+          </el-tag>
+        </template>
+
+        <template #trackingNumber="{ row }">
+          <el-tag v-if="row.trackingNumber" type="success" effect="plain" class="font-mono">
+            {{ row.trackingNumber }}
+          </el-tag>
+          <span v-else class="text-gray-400 font-mono italic">Chưa liên kết</span>
+        </template>
+
+        <template #carrier="{ row }">
+          <el-tag :type="getCarrierTagType(row.carrier)" size="small">
+            {{ getCarrierLabel(row.carrier) }}
+          </el-tag>
+        </template>
+
+        <template #codAmount="{ row }">
+          <span class="font-semibold text-red-500">{{ formatCurrency(row.codAmount) }}</span>
+        </template>
+
+        <template #shippingCost="{ row }">
+          <span class="text-gray-600">{{ formatCurrency(row.shippingCost) }}</span>
+        </template>
+
+        <template #createdAt="{ row }">
+          <span class="text-xs text-gray-500">{{ formatDate(row.createdAt) }}</span>
+        </template>
+
+        <template #deliveredAt="{ row }">
+          <span v-if="row.deliveredAt" class="text-xs text-gray-500">{{
+            formatDate(row.deliveredAt)
+          }}</span>
+          <span v-else class="text-gray-400 italic text-xs">-</span>
+        </template>
+
+        <template #actions="{ row }">
+          <el-button type="primary" size="small" @click="openDetail(row)"> Chi tiết </el-button>
+        </template>
+      </ArtTable>
+    </el-card>
+
+    <el-drawer
+      v-model="drawerVisible"
+      title="Chi tiết quy trình Vận đơn"
+      size="60%"
+      destroy-on-close
+    >
+      <div v-loading="loadingDetail" class="p-2">
+        <div v-if="detailData.id" class="flex flex-col gap-6">
+          <div
+            class="flex items-center justify-between flex-wrap gap-4 border-b pb-4 border-gray-100"
+          >
+            <div>
+              <div class="text-sm text-gray-500 mb-1">
+                {{ t('logistics.fulfillment.orderId') }}:
+                <strong class="text-black font-mono">#{{ detailData.id }}</strong>
+              </div>
+              <div class="text-sm">
+                {{ t('logistics.fulfillment.originalOrder') }}:
+                <strong class="text-primary font-mono">{{ detailData.originalOrderCode }}</strong>
+              </div>
+            </div>
+            <div class="w-full">
+              <el-steps align-center size="small">
+                <el-step title="Đang giao hàng" :status="step0Status" />
+                <el-step
+                  :title="isReturned ? 'Bị hoàn trả' : 'Đã hoàn thành'"
+                  :status="step1Status"
+                />
+              </el-steps>
+            </div>
+          </div>
+
+          <el-alert
+            v-if="isReturned"
+            title="Đơn hàng này đã bị hoàn trả / hủy giao hàng từ đối tác."
+            type="error"
+            show-icon
+            :closable="false"
+          />
+          <el-alert
+            v-if="hasRestrictedItems"
+            :title="t('logistics.fulfillment.alerts.restricted')"
+            type="error"
+            show-icon
+            :closable="false"
+          />
+          <el-alert
+            v-if="hasOutOfStockItems"
+            :title="t('logistics.fulfillment.alerts.outOfStock')"
+            type="warning"
+            show-icon
+            :closable="false"
+          />
+
+          <div class="flex flex-col gap-6">
+            <div>
+              <el-card shadow="never">
+                <template #header>
+                  <div class="flex justify-between items-center">
+                    <span class="font-bold">Danh sách sản phẩm</span>
+                    <el-tag type="info" size="small">{{ detailData.items.length }} sản phẩm</el-tag>
+                  </div>
+                </template>
+
+                <el-table :data="detailData.items" stripe style="width: 100%" size="small">
+                  <el-table-column :label="t('logistics.fulfillment.table.image')" width="65">
+                    <template #default="scope">
+                      <el-image
+                        v-if="scope.row.thumbnailUrl"
+                        :src="scope.row.thumbnailUrl"
+                        class="w-10 h-10 rounded border border-gray-100"
+                        fit="cover"
+                      >
+                        <template #error>
+                          <div
+                            class="flex items-center justify-center w-full h-full bg-gray-50 text-gray-300"
+                          >
+                            <el-icon><Picture /></el-icon>
+                          </div>
+                        </template>
+                      </el-image>
+                      <div
+                        v-else
+                        class="w-10 h-10 rounded flex items-center justify-center bg-gray-50 text-gray-300 border border-gray-100"
+                      >
+                        <el-icon><Picture /></el-icon>
+                      </div>
+                    </template>
+                  </el-table-column>
+
+                  <el-table-column
+                    :label="t('logistics.fulfillment.table.product')"
+                    min-width="120"
+                  >
+                    <template #default="scope">
+                      <div class="font-medium text-xs text-gray-900 leading-tight">
+                        {{ scope.row.productName }}
+                      </div>
+                      <div class="text-[10px] text-gray-400 font-mono mt-0.5">
+                        SKU: {{ scope.row.sku }}
+                      </div>
+                    </template>
+                  </el-table-column>
+
+                  <el-table-column
+                    :label="t('logistics.fulfillment.table.qty')"
+                    width="50"
+                    align="center"
+                  >
+                    <template #default="scope">
+                      <span
+                        class="font-bold text-xs"
+                        :class="scope.row.quantity > 1 ? 'text-orange-600' : 'text-gray-700'"
+                      >
+                        x{{ scope.row.quantity }}
+                      </span>
+                    </template>
+                  </el-table-column>
+                </el-table>
+              </el-card>
+            </div>
+
+            <div>
+              <div class="flex flex-col gap-4">
+                <el-card shadow="never">
+                  <template #header>
+                    <span class="font-bold">{{ t('logistics.fulfillment.dispatchPanel') }}</span>
+                  </template>
+
+                  <div class="mb-4">
+                    <h4 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+                      {{ t('logistics.fulfillment.customer') }}
+                    </h4>
+                    <div class="font-medium text-sm text-gray-900 mb-1">
+                      {{ detailData.customerName || '-' }}
+                    </div>
+                    <div class="text-xs text-gray-600 mb-1 flex items-center gap-1.5">
+                      <el-icon><Phone /></el-icon>
+                      {{ detailData.customerPhone || '-' }}
+                    </div>
+                    <div class="text-xs text-gray-600 flex items-start gap-1.5 leading-snug">
+                      <el-icon class="mt-0.5"><Location /></el-icon>
+                      <span>{{ detailData.customerAddress || '-' }}</span>
+                    </div>
+                  </div>
+
+                  <el-divider class="my-3" />
+
+                  <div class="mb-4">
+                    <h4 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+                      {{ t('logistics.fulfillment.financial') }}
+                    </h4>
+                    <div class="flex justify-between text-xs mb-1.5">
+                      <span class="text-gray-600">{{ t('logistics.fulfillment.codAmount') }}:</span>
+                      <span class="font-bold text-red-500">{{
+                        formatCurrency(detailData.codAmount)
+                      }}</span>
+                    </div>
+                    <div class="flex justify-between text-xs">
+                      <span class="text-gray-600"
+                        >{{ t('logistics.fulfillment.shippingCost') }}:</span
+                      >
+                      <span class="font-semibold text-gray-800">{{
+                        formatCurrency(detailData.shippingCost)
+                      }}</span>
+                    </div>
+                  </div>
+
+                  <el-divider class="my-3" />
+
+                  <div class="mt-4 flex flex-col gap-2">
+                    <el-button
+                      v-if="detailData.status === 0"
+                      type="primary"
+                      size="default"
+                      class="w-full font-bold"
+                      @click="handleUpdateStatus(1)"
+                    >
+                      Xác nhận Đã hoàn thành (Giao thành công)
+                    </el-button>
+                  </div>
+                </el-card>
+
+                <el-card v-if="detailData.trackingNumber" shadow="never" class="timeline-card">
+                  <template #header>
+                    <div class="flex items-center gap-1.5 font-bold">
+                      <el-icon class="text-blue-500"><Calendar /></el-icon>
+                      <span>{{ t('logistics.tracking.timelineTitle') }}</span>
+                    </div>
+                  </template>
+
+                  <div v-loading="loadingTracking" class="min-h-24">
+                    <div v-if="sortedMilestones.length > 0" class="p-1">
+                      <el-timeline class="tracking-timeline-dense">
+                        <el-timeline-item
+                          v-for="(milestone, idx) in sortedMilestones"
+                          :key="idx"
+                          :timestamp="formatDate(milestone.timestamp)"
+                          :color="milestone.isCurrent ? '#409eff' : '#909399'"
+                          :size="milestone.isCurrent ? 'large' : 'normal'"
+                        >
+                          <div class="font-semibold text-xs text-gray-800">
+                            {{ milestone.location }}
+                          </div>
+                          <div class="text-[11px] text-gray-500 mt-0.5">
+                            {{ milestone.description }}
+                          </div>
+                        </el-timeline-item>
+                      </el-timeline>
+                    </div>
+                    <div v-else class="text-center py-6 text-xs text-gray-400 italic">
+                      Chưa phát sinh lịch trình vận chuyển từ đối tác 3PL
+                    </div>
+                  </div>
+                </el-card>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </el-drawer>
+  </div>
+</template>
 
 <style scoped>
 .timeline-card :deep(.el-card__body) {

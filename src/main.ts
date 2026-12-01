@@ -1,4 +1,3 @@
-import { API_BASE_URL } from '@/config/endpoints';
 import App from './App.vue';
 import { createApp } from 'vue';
 import { VueQueryPlugin } from '@tanstack/vue-query';
@@ -11,11 +10,10 @@ import '@styles/index.scss';
 import { setupGlobDirectives } from './directives';
 import { setupErrorHandle } from '@/common/utils/sys/error-handle';
 import { StorageKeyManager } from '@/common/utils/storage/storage-key-manager';
-import axios from 'axios';
+import { refreshAccessToken } from '@/common/auth/refresh-token';
+import { queryClient } from '@/plugins/query';
 import { useUserStore } from '@/application/store/user';
 import { installEChartsThemeSync } from '@/common/utils/ui/echarts-theme';
-
-document.addEventListener('touchstart', function () {}, { passive: false });
 
 async function bootstrap() {
   const app = createApp(App);
@@ -35,38 +33,26 @@ async function bootstrap() {
 
   app.use(pinia);
 
-  refreshTokenOnStartup();
+  await refreshTokenOnStartup();
 
   initRouter(app);
   setupGlobDirectives(app);
   setupErrorHandle(app);
-  app.use(VueQueryPlugin);
+  app.use(VueQueryPlugin, { queryClient });
   app.use(i18n);
   installEChartsThemeSync();
   app.mount('#app');
 }
 
 async function refreshTokenOnStartup() {
-  const userData = localStorage.getItem('user');
-  if (!userData) return;
-  try {
-    const data = JSON.parse(userData);
-    if (!data.accessToken) return;
-  } catch {
-    return;
-  }
+  const userStore = useUserStore();
+  const previousToken = userStore.accessToken;
+  if (!previousToken) return;
 
   try {
-    const apiBase = API_BASE_URL;
-    const refreshResponse = await axios.post(
-      `${apiBase}/api/v1/auth/refresh-token`,
-      {},
-      { withCredentials: true }
-    );
-    const newAccessToken =
-      refreshResponse.data?.data?.accessToken || refreshResponse.data?.accessToken;
-    if (newAccessToken) {
-      useUserStore().setToken(newAccessToken);
+    const newAccessToken = await refreshAccessToken();
+    if (userStore.accessToken === previousToken) {
+      userStore.setToken(newAccessToken);
     }
   } catch {}
 }

@@ -1,4 +1,4 @@
-import { AppRouteRecord } from '@/types/router';
+import type { AppRouteRecord } from '@/types/router';
 import { Permissions } from '@/domain/constants/permissions';
 import { warehouseManualRoutes } from '@/router/modules/warehouse-manual';
 

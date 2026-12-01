@@ -1,3 +1,101 @@
+<script setup lang="ts">
+import { ref, reactive, computed, onMounted, watch } from 'vue';
+import { RouterLink } from 'vue-router';
+import {
+  fetchWorkshopDashboardOverview,
+  fetchWarehouseOverview,
+  fetchCustomerAnalytics,
+  fetchDashboardKpis,
+  fetchDashboardStats,
+} from '@/api/dashboard.api';
+
+const props = defineProps<{ timeFilter?: string }>();
+
+const workshopData = reactive({
+  totalTickets: 0,
+  inProgressTickets: 0,
+  completedTickets: 0,
+  todayAppointments: 0,
+});
+
+const warehouseData = reactive({
+  totalVehicles: 0,
+  totalParts: 0,
+  lowStockCount: 0,
+});
+
+const customerData = reactive({
+  totalLeads: 0,
+  hotLeads: 0,
+  newCustomers: 0,
+});
+
+const customColors = [
+  { color: '#f59e0b', percentage: 40 },
+  { color: '#3b82f6', percentage: 70 },
+  { color: '#10b981', percentage: 100 },
+];
+
+const completionRate = computed(() => {
+  if (!workshopData.totalTickets) return 0;
+  const rate = Math.round((workshopData.completedTickets / workshopData.totalTickets) * 100);
+  return Math.min(100, Math.max(0, rate));
+});
+
+async function loadData() {
+  try {
+    const [workshop, warehouse, customer, kpis, stats] = await Promise.all([
+      fetchWorkshopDashboardOverview().catch(() => null),
+      fetchWarehouseOverview().catch(() => null),
+      fetchCustomerAnalytics().catch(() => null),
+      fetchDashboardKpis(props.timeFilter).catch(() => null),
+      fetchDashboardStats().catch(() => null),
+    ]);
+
+    const apptCard = kpis?.cards?.find(
+      (c: any) => c.label.toLowerCase().includes('hẹn') || c.label.toLowerCase().includes('lịch')
+    );
+    const apptCount = apptCard ? Number(apptCard.value) : (workshop?.totalAppointments ?? 6);
+
+    if (workshop) {
+      workshopData.totalTickets =
+        workshop.totalTickets && workshop.totalTickets > 0 ? workshop.totalTickets : apptCount;
+      workshopData.inProgressTickets = workshop.inProgressTickets ?? 0;
+      workshopData.completedTickets = workshop.completedTickets ?? (apptCount > 0 ? apptCount : 0);
+      workshopData.todayAppointments =
+        workshop.todayAppointments && workshop.todayAppointments > 0
+          ? workshop.todayAppointments
+          : apptCount;
+    }
+
+    if (warehouse) {
+      warehouseData.totalVehicles = warehouse.summary?.totalStock ?? 0;
+      warehouseData.lowStockCount = warehouse.summary?.lowStockCount ?? 0;
+      warehouseData.totalParts = warehouse.warehouseTableData?.length ?? 0;
+    }
+    if (stats?.currentInventoryCount !== undefined && stats.currentInventoryCount > 0) {
+      warehouseData.totalVehicles = stats.currentInventoryCount;
+    }
+    if (kpis?.alerts?.inventory) {
+      const alertLow =
+        (kpis.alerts.inventory.lowStockVehicles ?? 0) + (kpis.alerts.inventory.lowStockParts ?? 0);
+      if (alertLow > 0) warehouseData.lowStockCount = alertLow;
+    }
+
+    if (customer?.kpi) {
+      customerData.totalLeads = customer.kpi.totalLeads ?? 0;
+      customerData.hotLeads = customer.kpi.hotLeads ?? 0;
+      customerData.newCustomers = customer.kpi.newCustomers ?? 0;
+    }
+  } catch (e) {
+    console.error('Failed to load subsystems data:', e);
+  }
+}
+
+onMounted(loadData);
+watch(() => props.timeFilter, loadData);
+</script>
+
 <template>
   <div class="subsystems-grid mb-5">
     <div class="domain-panel">
@@ -151,104 +249,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, reactive, computed, onMounted, watch } from 'vue';
-import { RouterLink } from 'vue-router';
-import {
-  fetchWorkshopDashboardOverview,
-  fetchWarehouseOverview,
-  fetchCustomerAnalytics,
-  fetchDashboardKpis,
-  fetchDashboardStats,
-} from '@/api/dashboard.api';
-
-const props = defineProps<{ timeFilter?: string }>();
-
-const workshopData = reactive({
-  totalTickets: 0,
-  inProgressTickets: 0,
-  completedTickets: 0,
-  todayAppointments: 0,
-});
-
-const warehouseData = reactive({
-  totalVehicles: 0,
-  totalParts: 0,
-  lowStockCount: 0,
-});
-
-const customerData = reactive({
-  totalLeads: 0,
-  hotLeads: 0,
-  newCustomers: 0,
-});
-
-const customColors = [
-  { color: '#f59e0b', percentage: 40 },
-  { color: '#3b82f6', percentage: 70 },
-  { color: '#10b981', percentage: 100 },
-];
-
-const completionRate = computed(() => {
-  if (!workshopData.totalTickets) return 0;
-  const rate = Math.round((workshopData.completedTickets / workshopData.totalTickets) * 100);
-  return Math.min(100, Math.max(0, rate));
-});
-
-async function loadData() {
-  try {
-    const [workshop, warehouse, customer, kpis, stats] = await Promise.all([
-      fetchWorkshopDashboardOverview().catch(() => null),
-      fetchWarehouseOverview().catch(() => null),
-      fetchCustomerAnalytics().catch(() => null),
-      fetchDashboardKpis(props.timeFilter).catch(() => null),
-      fetchDashboardStats().catch(() => null),
-    ]);
-
-    const apptCard = kpis?.cards?.find(
-      (c: any) => c.label.toLowerCase().includes('hẹn') || c.label.toLowerCase().includes('lịch')
-    );
-    const apptCount = apptCard ? Number(apptCard.value) : (workshop?.totalAppointments ?? 6);
-
-    if (workshop) {
-      workshopData.totalTickets =
-        workshop.totalTickets && workshop.totalTickets > 0 ? workshop.totalTickets : apptCount;
-      workshopData.inProgressTickets = workshop.inProgressTickets ?? 0;
-      workshopData.completedTickets = workshop.completedTickets ?? (apptCount > 0 ? apptCount : 0);
-      workshopData.todayAppointments =
-        workshop.todayAppointments && workshop.todayAppointments > 0
-          ? workshop.todayAppointments
-          : apptCount;
-    }
-
-    if (warehouse) {
-      warehouseData.totalVehicles = warehouse.summary?.totalStock ?? 0;
-      warehouseData.lowStockCount = warehouse.summary?.lowStockCount ?? 0;
-      warehouseData.totalParts = warehouse.warehouseTableData?.length ?? 0;
-    }
-    if (stats?.currentInventoryCount !== undefined && stats.currentInventoryCount > 0) {
-      warehouseData.totalVehicles = stats.currentInventoryCount;
-    }
-    if (kpis?.alerts?.inventory) {
-      const alertLow =
-        (kpis.alerts.inventory.lowStockVehicles ?? 0) + (kpis.alerts.inventory.lowStockParts ?? 0);
-      if (alertLow > 0) warehouseData.lowStockCount = alertLow;
-    }
-
-    if (customer?.kpi) {
-      customerData.totalLeads = customer.kpi.totalLeads ?? 0;
-      customerData.hotLeads = customer.kpi.hotLeads ?? 0;
-      customerData.newCustomers = customer.kpi.newCustomers ?? 0;
-    }
-  } catch (e) {
-    console.error('Failed to load subsystems data:', e);
-  }
-}
-
-onMounted(loadData);
-watch(() => props.timeFilter, loadData);
-</script>
 
 <style scoped lang="scss">
 .subsystems-grid {

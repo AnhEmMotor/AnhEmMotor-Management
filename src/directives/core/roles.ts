@@ -1,5 +1,5 @@
 import { useUserStore } from '@/application/store/user';
-import { App, Directive, DirectiveBinding } from 'vue';
+import type { App, Directive, DirectiveBinding } from 'vue';
 
 export type RolesDirective = Directive<HTMLElement, string | string[]>;
 

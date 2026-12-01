@@ -1,3 +1,25 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+
+import { Lock, User, Key, View } from '@element-plus/icons-vue';
+import { useUserStore } from '@/application/store/user';
+
+defineOptions({ name: 'PermissionPageVisibility' });
+
+const userStore = useUserStore();
+
+const currentUser = computed(() => userStore.info);
+
+const getRoleDisplayName = (role: string) => {
+  const roleMap: Record<string, string> = {
+    R_SUPER: 'siêucấpQuản lýviên',
+    R_ADMIN: 'Quản lýviên',
+    R_USER: 'phổthôngNguoiDung',
+  };
+  return roleMap[role] || 'ChưabáoVaiTro';
+};
+</script>
+
 <template>
   <div class="w-full py-2">
     <div class="mb-6">
@@ -263,25 +285,3 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { computed } from 'vue';
-
-import { Lock, User, Key, View } from '@element-plus/icons-vue';
-import { useUserStore } from '@/application/store/user';
-
-defineOptions({ name: 'PermissionPageVisibility' });
-
-const userStore = useUserStore();
-
-const currentUser = computed(() => userStore.info);
-
-const getRoleDisplayName = (role: string) => {
-  const roleMap: Record<string, string> = {
-    R_SUPER: 'siêucấpQuản lýviên',
-    R_ADMIN: 'Quản lýviên',
-    R_USER: 'phổthôngNguoiDung',
-  };
-  return roleMap[role] || 'ChưabáoVaiTro';
-};
-</script>

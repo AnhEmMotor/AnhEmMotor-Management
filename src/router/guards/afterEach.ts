@@ -1,6 +1,6 @@
 import { nextTick } from 'vue';
 import { useSettingStore } from '@/application/store/setting';
-import { Router } from 'vue-router';
+import type { Router } from 'vue-router';
 import NProgress from 'nprogress';
 import { useCommon } from '@/common/composables/useCommon';
 import { loadingService } from '@/common/utils/ui';

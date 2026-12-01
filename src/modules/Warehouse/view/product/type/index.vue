@@ -1,3 +1,104 @@
+<script setup lang="ts">
+import { Permissions } from '@/domain/constants/permissions';
+import { computed, ref, watch, nextTick } from 'vue';
+import { Plus, Picture, Download } from '@element-plus/icons-vue';
+import { useCategoryTable } from '@/modules/Warehouse/logic/product/type/hooks/useCategoryTable';
+import { FileApi } from '@/api/operations';
+import { ElMessage } from 'element-plus';
+
+defineOptions({ name: 'ProductType' });
+
+const tableRef = ref();
+
+const {
+  tableData,
+  stats,
+  managementTypes,
+  parentCategories,
+  loading,
+  columns,
+  columnChecks,
+  handleSizeChange,
+  handleCurrentChange,
+  handleSearch,
+  handleReset,
+  refreshData,
+  isSearching,
+
+  dialogVisible,
+  dialogTitle,
+  formData,
+  submitting,
+  handleAdd,
+  handleEdit,
+  handleDelete,
+  submitForm,
+  exporting,
+  handleExport,
+} = useCategoryTable();
+
+watch(
+  () => tableData.value,
+  (newData) => {
+    if (isSearching.value && newData?.length) {
+      nextTick(() => {
+        if (tableRef.value?.elTableRef) {
+          const expandRows = (rows: any[]) => {
+            rows.forEach((row) => {
+              if (row.children?.length) {
+                tableRef.value.elTableRef.toggleRowExpansion(row, true);
+                expandRows(row.children);
+              }
+            });
+          };
+          expandRows(newData);
+        }
+      });
+    }
+  },
+  { deep: true }
+);
+
+const formatDateTime = (val: string | null | undefined) => {
+  if (!val) return 'Chưa có cập nhật';
+  return new Date(val).toLocaleString('vi-VN');
+};
+
+const handleUpload = async (options: any) => {
+  try {
+    const res = await FileApi.uploadProductImage(options.file);
+    formData.value.imageUrl = res.publicUrl;
+    ElMessage.success('Tải ảnh lên thành công');
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Tải ảnh thất bại');
+  }
+};
+
+const getManagementTypeLabel = (value?: string) => {
+  return managementTypes.value.find((item) => item.value === value)?.label || value || 'Chưa chọn';
+};
+
+const searchItems = computed(() => [
+  {
+    key: 'name',
+    label: 'Tên danh mục',
+    type: 'input',
+    props: { placeholder: 'Tìm kiếm tên...' },
+  },
+  {
+    key: 'managementType',
+    label: 'Loại quản lý',
+    type: 'select',
+    props: {
+      placeholder: 'Chọn loại quản lý...',
+      clearable: true,
+      filterable: true,
+      options: managementTypes.value,
+    },
+  },
+]);
+</script>
+
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
     <div class="resp-stats-3 grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -215,107 +316,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { Permissions } from '@/domain/constants/permissions';
-import { computed, ref, watch, nextTick } from 'vue';
-import { Plus, Picture, Download } from '@element-plus/icons-vue';
-import { useCategoryTable } from '@/modules/Warehouse/logic/product/type/hooks/useCategoryTable';
-import { FileApi } from '@/api/operations';
-import { ElMessage } from 'element-plus';
-
-defineOptions({ name: 'ProductType' });
-
-const tableRef = ref();
-
-const {
-  tableData,
-  stats,
-  managementTypes,
-  parentCategories,
-  loading,
-  columns,
-  columnChecks,
-  handleSizeChange,
-  handleCurrentChange,
-  handleSearch,
-  handleReset,
-  refreshData,
-  isSearching,
-
-  dialogVisible,
-  dialogTitle,
-  formData,
-  submitting,
-  handleAdd,
-  handleEdit,
-  handleDelete,
-  submitForm,
-  exporting,
-  handleExport,
-} = useCategoryTable();
-
-watch(
-  () => tableData.value,
-  (newData) => {
-    if (isSearching.value && newData?.length) {
-      nextTick(() => {
-        if (tableRef.value?.elTableRef) {
-          const expandRows = (rows: any[]) => {
-            rows.forEach((row) => {
-              if (row.children?.length) {
-                tableRef.value.elTableRef.toggleRowExpansion(row, true);
-                expandRows(row.children);
-              }
-            });
-          };
-          expandRows(newData);
-        }
-      });
-    }
-  },
-  { deep: true }
-);
-
-const formatDateTime = (val: string | null | undefined) => {
-  if (!val) return 'Chưa có cập nhật';
-  return new Date(val).toLocaleString('vi-VN');
-};
-
-const handleUpload = async (options: any) => {
-  try {
-    const res = await FileApi.uploadProductImage(options.file);
-    formData.value.imageUrl = res.publicUrl;
-    ElMessage.success('Tải ảnh lên thành công');
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Tải ảnh thất bại');
-  }
-};
-
-const getManagementTypeLabel = (value?: string) => {
-  return managementTypes.value.find((item) => item.value === value)?.label || value || 'Chưa chọn';
-};
-
-const searchItems = computed(() => [
-  {
-    key: 'name',
-    label: 'Tên danh mục',
-    type: 'input',
-    props: { placeholder: 'Tìm kiếm tên...' },
-  },
-  {
-    key: 'managementType',
-    label: 'Loại quản lý',
-    type: 'select',
-    props: {
-      placeholder: 'Chọn loại quản lý...',
-      clearable: true,
-      filterable: true,
-      options: managementTypes.value,
-    },
-  },
-]);
-</script>
 
 <style scoped>
 .art-table-card {

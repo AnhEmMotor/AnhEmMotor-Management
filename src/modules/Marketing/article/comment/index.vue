@@ -1,67 +1,3 @@
-<template>
-  <div class="resp-page">
-    <h1 class="text-4xl font-medium mt-5">{{ $t('admin.t21') }}</h1>
-    <p class="mt-3.5 text-g-600">{{ $t('admin.t22') }}</p>
-
-    <ul
-      class="mt-10 grid grid-cols-5 gap-5 max-2xl:grid-cols-4 max-xl:grid-cols-3 max-lg:grid-cols-2 max-sm:grid-cols-1 mb-5"
-    >
-      <li
-        class="relative p-4 c-p aspect-16/12 duration-300 hover:-translate-y-1.5"
-        :style="{ background: item.color }"
-        v-for="item in commentsWithColors"
-        :key="item.id"
-        @click="openDrawer(item)"
-      >
-        <p class="text-g-600 text-sm">{{ item.date }}</p>
-        <p class="mt-4 text-sm text-gray-800">{{ item.content }}</p>
-        <div class="absolute bottom-4 left-0 px-4 flex-cb w-full">
-          <div class="flex-c">
-            <div class="flex-c mr-5 text-xs text-g-600">
-              <ArtSvgIcon icon="ri:heart-line" class="mr-1 text-base" />
-              <span>{{ item.collection }}</span>
-            </div>
-            <div class="flex-c mr-5 text-xs text-g-600">
-              <ArtSvgIcon icon="ri:message-3-line" class="mr-1 text-base" />
-              <span>{{ item.comment }}</span>
-            </div>
-          </div>
-          <div>
-            <span class="text-sm text-gray-700">{{ item.userName }}</span>
-          </div>
-        </div>
-      </li>
-    </ul>
-
-    <ElDrawer v-model="showDrawer" :lock-scroll="false" :size="360" modal-class="comment-modal">
-      <template #header>
-        <h4>{{ $t('admin.t23') }}</h4>
-      </template>
-      <template #default>
-        <div class="drawer-default">
-          <div class="relative p-4 aspect-16/12" :style="{ background: clickItem.color }">
-            <p class="text-g-500 text-sm">{{ clickItem.date }}</p>
-            <p class="mt-4 text-sm text-gray-800">{{ clickItem.content }}</p>
-            <div class="absolute bottom-4 left-0 px-4 flex-cb w-full">
-              <div class="flex-c">
-                <div class="flex-c mr-5 text-xs text-g-600">
-                  <ArtSvgIcon icon="ri:heart-line" class="mr-1 text-base" />
-                  <span>{{ clickItem.collection }}</span>
-                </div>
-                <div class="flex-c mr-5 text-xs text-g-600">
-                  <ArtSvgIcon icon="ri:message-3-line" class="mr-1 text-base" />
-                  <span>{{ clickItem.comment }}</span>
-                </div>
-              </div>
-              <span class="text-sm text-gray-700">{{ clickItem.userName }}</span>
-            </div>
-          </div>
-        </div>
-      </template>
-    </ElDrawer>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { commentApi } from '@/api/marketing/comment.api';
@@ -133,3 +69,67 @@ const openDrawer = (item: CommentItem) => {
   clickItem.value = item;
 };
 </script>
+
+<template>
+  <div class="resp-page">
+    <h1 class="text-4xl font-medium mt-5">{{ $t('admin.t21') }}</h1>
+    <p class="mt-3.5 text-g-600">{{ $t('admin.t22') }}</p>
+
+    <ul
+      class="mt-10 grid grid-cols-5 gap-5 max-2xl:grid-cols-4 max-xl:grid-cols-3 max-lg:grid-cols-2 max-sm:grid-cols-1 mb-5"
+    >
+      <li
+        class="relative p-4 c-p aspect-16/12 duration-300 hover:-translate-y-1.5"
+        :style="{ background: item.color }"
+        v-for="item in commentsWithColors"
+        :key="item.id"
+        @click="openDrawer(item)"
+      >
+        <p class="text-g-600 text-sm">{{ item.date }}</p>
+        <p class="mt-4 text-sm text-gray-800">{{ item.content }}</p>
+        <div class="absolute bottom-4 left-0 px-4 flex-cb w-full">
+          <div class="flex-c">
+            <div class="flex-c mr-5 text-xs text-g-600">
+              <ArtSvgIcon icon="ri:heart-line" class="mr-1 text-base" />
+              <span>{{ item.collection }}</span>
+            </div>
+            <div class="flex-c mr-5 text-xs text-g-600">
+              <ArtSvgIcon icon="ri:message-3-line" class="mr-1 text-base" />
+              <span>{{ item.comment }}</span>
+            </div>
+          </div>
+          <div>
+            <span class="text-sm text-gray-700">{{ item.userName }}</span>
+          </div>
+        </div>
+      </li>
+    </ul>
+
+    <ElDrawer v-model="showDrawer" :lock-scroll="false" :size="360" modal-class="comment-modal">
+      <template #header>
+        <h4>{{ $t('admin.t23') }}</h4>
+      </template>
+      <template #default>
+        <div class="drawer-default">
+          <div class="relative p-4 aspect-16/12" :style="{ background: clickItem.color }">
+            <p class="text-g-500 text-sm">{{ clickItem.date }}</p>
+            <p class="mt-4 text-sm text-gray-800">{{ clickItem.content }}</p>
+            <div class="absolute bottom-4 left-0 px-4 flex-cb w-full">
+              <div class="flex-c">
+                <div class="flex-c mr-5 text-xs text-g-600">
+                  <ArtSvgIcon icon="ri:heart-line" class="mr-1 text-base" />
+                  <span>{{ clickItem.collection }}</span>
+                </div>
+                <div class="flex-c mr-5 text-xs text-g-600">
+                  <ArtSvgIcon icon="ri:message-3-line" class="mr-1 text-base" />
+                  <span>{{ clickItem.comment }}</span>
+                </div>
+              </div>
+              <span class="text-sm text-gray-700">{{ clickItem.userName }}</span>
+            </div>
+          </div>
+        </div>
+      </template>
+    </ElDrawer>
+  </div>
+</template>

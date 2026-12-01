@@ -1,3 +1,213 @@
+<script setup lang="ts">
+import AppConfig from '@/config';
+import { useSettingStore } from '@/application/store/setting';
+import { MenuTypeEnum, MenuWidth } from '@/common/enums/appEnum';
+import { useMenuStore } from '@/application/store/menu';
+import { isIframe } from '@/common/utils/navigation';
+import { handleMenuJump } from '@/common/utils/navigation';
+import SidebarSubmenu from './widget/SidebarSubmenu.vue';
+import { useWindowSize, useTimeoutFn } from '@vueuse/core';
+import { adminMenu } from '@/modules/Admin/Menu';
+import { factoryMenu } from '@/modules/Factory/Menu';
+import { marketingMenu } from '@/modules/Marketing/Menu';
+import { orderMenu } from '@/modules/Order/Menu';
+import { warehouseMenu } from '@/modules/Warehouse/Menu';
+import { accountancyMenu } from '@/modules/Accountant/Menu';
+
+defineOptions({ name: 'ArtSidebarMenu' });
+
+const MOBILE_BREAKPOINT = 800;
+const ANIMATION_DELAY = 350;
+const MENU_CLOSE_WIDTH = MenuWidth.CLOSE;
+
+const route = useRoute();
+const router = useRouter();
+const settingStore = useSettingStore();
+
+const { getMenuOpenWidth, menuType, dualMenuShowText, menuOpen, getMenuTheme } =
+  storeToRefs(settingStore);
+
+const defaultOpenedMenus = ref<string[]>([]);
+const isMobileMode = ref(false);
+const showMobileModal = ref(false);
+
+const { width } = useWindowSize();
+
+const menuopenwidth = computed(() => getMenuOpenWidth.value);
+const menuclosewidth = computed(() => MENU_CLOSE_WIDTH);
+
+const isTopLeftMenu = computed(() => menuType.value === MenuTypeEnum.TOP_LEFT);
+const showLeftMenu = computed(
+  () => menuType.value === MenuTypeEnum.LEFT || menuType.value === MenuTypeEnum.TOP_LEFT
+);
+const isDualMenu = computed(() => menuType.value === MenuTypeEnum.DUAL_MENU);
+
+const isMobileScreen = computed(() => width.value < MOBILE_BREAKPOINT);
+
+const firstLevelMenuPath = computed(() => route.matched[0]?.path);
+const routerPath = computed(() => String(route.meta.activePath || route.path));
+
+const firstLevelMenus = computed(() => {
+  return useMenuStore().menuList.filter((menu) => !menu.meta.isHide);
+});
+
+const menuList = computed(() => {
+  const menuStore = useMenuStore();
+  const allMenus = menuStore.menuList;
+
+  const isPathInMenu = (menus: any[], targetPath: string): boolean => {
+    return menus.some((m) => {
+      if (m.path && m.path.startsWith('/') && targetPath.startsWith(m.path)) return true;
+      if (m.children) return isPathInMenu(m.children, targetPath);
+      return false;
+    });
+  };
+
+  const isFactory = isPathInMenu(factoryMenu, route.path);
+  const isAdmin = isPathInMenu(adminMenu, route.path);
+  const isMarketing = isPathInMenu(marketingMenu, route.path);
+  const isOrder = isPathInMenu(orderMenu, route.path);
+  const isWarehouse = isPathInMenu(warehouseMenu, route.path);
+  const isAccountant = isPathInMenu(accountancyMenu, route.path);
+
+  let allowedPaths: string[] = [];
+  if (isFactory) {
+    allowedPaths = factoryMenu.map((m) => m.path);
+  } else if (isAdmin) {
+    allowedPaths = adminMenu.map((m) => m.path);
+  } else if (isMarketing) {
+    allowedPaths = marketingMenu.map((m) => m.path);
+  } else if (isOrder) {
+    allowedPaths = orderMenu.map((m) => m.path);
+  } else if (isWarehouse) {
+    allowedPaths = warehouseMenu.map((m) => m.path);
+  } else if (isAccountant) {
+    allowedPaths = accountancyMenu.map((m) => m.path);
+  } else {
+    allowedPaths = adminMenu.map((m) => m.path);
+  }
+
+  const workspaceMenus = allMenus.filter((m) => allowedPaths.includes(m.path));
+
+  if (!isTopLeftMenu.value && !isDualMenu.value) {
+    if (workspaceMenus.length === 1 && workspaceMenus[0].children?.length) {
+      return workspaceMenus[0].children;
+    }
+    return workspaceMenus;
+  }
+
+  if (isIframe(route.path)) {
+    return findIframeMenuList(route.path, workspaceMenus);
+  }
+
+  if (route.meta.isFirstLevel) {
+    return [];
+  }
+
+  const currentTopPath = `/${route.path.split('/')[1]}`;
+  const currentMenu = workspaceMenus.find((menu) => menu.path === currentTopPath);
+  return currentMenu?.children ?? [];
+});
+
+const scrollbarStyle = computed(() => {
+  const isCollapsed = isDualMenu.value && !menuOpen.value;
+  return {
+    transform: isCollapsed ? 'translateY(-50px)' : 'translateY(0)',
+    height: isCollapsed ? 'calc(100% + 50px)' : 'calc(100% - 60px)',
+    transition: 'transform 0.3s ease',
+  };
+});
+
+const { start: delayHideMobileModal } = useTimeoutFn(
+  () => {
+    showMobileModal.value = false;
+  },
+  ANIMATION_DELAY,
+  { immediate: false }
+);
+
+const findIframeMenuList = (currentPath: string, menuList: any[]) => {
+  const hasPath = (items: any[]): boolean => {
+    for (const item of items) {
+      if (item.path === currentPath) {
+        return true;
+      }
+      if (item.children && hasPath(item.children)) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  for (const menu of menuList) {
+    if (menu.children && hasPath(menu.children)) {
+      return menu.children;
+    }
+  }
+  return [];
+};
+
+const navigateToHome = (): void => {
+  router.push('/workspace');
+};
+
+const toggleMenuVisibility = (): void => {
+  settingStore.setMenuOpen(!menuOpen.value);
+
+  if (isMobileScreen.value) {
+    if (!menuOpen.value) {
+      showMobileModal.value = true;
+    } else {
+      delayHideMobileModal();
+    }
+  }
+};
+
+const handleMenuClose = (): void => {
+  if (isMobileScreen.value) {
+    settingStore.setMenuOpen(false);
+    delayHideMobileModal();
+  }
+};
+
+const toggleDualMenuMode = (): void => {
+  settingStore.setDualMenuShowText(!dualMenuShowText.value);
+};
+
+let menuOpenBeforeMobile: boolean | null = null;
+
+watch(width, (newWidth: number, oldWidth: number) => {
+  const isMobile = newWidth < MOBILE_BREAKPOINT;
+  const wasMobile = oldWidth < MOBILE_BREAKPOINT;
+  if (isMobile && !wasMobile) {
+    menuOpenBeforeMobile = menuOpen.value;
+    settingStore.setMenuOpen(false);
+    showMobileModal.value = false;
+  } else if (!isMobile && wasMobile) {
+    settingStore.setMenuOpen(menuOpenBeforeMobile ?? true);
+    showMobileModal.value = false;
+  } else if (!isMobile) {
+    showMobileModal.value = false;
+  }
+});
+
+watch(
+  menuOpen,
+  (isMenuOpen: boolean) => {
+    if (!isMobileScreen.value) {
+      showMobileModal.value = false;
+    } else {
+      if (isMenuOpen) {
+        showMobileModal.value = true;
+      } else {
+        delayHideMobileModal();
+      }
+    }
+  },
+  { immediate: true }
+);
+</script>
+
 <template>
   <div
     class="layout-sidebar"
@@ -132,218 +342,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import AppConfig from '@/config';
-import { useSettingStore } from '@/application/store/setting';
-import { MenuTypeEnum, MenuWidth } from '@/common/enums/appEnum';
-import { useMenuStore } from '@/application/store/menu';
-import { isIframe } from '@/common/utils/navigation';
-import { handleMenuJump } from '@/common/utils/navigation';
-import SidebarSubmenu from './widget/SidebarSubmenu.vue';
-import { useWindowSize, useTimeoutFn } from '@vueuse/core';
-import { adminMenu } from '@/modules/Admin/Menu';
-import { factoryMenu } from '@/modules/Factory/Menu';
-import { marketingMenu } from '@/modules/Marketing/Menu';
-import { orderMenu } from '@/modules/Order/Menu';
-import { warehouseMenu } from '@/modules/Warehouse/Menu';
-import { accountancyMenu } from '@/modules/Accountant/Menu';
-
-defineOptions({ name: 'ArtSidebarMenu' });
-
-const MOBILE_BREAKPOINT = 800;
-const ANIMATION_DELAY = 350;
-const MENU_CLOSE_WIDTH = MenuWidth.CLOSE;
-
-const route = useRoute();
-const router = useRouter();
-const settingStore = useSettingStore();
-
-const { getMenuOpenWidth, menuType, dualMenuShowText, menuOpen, getMenuTheme } =
-  storeToRefs(settingStore);
-
-const defaultOpenedMenus = ref<string[]>([]);
-const isMobileMode = ref(false);
-const showMobileModal = ref(false);
-
-const { width } = useWindowSize();
-
-const menuopenwidth = computed(() => getMenuOpenWidth.value);
-const menuclosewidth = computed(() => MENU_CLOSE_WIDTH);
-
-const isTopLeftMenu = computed(() => menuType.value === MenuTypeEnum.TOP_LEFT);
-const showLeftMenu = computed(
-  () => menuType.value === MenuTypeEnum.LEFT || menuType.value === MenuTypeEnum.TOP_LEFT
-);
-const isDualMenu = computed(() => menuType.value === MenuTypeEnum.DUAL_MENU);
-
-const isMobileScreen = computed(() => width.value < MOBILE_BREAKPOINT);
-
-const firstLevelMenuPath = computed(() => route.matched[0]?.path);
-const routerPath = computed(() => String(route.meta.activePath || route.path));
-
-const firstLevelMenus = computed(() => {
-  return useMenuStore().menuList.filter((menu) => !menu.meta.isHide);
-});
-
-const menuList = computed(() => {
-  const menuStore = useMenuStore();
-  const allMenus = menuStore.menuList;
-
-  const isPathInMenu = (menus: any[], targetPath: string): boolean => {
-    return menus.some((m) => {
-      if (m.path && m.path.startsWith('/') && targetPath.startsWith(m.path)) return true;
-      if (m.children) return isPathInMenu(m.children, targetPath);
-      return false;
-    });
-  };
-
-  const isFactory = isPathInMenu(factoryMenu, route.path);
-  const isAdmin = isPathInMenu(adminMenu, route.path);
-  const isMarketing = isPathInMenu(marketingMenu, route.path);
-  const isOrder = isPathInMenu(orderMenu, route.path);
-  const isWarehouse = isPathInMenu(warehouseMenu, route.path);
-  const isAccountant = isPathInMenu(accountancyMenu, route.path);
-
-  let allowedPaths: string[] = [];
-  if (isFactory) {
-    allowedPaths = factoryMenu.map((m) => m.path);
-  } else if (isAdmin) {
-    allowedPaths = adminMenu.map((m) => m.path);
-  } else if (isMarketing) {
-    allowedPaths = marketingMenu.map((m) => m.path);
-  } else if (isOrder) {
-    allowedPaths = orderMenu.map((m) => m.path);
-  } else if (isWarehouse) {
-    allowedPaths = warehouseMenu.map((m) => m.path);
-  } else if (isAccountant) {
-    allowedPaths = accountancyMenu.map((m) => m.path);
-  } else {
-    allowedPaths = adminMenu.map((m) => m.path);
-  }
-
-  const workspaceMenus = allMenus.filter((m) => allowedPaths.includes(m.path));
-
-  if (!isTopLeftMenu.value && !isDualMenu.value) {
-    if (workspaceMenus.length === 1 && workspaceMenus[0].children?.length) {
-      return workspaceMenus[0].children;
-    }
-    return workspaceMenus;
-  }
-
-  if (isIframe(route.path)) {
-    return findIframeMenuList(route.path, workspaceMenus);
-  }
-
-  if (route.meta.isFirstLevel) {
-    return [];
-  }
-
-  const currentTopPath = `/${route.path.split('/')[1]}`;
-  const currentMenu = workspaceMenus.find((menu) => menu.path === currentTopPath);
-  return currentMenu?.children ?? [];
-});
-
-
-const scrollbarStyle = computed(() => {
-  const isCollapsed = isDualMenu.value && !menuOpen.value;
-  return {
-    transform: isCollapsed ? 'translateY(-50px)' : 'translateY(0)',
-    height: isCollapsed ? 'calc(100% + 50px)' : 'calc(100% - 60px)',
-    transition: 'transform 0.3s ease',
-  };
-});
-
-const { start: delayHideMobileModal } = useTimeoutFn(
-  () => {
-    showMobileModal.value = false;
-  },
-  ANIMATION_DELAY,
-  { immediate: false }
-);
-
-const findIframeMenuList = (currentPath: string, menuList: any[]) => {
-  const hasPath = (items: any[]): boolean => {
-    for (const item of items) {
-      if (item.path === currentPath) {
-        return true;
-      }
-      if (item.children && hasPath(item.children)) {
-        return true;
-      }
-    }
-    return false;
-  };
-
-  for (const menu of menuList) {
-    if (menu.children && hasPath(menu.children)) {
-      return menu.children;
-    }
-  }
-  return [];
-};
-
-
-const navigateToHome = (): void => {
-  router.push('/workspace');
-};
-
-const toggleMenuVisibility = (): void => {
-  settingStore.setMenuOpen(!menuOpen.value);
-
-  if (isMobileScreen.value) {
-    if (!menuOpen.value) {
-      showMobileModal.value = true;
-    } else {
-      delayHideMobileModal();
-    }
-  }
-};
-
-const handleMenuClose = (): void => {
-  if (isMobileScreen.value) {
-    settingStore.setMenuOpen(false);
-    delayHideMobileModal();
-  }
-};
-
-const toggleDualMenuMode = (): void => {
-  settingStore.setDualMenuShowText(!dualMenuShowText.value);
-};
-
-let menuOpenBeforeMobile: boolean | null = null;
-
-watch(width, (newWidth: number, oldWidth: number) => {
-  const isMobile = newWidth < MOBILE_BREAKPOINT;
-  const wasMobile = oldWidth < MOBILE_BREAKPOINT;
-  if (isMobile && !wasMobile) {
-    menuOpenBeforeMobile = menuOpen.value;
-    settingStore.setMenuOpen(false);
-    showMobileModal.value = false;
-  } else if (!isMobile && wasMobile) {
-    settingStore.setMenuOpen(menuOpenBeforeMobile ?? true);
-    showMobileModal.value = false;
-  } else if (!isMobile) {
-    showMobileModal.value = false;
-  }
-});
-
-watch(
-  menuOpen,
-  (isMenuOpen: boolean) => {
-    if (!isMobileScreen.value) {
-      showMobileModal.value = false;
-    } else {
-      if (isMenuOpen) {
-        showMobileModal.value = true;
-      } else {
-        delayHideMobileModal();
-      }
-    }
-  },
-  { immediate: true }
-);
-</script>
 
 <style lang="scss" scoped>
 @use './style';

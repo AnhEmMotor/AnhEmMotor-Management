@@ -1,36 +1,3 @@
-<template>
-  <div class="dashboard-panel mb-5">
-    <div class="panel-header">
-      <div class="panel-header__left">
-        <div class="panel-icon panel-icon--amber">
-          <ArtSvgIcon icon="ri:group-line" class="text-2xl" />
-        </div>
-        <div>
-          <h4 class="panel-title">Tổng quan Người dùng</h4>
-          <p class="panel-desc">Chỉ số tài khoản & hoạt động kinh doanh</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="customer-grid">
-      <div
-        v-for="item in list"
-        :key="item.name"
-        class="customer-stat"
-        :class="`customer-stat--${item.colorKey}`"
-      >
-        <div class="customer-stat__icon">
-          <ArtSvgIcon :icon="item.icon" class="text-xl" />
-        </div>
-        <div class="customer-stat__content">
-          <div class="customer-stat__num">{{ item.num }}</div>
-          <div class="customer-stat__name">{{ item.name }}</div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { reactive, onMounted, watch } from 'vue';
 import { fetchDashboardKpis, fetchDashboardStats } from '@/api/dashboard.api';
@@ -100,6 +67,39 @@ async function load() {
 onMounted(load);
 watch(() => props.timeFilter, load);
 </script>
+
+<template>
+  <div class="dashboard-panel mb-5">
+    <div class="panel-header">
+      <div class="panel-header__left">
+        <div class="panel-icon panel-icon--amber">
+          <ArtSvgIcon icon="ri:group-line" class="text-2xl" />
+        </div>
+        <div>
+          <h4 class="panel-title">Tổng quan Người dùng</h4>
+          <p class="panel-desc">Chỉ số tài khoản & hoạt động kinh doanh</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="customer-grid">
+      <div
+        v-for="item in list"
+        :key="item.name"
+        class="customer-stat"
+        :class="`customer-stat--${item.colorKey}`"
+      >
+        <div class="customer-stat__icon">
+          <ArtSvgIcon :icon="item.icon" class="text-xl" />
+        </div>
+        <div class="customer-stat__content">
+          <div class="customer-stat__num">{{ item.num }}</div>
+          <div class="customer-stat__name">{{ item.name }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .dashboard-panel {

@@ -1,3 +1,596 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { Search, Plus, ArrowDown } from '@element-plus/icons-vue';
+import { invoiceApi, type AdminInvoiceDetailResponse } from '@/api/sales/invoice.api';
+import { ProductApi } from '@/api/product/product.api';
+import { VehicleApi, type Vehicle } from '@/api/vehicle/vehicle.api';
+import { VoucherApi } from '@/api/voucher.api';
+import { EmployeeApi, type EmployeeResponse } from '@/api/operations/employee.api';
+
+defineOptions({ name: 'SalesInvoices' });
+
+interface InvoiceRow {
+  id: number;
+  invoiceNumber: string;
+  issueDate: string;
+  customerName: string;
+  customerPhone: string;
+  customerIdCard: string;
+  customerAddress: string;
+  vehicleModel: string;
+  vehicleColor: string;
+  chassisNo: string;
+  engineNo: string;
+  vehiclePrice: number;
+  registrationFee: number;
+  insuranceFee: number;
+  voucherCode?: string;
+  depositPercentage?: number;
+  totalAmount: number;
+  paymentMethod: string;
+  bankName?: string;
+  status: string;
+  salesPerson?: string;
+  deliveryDate?: string;
+  processedBy?: string;
+  processedAt?: string;
+  createdAt: string;
+  _loading?: boolean;
+}
+
+const invoices = ref<InvoiceRow[]>([]);
+const loadingList = ref(false);
+const actionLoading = ref(false);
+const searchQuery = ref('');
+const filterStatus = ref<string>('');
+const totalCount = ref(0);
+const pagination = reactive({ current: 1, size: 10 });
+
+const dialog = reactive({
+  visible: false,
+  readonly: true,
+  title: '',
+  invoice: null as any,
+});
+
+const createDialog = reactive({
+  visible: false,
+  isEdit: false,
+  editId: undefined as number | undefined,
+  selectedVehicleId: undefined as number | undefined,
+  form: {
+    customerName: '',
+    customerPhone: '',
+    customerIdCard: '',
+    customerAddress: '',
+    vehicleModel: '',
+    vehicleColor: '',
+    chassisNo: '',
+    engineNo: '',
+    vehiclePrice: 0,
+    registrationFee: 0,
+    insuranceFee: 0,
+    voucherCode: '',
+    depositPercentage: 100,
+    paymentMethod: 'transfer',
+    bankName: '',
+    salesPerson: '',
+    deliveryDate: '',
+  } as any,
+});
+
+const statusCounts = computed(() => {
+  const all = invoices.value;
+  return {
+    pending: all.filter((i) => i.status === 'pending').length,
+    processing: all.filter((i) => i.status === 'processing').length,
+    completed: all.filter((i) => i.status === 'completed').length,
+    rejected: all.filter((i) => i.status === 'rejected').length,
+    cancelled: all.filter((i) => i.status === 'cancelled').length,
+  };
+});
+
+const calculatedDiscount = computed(() => {
+  if (!createDialog.form.voucherCode) return 0;
+  const voucher = voucherOptions.value.find((v) => v.code === createDialog.form.voucherCode);
+  if (!voucher) return 0;
+
+  const vehiclePrice = createDialog.form.vehiclePrice || 0;
+
+  if (voucher.discountType === 'PERCENT') {
+    let discount = (vehiclePrice * voucher.discountValue) / 100;
+    if (voucher.maxDiscountAmount && discount > voucher.maxDiscountAmount) {
+      discount = voucher.maxDiscountAmount;
+    }
+    return discount;
+  }
+
+  return voucher.discountValue || 0;
+});
+
+const calculatedTotalAmount = computed(() => {
+  return Math.max(0, (createDialog.form.vehiclePrice || 0) - calculatedDiscount.value);
+});
+
+const calculatedDeposit = computed(() => {
+  const percentage = createDialog.form.depositPercentage || 0;
+  return (calculatedTotalAmount.value * percentage) / 100;
+});
+
+const calculatedRemaining = computed(() => {
+  return Math.max(0, calculatedTotalAmount.value - calculatedDeposit.value);
+});
+
+const filteredInvoices = computed(() => {
+  let result = invoices.value;
+  if (searchQuery.value) {
+    const q = searchQuery.value.toLowerCase().trim();
+    result = result.filter(
+      (inv) =>
+        inv.invoiceNumber.toLowerCase().includes(q) ||
+        inv.customerName.toLowerCase().includes(q) ||
+        inv.customerPhone.toLowerCase().includes(q) ||
+        inv.chassisNo.toLowerCase().includes(q) ||
+        inv.engineNo.toLowerCase().includes(q) ||
+        inv.vehicleModel.toLowerCase().includes(q)
+    );
+  }
+  if (filterStatus.value) {
+    result = result.filter((inv) => inv.status === filterStatus.value);
+  }
+  return result;
+});
+
+const paginatedInvoices = computed(() => {
+  const start = (pagination.current - 1) * pagination.size;
+  const end = start + pagination.size;
+  return filteredInvoices.value.slice(start, end);
+});
+
+const vehicleOptions = ref<Vehicle[]>([]);
+const vehicleLoading = ref(false);
+
+async function searchVehicles(keyword: string = '') {
+  vehicleLoading.value = true;
+  try {
+    const filters = [`Status==Available`];
+    if (keyword) {
+      filters.push(`VinNumber@=${keyword}`);
+    }
+    const res = await VehicleApi.getList({
+      current: 1,
+      size: 50,
+      Filters: filters.join(','),
+    });
+    vehicleOptions.value = res.items || [];
+  } catch (error) {
+    console.error('Lỗi tải danh sách xe:', error);
+  } finally {
+    vehicleLoading.value = false;
+  }
+}
+
+async function handleVehicleChange(variantId: number) {
+  const vehicle = vehicleOptions.value.find((v) => v.id === variantId);
+  if (vehicle) {
+    createDialog.form.vehicleModel = vehicle.variantName || vehicle.productName || '';
+    createDialog.form.vehicleColor = vehicle.colorName || '';
+    createDialog.form.chassisNo = vehicle.vinNumber || '';
+    createDialog.form.engineNo = vehicle.engineNumber || '';
+    createDialog.form.vehiclePrice = 0;
+
+    if (vehicle.productVariantId) {
+      try {
+        const variantData = await ProductApi.getVariantsForOutput({
+          current: 1,
+          size: 1,
+          Filters: `id==${vehicle.productVariantId}`,
+        });
+        if (variantData.items && variantData.items.length > 0) {
+          createDialog.form.vehiclePrice = variantData.items[0].price || 0;
+        }
+      } catch (err) {
+        console.error('Lỗi lấy giá xe:', err);
+      }
+    }
+  } else {
+    createDialog.form.vehicleModel = '';
+    createDialog.form.vehicleColor = '';
+    createDialog.form.chassisNo = '';
+    createDialog.form.engineNo = '';
+    createDialog.form.vehiclePrice = 0;
+  }
+}
+
+async function fetchInvoices() {
+  loadingList.value = true;
+  try {
+    const res = await invoiceApi.getAdminList({
+      Page: 1,
+      PageSize: 200,
+    });
+    invoices.value = (res.items ?? []).map((i) => ({ ...i, _loading: false }));
+    totalCount.value = res.totalCount ?? res.items?.length ?? 0;
+  } catch (e) {
+    ElMessage.error('Không thể tải danh sách hóa đơn');
+  } finally {
+    loadingList.value = false;
+  }
+}
+
+function handlePageChange(page: number) {
+  pagination.current = page;
+}
+
+function handleSizeChange(size: number) {
+  pagination.size = size;
+  pagination.current = 1;
+}
+
+function handleSearch() {
+  pagination.current = 1;
+}
+
+function handleResetFilters() {
+  searchQuery.value = '';
+  filterStatus.value = '';
+  pagination.current = 1;
+  fetchInvoices();
+}
+
+function handleView(row: any) {
+  dialog.visible = true;
+  dialog.readonly = true;
+  dialog.title = `Chi tiết hóa đơn ${row.invoiceNumber}`;
+  dialog.invoice = { ...row };
+}
+
+async function handleSendForApproval(invoice: any) {
+  try {
+    await ElMessageBox.confirm(
+      `Gửi yêu cầu phê duyệt cho hóa đơn ${invoice.invoiceNumber} tới Admin?`,
+      'Xác nhận gửi duyệt',
+      {
+        confirmButtonText: 'Gửi duyệt ngay',
+        cancelButtonText: 'Hủy',
+        type: 'info',
+      }
+    );
+
+    invoice._loading = true;
+    actionLoading.value = true;
+    await invoiceApi.updateAdminStatus(invoice.id, {
+      status: 'processing',
+      processedBy: 'NV Quản lý đơn',
+    });
+
+    ElMessage.success(`Hóa đơn ${invoice.invoiceNumber} đã được gửi Admin duyệt thành công!`);
+    invoice.status = 'processing';
+    if (dialog.invoice && dialog.invoice.id === invoice.id) {
+      dialog.invoice.status = 'processing';
+    }
+  } catch (e: any) {
+    if (e !== 'cancel') {
+      ElMessage.error('Không thể gửi duyệt hóa đơn');
+    }
+  } finally {
+    invoice._loading = false;
+    actionLoading.value = false;
+  }
+}
+
+async function handleApproveInvoice(invoice: any) {
+  try {
+    await ElMessageBox.confirm(
+      `Xác nhận phê duyệt hợp đồng / hóa đơn ${invoice.invoiceNumber}?\n\nSau khi duyệt thành công, hợp đồng sẽ chuyển sang trạng thái "Đã duyệt / Hoàn tất" và trả về cho phân hệ Đơn hàng.`,
+      'Phê duyệt hợp đồng',
+      {
+        confirmButtonText: '✓ Duyệt hợp đồng',
+        cancelButtonText: 'Bỏ qua',
+        type: 'success',
+      }
+    );
+
+    invoice._loading = true;
+    actionLoading.value = true;
+    await invoiceApi.updateAdminStatus(invoice.id, {
+      status: 'completed',
+      processedBy: 'Admin',
+    });
+
+    ElMessage.success(`Hợp đồng ${invoice.invoiceNumber} đã được phê duyệt thành công!`);
+    invoice.status = 'completed';
+    if (dialog.invoice && dialog.invoice.id === invoice.id) {
+      dialog.invoice.status = 'completed';
+    }
+    fetchInvoices();
+  } catch (e: any) {
+    if (e !== 'cancel') {
+      ElMessage.error('Không thể phê duyệt hợp đồng');
+    }
+  } finally {
+    invoice._loading = false;
+    actionLoading.value = false;
+  }
+}
+
+async function handleRejectInvoice(invoice: any) {
+  try {
+    const { value: reason } = await ElMessageBox.prompt(
+      `Nhập lý do từ chối phê duyệt hóa đơn ${invoice.invoiceNumber}:`,
+      'Từ chối duyệt hóa đơn',
+      {
+        confirmButtonText: 'Xác nhận từ chối',
+        cancelButtonText: 'Bỏ qua',
+        inputPlaceholder: 'Nhập lý do từ chối (ví dụ: Thiếu thông tin CCCD, giá không khớp...)',
+        inputType: 'textarea',
+        type: 'warning',
+      }
+    );
+
+    invoice._loading = true;
+    actionLoading.value = true;
+    await invoiceApi.updateAdminStatus(invoice.id, {
+      status: 'rejected',
+      processedBy: reason ? `Admin (Từ chối: ${reason})` : 'Admin (Từ chối)',
+    });
+
+    ElMessage.warning(`Đã từ chối duyệt hóa đơn ${invoice.invoiceNumber}`);
+    invoice.status = 'rejected';
+    if (dialog.invoice && dialog.invoice.id === invoice.id) {
+      dialog.invoice.status = 'rejected';
+      dialog.invoice.processedBy = reason ? `Admin (Từ chối: ${reason})` : 'Admin (Từ chối)';
+    }
+    fetchInvoices();
+  } catch (e: any) {
+    if (e !== 'cancel') {
+      ElMessage.error('Không thể từ chối duyệt hợp đồng');
+    }
+  } finally {
+    invoice._loading = false;
+    actionLoading.value = false;
+  }
+}
+
+async function handleCancelInvoice(invoice: any) {
+  try {
+    await ElMessageBox.confirm(
+      `Bạn có chắc chắn muốn hủy hóa đơn ${invoice.invoiceNumber}?`,
+      'Cảnh báo hủy hóa đơn',
+      {
+        confirmButtonText: 'Đồng ý hủy',
+        cancelButtonText: 'Bỏ qua',
+        type: 'warning',
+      }
+    );
+
+    invoice._loading = true;
+    actionLoading.value = true;
+    await invoiceApi.updateAdminStatus(invoice.id, {
+      status: 'cancelled',
+      processedBy: 'Admin',
+    });
+
+    ElMessage.info(`Hóa đơn ${invoice.invoiceNumber} đã chuyển sang trạng thái đã hủy.`);
+    invoice.status = 'cancelled';
+    if (dialog.invoice && dialog.invoice.id === invoice.id) {
+      dialog.invoice.status = 'cancelled';
+    }
+  } catch (e: any) {
+    if (e !== 'cancel') {
+      ElMessage.error('Không thể hủy hóa đơn');
+    }
+  } finally {
+    invoice._loading = false;
+    actionLoading.value = false;
+  }
+}
+
+async function handleQuickChangeStatus(invoice: any, newStatus: string) {
+  try {
+    invoice._loading = true;
+    await invoiceApi.updateAdminStatus(invoice.id, {
+      status: newStatus,
+      processedBy: 'NV Quản lý đơn',
+    });
+
+    ElMessage.success(
+      `Hóa đơn ${invoice.invoiceNumber} đã đổi sang "${getStatusLabel(newStatus)}"`
+    );
+    invoice.status = newStatus;
+    if (dialog.invoice && dialog.invoice.id === invoice.id) {
+      dialog.invoice.status = newStatus;
+    }
+  } catch (e) {
+    ElMessage.error('Không thể thay đổi trạng thái');
+  } finally {
+    invoice._loading = false;
+  }
+}
+
+const handlePrintInvoice = (invoice: any) => {
+  window.print();
+};
+
+const handleCreate = () => {
+  createDialog.isEdit = false;
+  createDialog.editId = undefined;
+  createDialog.form = {
+    customerName: '',
+    customerPhone: '',
+    customerIdCard: '',
+    customerAddress: '',
+    vehicleModel: '',
+    vehicleColor: '',
+    chassisNo: '',
+    engineNo: '',
+    vehiclePrice: 0,
+    registrationFee: 0,
+    insuranceFee: 0,
+    voucherCode: '',
+    depositPercentage: 100,
+    paymentMethod: 'transfer',
+    bankName: '',
+    salesPerson: '',
+    deliveryDate: '',
+  };
+  createDialog.selectedVehicleId = undefined;
+
+  searchVehicles('');
+  fetchVouchers();
+  fetchSalesStaff();
+
+  createDialog.visible = true;
+};
+
+const handleEdit = (row: any) => {
+  createDialog.isEdit = true;
+  createDialog.editId = row.id;
+  createDialog.form = {
+    customerName: row.customerName || '',
+    customerPhone: row.customerPhone || '',
+    customerIdCard: row.customerIdCard || '',
+    customerAddress: row.customerAddress || '',
+    vehicleModel: row.vehicleModel || '',
+    vehicleColor: row.vehicleColor || '',
+    chassisNo: row.chassisNo || '',
+    engineNo: row.engineNo || '',
+    vehiclePrice: row.vehiclePrice || 0,
+    registrationFee: row.registrationFee || 0,
+    insuranceFee: row.insuranceFee || 0,
+    voucherCode: row.voucherCode || '',
+    depositPercentage: row.depositPercentage ?? 100,
+    paymentMethod: row.paymentMethod || 'transfer',
+    bankName: row.bankName || '',
+    salesPerson: row.salesPerson || '',
+    deliveryDate: row.deliveryDate ? row.deliveryDate.substring(0, 10) : '',
+    status: row.status || 'pending',
+  };
+  createDialog.selectedVehicleId = undefined;
+
+  searchVehicles('');
+  fetchVouchers();
+  fetchSalesStaff();
+
+  createDialog.visible = true;
+};
+
+const voucherOptions = ref<any[]>([]);
+async function fetchVouchers() {
+  try {
+    const res = await VoucherApi.getList({ current: 1, size: 50 });
+    voucherOptions.value = res.items || [];
+  } catch (error) {
+    console.error('Lỗi tải danh sách voucher:', error);
+  }
+}
+
+const salesStaffOptions = ref<EmployeeResponse[]>([]);
+async function fetchSalesStaff() {
+  try {
+    const data = await EmployeeApi.getList();
+    salesStaffOptions.value = data.filter(
+      (e) => e.jobTitle && e.jobTitle.toLowerCase().includes('kinh doanh')
+    );
+  } catch (error) {
+    console.error('Lỗi tải danh sách nhân viên:', error);
+  }
+}
+
+async function handleSave() {
+  if (!createDialog.form.customerName) {
+    ElMessage.warning('Vui lòng nhập tên khách hàng');
+    return;
+  }
+  if (!createDialog.form.customerPhone) {
+    ElMessage.warning('Vui lòng nhập số điện thoại');
+    return;
+  }
+  if (!createDialog.form.vehicleModel) {
+    ElMessage.warning('Vui lòng nhập dòng xe');
+    return;
+  }
+  try {
+    actionLoading.value = true;
+
+    if (createDialog.isEdit && createDialog.editId) {
+      await invoiceApi.updateAdmin(createDialog.editId, createDialog.form);
+      ElMessage.success('Cập nhật hóa đơn thành công');
+    } else {
+      await invoiceApi.createAdmin(createDialog.form);
+      ElMessage.success('Tạo hóa đơn thành công');
+    }
+
+    createDialog.visible = false;
+    fetchInvoices();
+  } catch (error: any) {
+    ElMessage.error(
+      error.message || (createDialog.isEdit ? 'Lỗi khi cập nhật hóa đơn' : 'Lỗi khi tạo hóa đơn')
+    );
+  } finally {
+    actionLoading.value = false;
+  }
+}
+
+function formatDate(dateStr: string) {
+  if (!dateStr) return '-';
+  return new Date(dateStr).toLocaleDateString('vi-VN');
+}
+
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+    minimumFractionDigits: 0,
+  }).format(value);
+}
+
+function getStatusLabel(status: string) {
+  const map: Record<string, string> = {
+    pending: '📝 Chờ xử lý',
+    processing: '⏳ Chờ Admin duyệt',
+    completed: '✅ Đã hoàn tất',
+    rejected: '⚠️ Từ chối',
+    cancelled: '❌ Đã hủy',
+  };
+  return map[status] || status;
+}
+
+function getStatusTagType(status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
+  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
+    pending: 'warning',
+    processing: 'primary',
+    completed: 'success',
+    rejected: 'danger',
+    cancelled: 'danger',
+  };
+  return map[status] || 'info';
+}
+
+function getPaymentLabel(method: string) {
+  const map: Record<string, string> = {
+    transfer: 'Chuyển khoản',
+    cash: 'Tiền mặt',
+    installment: 'Trả góp',
+  };
+  return map[method] || method;
+}
+
+function getPaymentTagType(method: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
+  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
+    transfer: 'primary',
+    cash: 'success',
+    installment: 'warning',
+  };
+  return map[method] || 'info';
+}
+
+onMounted(() => {
+  fetchInvoices();
+});
+</script>
+
 <template>
   <div class="resp-page invoices-page flex flex-col gap-4 pb-5">
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -792,599 +1385,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
-import { Search, Plus, ArrowDown } from '@element-plus/icons-vue';
-import { invoiceApi, type AdminInvoiceDetailResponse } from '@/api/sales/invoice.api';
-import { ProductApi } from '@/api/product/product.api';
-import { VehicleApi, type Vehicle } from '@/api/vehicle/vehicle.api';
-import { VoucherApi } from '@/api/voucher.api';
-import { EmployeeApi, type EmployeeResponse } from '@/api/operations/employee.api';
-
-defineOptions({ name: 'SalesInvoices' });
-
-interface InvoiceRow {
-  id: number;
-  invoiceNumber: string;
-  issueDate: string;
-  customerName: string;
-  customerPhone: string;
-  customerIdCard: string;
-  customerAddress: string;
-  vehicleModel: string;
-  vehicleColor: string;
-  chassisNo: string;
-  engineNo: string;
-  vehiclePrice: number;
-  registrationFee: number;
-  insuranceFee: number;
-  voucherCode?: string;
-  depositPercentage?: number;
-  totalAmount: number;
-  paymentMethod: string;
-  bankName?: string;
-  status: string;
-  salesPerson?: string;
-  deliveryDate?: string;
-  processedBy?: string;
-  processedAt?: string;
-  createdAt: string;
-  _loading?: boolean;
-}
-
-const invoices = ref<InvoiceRow[]>([]);
-const loadingList = ref(false);
-const actionLoading = ref(false);
-const searchQuery = ref('');
-const filterStatus = ref<string>('');
-const totalCount = ref(0);
-const pagination = reactive({ current: 1, size: 10 });
-
-const dialog = reactive({
-  visible: false,
-  readonly: true,
-  title: '',
-  invoice: null as any,
-});
-
-const createDialog = reactive({
-  visible: false,
-  isEdit: false,
-  editId: undefined as number | undefined,
-  selectedVehicleId: undefined as number | undefined,
-  form: {
-    customerName: '',
-    customerPhone: '',
-    customerIdCard: '',
-    customerAddress: '',
-    vehicleModel: '',
-    vehicleColor: '',
-    chassisNo: '',
-    engineNo: '',
-    vehiclePrice: 0,
-    registrationFee: 0,
-    insuranceFee: 0,
-    voucherCode: '',
-    depositPercentage: 100,
-    paymentMethod: 'transfer',
-    bankName: '',
-    salesPerson: '',
-    deliveryDate: '',
-  } as any,
-});
-
-const statusCounts = computed(() => {
-  const all = invoices.value;
-  return {
-    pending: all.filter((i) => i.status === 'pending').length,
-    processing: all.filter((i) => i.status === 'processing').length,
-    completed: all.filter((i) => i.status === 'completed').length,
-    rejected: all.filter((i) => i.status === 'rejected').length,
-    cancelled: all.filter((i) => i.status === 'cancelled').length,
-  };
-});
-
-const calculatedDiscount = computed(() => {
-  if (!createDialog.form.voucherCode) return 0;
-  const voucher = voucherOptions.value.find((v) => v.code === createDialog.form.voucherCode);
-  if (!voucher) return 0;
-
-  const vehiclePrice = createDialog.form.vehiclePrice || 0;
-
-  if (voucher.discountType === 'PERCENT') {
-    let discount = (vehiclePrice * voucher.discountValue) / 100;
-    if (voucher.maxDiscountAmount && discount > voucher.maxDiscountAmount) {
-      discount = voucher.maxDiscountAmount;
-    }
-    return discount;
-  }
-
-  return voucher.discountValue || 0;
-});
-
-const calculatedTotalAmount = computed(() => {
-  return Math.max(0, (createDialog.form.vehiclePrice || 0) - calculatedDiscount.value);
-});
-
-const calculatedDeposit = computed(() => {
-  const percentage = createDialog.form.depositPercentage || 0;
-  return (calculatedTotalAmount.value * percentage) / 100;
-});
-
-const calculatedRemaining = computed(() => {
-  return Math.max(0, calculatedTotalAmount.value - calculatedDeposit.value);
-});
-
-const filteredInvoices = computed(() => {
-  let result = invoices.value;
-  if (searchQuery.value) {
-    const q = searchQuery.value.toLowerCase().trim();
-    result = result.filter(
-      (inv) =>
-        inv.invoiceNumber.toLowerCase().includes(q) ||
-        inv.customerName.toLowerCase().includes(q) ||
-        inv.customerPhone.toLowerCase().includes(q) ||
-        inv.chassisNo.toLowerCase().includes(q) ||
-        inv.engineNo.toLowerCase().includes(q) ||
-        inv.vehicleModel.toLowerCase().includes(q)
-    );
-  }
-  if (filterStatus.value) {
-    result = result.filter((inv) => inv.status === filterStatus.value);
-  }
-  return result;
-});
-
-const paginatedInvoices = computed(() => {
-  const start = (pagination.current - 1) * pagination.size;
-  const end = start + pagination.size;
-  return filteredInvoices.value.slice(start, end);
-});
-
-const vehicleOptions = ref<Vehicle[]>([]);
-const vehicleLoading = ref(false);
-
-async function searchVehicles(keyword: string = '') {
-  vehicleLoading.value = true;
-  try {
-    const filters = [`Status==Available`];
-    if (keyword) {
-      filters.push(`VinNumber@=${keyword}`);
-    }
-    const res = await VehicleApi.getList({
-      current: 1,
-      size: 50,
-      Filters: filters.join(','),
-    });
-    vehicleOptions.value = res.items || [];
-  } catch (error) {
-    console.error('Lỗi tải danh sách xe:', error);
-  } finally {
-    vehicleLoading.value = false;
-  }
-}
-
-async function handleVehicleChange(variantId: number) {
-  const vehicle = vehicleOptions.value.find((v) => v.id === variantId);
-  if (vehicle) {
-    createDialog.form.vehicleModel = vehicle.variantName || vehicle.productName || '';
-    createDialog.form.vehicleColor = vehicle.colorName || '';
-    createDialog.form.chassisNo = vehicle.vinNumber || '';
-    createDialog.form.engineNo = vehicle.engineNumber || '';
-    createDialog.form.vehiclePrice = 0;
-
-    if (vehicle.productVariantId) {
-      try {
-        const variantData = await ProductApi.getVariantsForOutput({
-          current: 1,
-          size: 1,
-          Filters: `id==${vehicle.productVariantId}`,
-        });
-        if (variantData.items && variantData.items.length > 0) {
-          createDialog.form.vehiclePrice = variantData.items[0].price || 0;
-        }
-      } catch (err) {
-        console.error('Lỗi lấy giá xe:', err);
-      }
-    }
-  } else {
-    createDialog.form.vehicleModel = '';
-    createDialog.form.vehicleColor = '';
-    createDialog.form.chassisNo = '';
-    createDialog.form.engineNo = '';
-    createDialog.form.vehiclePrice = 0;
-  }
-}
-
-async function fetchInvoices() {
-  loadingList.value = true;
-  try {
-    const res = await invoiceApi.getAdminList({
-      Page: 1,
-      PageSize: 200,
-    });
-    invoices.value = (res.items ?? []).map((i) => ({ ...i, _loading: false }));
-    totalCount.value = res.totalCount ?? res.items?.length ?? 0;
-  } catch (e) {
-    ElMessage.error('Không thể tải danh sách hóa đơn');
-  } finally {
-    loadingList.value = false;
-  }
-}
-
-function handlePageChange(page: number) {
-  pagination.current = page;
-}
-
-function handleSizeChange(size: number) {
-  pagination.size = size;
-  pagination.current = 1;
-}
-
-function handleSearch() {
-  pagination.current = 1;
-}
-
-function handleResetFilters() {
-  searchQuery.value = '';
-  filterStatus.value = '';
-  pagination.current = 1;
-  fetchInvoices();
-}
-
-function handleView(row: any) {
-  dialog.visible = true;
-  dialog.readonly = true;
-  dialog.title = `Chi tiết hóa đơn ${row.invoiceNumber}`;
-  dialog.invoice = { ...row };
-}
-
-async function handleSendForApproval(invoice: any) {
-  try {
-    await ElMessageBox.confirm(
-      `Gửi yêu cầu phê duyệt cho hóa đơn ${invoice.invoiceNumber} tới Admin?`,
-      'Xác nhận gửi duyệt',
-      {
-        confirmButtonText: 'Gửi duyệt ngay',
-        cancelButtonText: 'Hủy',
-        type: 'info',
-      }
-    );
-
-    invoice._loading = true;
-    actionLoading.value = true;
-    await invoiceApi.updateAdminStatus(invoice.id, {
-      status: 'processing',
-      processedBy: 'NV Quản lý đơn',
-    });
-
-    ElMessage.success(`Hóa đơn ${invoice.invoiceNumber} đã được gửi Admin duyệt thành công!`);
-    invoice.status = 'processing';
-    if (dialog.invoice && dialog.invoice.id === invoice.id) {
-      dialog.invoice.status = 'processing';
-    }
-  } catch (e: any) {
-    if (e !== 'cancel') {
-      ElMessage.error('Không thể gửi duyệt hóa đơn');
-    }
-  } finally {
-    invoice._loading = false;
-    actionLoading.value = false;
-  }
-}
-
-async function handleApproveInvoice(invoice: any) {
-  try {
-    await ElMessageBox.confirm(
-      `Xác nhận phê duyệt hợp đồng / hóa đơn ${invoice.invoiceNumber}?\n\nSau khi duyệt thành công, hợp đồng sẽ chuyển sang trạng thái "Đã duyệt / Hoàn tất" và trả về cho phân hệ Đơn hàng.`,
-      'Phê duyệt hợp đồng',
-      {
-        confirmButtonText: '✓ Duyệt hợp đồng',
-        cancelButtonText: 'Bỏ qua',
-        type: 'success',
-      }
-    );
-
-    invoice._loading = true;
-    actionLoading.value = true;
-    await invoiceApi.updateAdminStatus(invoice.id, {
-      status: 'completed',
-      processedBy: 'Admin',
-    });
-
-    ElMessage.success(`Hợp đồng ${invoice.invoiceNumber} đã được phê duyệt thành công!`);
-    invoice.status = 'completed';
-    if (dialog.invoice && dialog.invoice.id === invoice.id) {
-      dialog.invoice.status = 'completed';
-    }
-    fetchInvoices();
-  } catch (e: any) {
-    if (e !== 'cancel') {
-      ElMessage.error('Không thể phê duyệt hợp đồng');
-    }
-  } finally {
-    invoice._loading = false;
-    actionLoading.value = false;
-  }
-}
-
-async function handleRejectInvoice(invoice: any) {
-  try {
-    const { value: reason } = await ElMessageBox.prompt(
-      `Nhập lý do từ chối phê duyệt hóa đơn ${invoice.invoiceNumber}:`,
-      'Từ chối duyệt hóa đơn',
-      {
-        confirmButtonText: 'Xác nhận từ chối',
-        cancelButtonText: 'Bỏ qua',
-        inputPlaceholder: 'Nhập lý do từ chối (ví dụ: Thiếu thông tin CCCD, giá không khớp...)',
-        inputType: 'textarea',
-        type: 'warning',
-      }
-    );
-
-    invoice._loading = true;
-    actionLoading.value = true;
-    await invoiceApi.updateAdminStatus(invoice.id, {
-      status: 'rejected',
-      processedBy: reason ? `Admin (Từ chối: ${reason})` : 'Admin (Từ chối)',
-    });
-
-    ElMessage.warning(`Đã từ chối duyệt hóa đơn ${invoice.invoiceNumber}`);
-    invoice.status = 'rejected';
-    if (dialog.invoice && dialog.invoice.id === invoice.id) {
-      dialog.invoice.status = 'rejected';
-      dialog.invoice.processedBy = reason ? `Admin (Từ chối: ${reason})` : 'Admin (Từ chối)';
-    }
-    fetchInvoices();
-  } catch (e: any) {
-    if (e !== 'cancel') {
-      ElMessage.error('Không thể từ chối duyệt hợp đồng');
-    }
-  } finally {
-    invoice._loading = false;
-    actionLoading.value = false;
-  }
-}
-
-async function handleCancelInvoice(invoice: any) {
-  try {
-    await ElMessageBox.confirm(
-      `Bạn có chắc chắn muốn hủy hóa đơn ${invoice.invoiceNumber}?`,
-      'Cảnh báo hủy hóa đơn',
-      {
-        confirmButtonText: 'Đồng ý hủy',
-        cancelButtonText: 'Bỏ qua',
-        type: 'warning',
-      }
-    );
-
-    invoice._loading = true;
-    actionLoading.value = true;
-    await invoiceApi.updateAdminStatus(invoice.id, {
-      status: 'cancelled',
-      processedBy: 'Admin',
-    });
-
-    ElMessage.info(`Hóa đơn ${invoice.invoiceNumber} đã chuyển sang trạng thái đã hủy.`);
-    invoice.status = 'cancelled';
-    if (dialog.invoice && dialog.invoice.id === invoice.id) {
-      dialog.invoice.status = 'cancelled';
-    }
-  } catch (e: any) {
-    if (e !== 'cancel') {
-      ElMessage.error('Không thể hủy hóa đơn');
-    }
-  } finally {
-    invoice._loading = false;
-    actionLoading.value = false;
-  }
-}
-
-async function handleQuickChangeStatus(invoice: any, newStatus: string) {
-  try {
-    invoice._loading = true;
-    await invoiceApi.updateAdminStatus(invoice.id, {
-      status: newStatus,
-      processedBy: 'NV Quản lý đơn',
-    });
-
-    ElMessage.success(
-      `Hóa đơn ${invoice.invoiceNumber} đã đổi sang "${getStatusLabel(newStatus)}"`
-    );
-    invoice.status = newStatus;
-    if (dialog.invoice && dialog.invoice.id === invoice.id) {
-      dialog.invoice.status = newStatus;
-    }
-  } catch (e) {
-    ElMessage.error('Không thể thay đổi trạng thái');
-  } finally {
-    invoice._loading = false;
-  }
-}
-
-const handlePrintInvoice = (invoice: any) => {
-  window.print();
-};
-
-const handleCreate = () => {
-  createDialog.isEdit = false;
-  createDialog.editId = undefined;
-  createDialog.form = {
-    customerName: '',
-    customerPhone: '',
-    customerIdCard: '',
-    customerAddress: '',
-    vehicleModel: '',
-    vehicleColor: '',
-    chassisNo: '',
-    engineNo: '',
-    vehiclePrice: 0,
-    registrationFee: 0,
-    insuranceFee: 0,
-    voucherCode: '',
-    depositPercentage: 100,
-    paymentMethod: 'transfer',
-    bankName: '',
-    salesPerson: '',
-    deliveryDate: '',
-  };
-  createDialog.selectedVehicleId = undefined;
-
-  searchVehicles('');
-  fetchVouchers();
-  fetchSalesStaff();
-
-  createDialog.visible = true;
-};
-
-const handleEdit = (row: any) => {
-  createDialog.isEdit = true;
-  createDialog.editId = row.id;
-  createDialog.form = {
-    customerName: row.customerName || '',
-    customerPhone: row.customerPhone || '',
-    customerIdCard: row.customerIdCard || '',
-    customerAddress: row.customerAddress || '',
-    vehicleModel: row.vehicleModel || '',
-    vehicleColor: row.vehicleColor || '',
-    chassisNo: row.chassisNo || '',
-    engineNo: row.engineNo || '',
-    vehiclePrice: row.vehiclePrice || 0,
-    registrationFee: row.registrationFee || 0,
-    insuranceFee: row.insuranceFee || 0,
-    voucherCode: row.voucherCode || '',
-    depositPercentage: row.depositPercentage ?? 100,
-    paymentMethod: row.paymentMethod || 'transfer',
-    bankName: row.bankName || '',
-    salesPerson: row.salesPerson || '',
-    deliveryDate: row.deliveryDate ? row.deliveryDate.substring(0, 10) : '',
-    status: row.status || 'pending',
-  };
-  createDialog.selectedVehicleId = undefined;
-
-  searchVehicles('');
-  fetchVouchers();
-  fetchSalesStaff();
-
-  createDialog.visible = true;
-};
-
-const voucherOptions = ref<any[]>([]);
-async function fetchVouchers() {
-  try {
-    const res = await VoucherApi.getList({ current: 1, size: 50 });
-    voucherOptions.value = res.items || [];
-  } catch (error) {
-    console.error('Lỗi tải danh sách voucher:', error);
-  }
-}
-
-const salesStaffOptions = ref<EmployeeResponse[]>([]);
-async function fetchSalesStaff() {
-  try {
-    const data = await EmployeeApi.getList();
-    salesStaffOptions.value = data.filter(
-      (e) => e.jobTitle && e.jobTitle.toLowerCase().includes('kinh doanh')
-    );
-  } catch (error) {
-    console.error('Lỗi tải danh sách nhân viên:', error);
-  }
-}
-
-async function handleSave() {
-  if (!createDialog.form.customerName) {
-    ElMessage.warning('Vui lòng nhập tên khách hàng');
-    return;
-  }
-  if (!createDialog.form.customerPhone) {
-    ElMessage.warning('Vui lòng nhập số điện thoại');
-    return;
-  }
-  if (!createDialog.form.vehicleModel) {
-    ElMessage.warning('Vui lòng nhập dòng xe');
-    return;
-  }
-  try {
-    actionLoading.value = true;
-
-    if (createDialog.isEdit && createDialog.editId) {
-      await invoiceApi.updateAdmin(createDialog.editId, createDialog.form);
-      ElMessage.success('Cập nhật hóa đơn thành công');
-    } else {
-      await invoiceApi.createAdmin(createDialog.form);
-      ElMessage.success('Tạo hóa đơn thành công');
-    }
-
-    createDialog.visible = false;
-    fetchInvoices();
-  } catch (error: any) {
-    ElMessage.error(
-      error.message || (createDialog.isEdit ? 'Lỗi khi cập nhật hóa đơn' : 'Lỗi khi tạo hóa đơn')
-    );
-  } finally {
-    actionLoading.value = false;
-  }
-}
-
-function formatDate(dateStr: string) {
-  if (!dateStr) return '-';
-  return new Date(dateStr).toLocaleDateString('vi-VN');
-}
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    minimumFractionDigits: 0,
-  }).format(value);
-}
-
-function getStatusLabel(status: string) {
-  const map: Record<string, string> = {
-    pending: '📝 Chờ xử lý',
-    processing: '⏳ Chờ Admin duyệt',
-    completed: '✅ Đã hoàn tất',
-    rejected: '⚠️ Từ chối',
-    cancelled: '❌ Đã hủy',
-  };
-  return map[status] || status;
-}
-
-function getStatusTagType(status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    pending: 'warning',
-    processing: 'primary',
-    completed: 'success',
-    rejected: 'danger',
-    cancelled: 'danger',
-  };
-  return map[status] || 'info';
-}
-
-function getPaymentLabel(method: string) {
-  const map: Record<string, string> = {
-    transfer: 'Chuyển khoản',
-    cash: 'Tiền mặt',
-    installment: 'Trả góp',
-  };
-  return map[method] || method;
-}
-
-function getPaymentTagType(method: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    transfer: 'primary',
-    cash: 'success',
-    installment: 'warning',
-  };
-  return map[method] || 'info';
-}
-
-onMounted(() => {
-  fetchInvoices();
-});
-</script>
 
 <style scoped lang="scss">
 .premium-invoice-modal {

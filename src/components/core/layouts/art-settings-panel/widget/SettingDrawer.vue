@@ -1,23 +1,3 @@
-<template>
-  <div class="setting-drawer">
-    <ElDrawer
-      size="300px"
-      v-model="visible"
-      :lock-scroll="true"
-      :with-header="false"
-      :before-close="handleClose"
-      :destroy-on-close="false"
-      modal-class="setting-modal"
-      @open="handleOpen"
-      @close="handleDrawerClose"
-    >
-      <div class="drawer-con">
-        <slot />
-      </div>
-    </ElDrawer>
-  </div>
-</template>
-
 <script setup lang="ts">
 interface Props {
   modelValue: boolean;
@@ -49,3 +29,23 @@ const handleClose = () => {
   visible.value = false;
 };
 </script>
+
+<template>
+  <div class="setting-drawer">
+    <ElDrawer
+      size="300px"
+      v-model="visible"
+      :lock-scroll="true"
+      :with-header="false"
+      :before-close="handleClose"
+      :destroy-on-close="false"
+      modal-class="setting-modal"
+      @open="handleOpen"
+      @close="handleDrawerClose"
+    >
+      <div class="drawer-con">
+        <slot />
+      </div>
+    </ElDrawer>
+  </div>
+</template>

@@ -1,3 +1,15 @@
+<script setup lang="ts">
+import '@/modules/Accountant/logic/reporting.scss';
+
+defineOptions({ name: 'ReportPageHeader' });
+
+defineProps<{
+  title: string;
+  description?: string;
+  icon?: string;
+}>();
+</script>
+
 <template>
   <div class="report-page-header">
     <div class="report-page-header__content">
@@ -16,18 +28,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import '@/modules/Accountant/logic/reporting.scss';
-
-defineOptions({ name: 'ReportPageHeader' });
-
-defineProps<{
-  title: string;
-  description?: string;
-  icon?: string;
-}>();
-</script>
 
 <style scoped lang="scss">
 .report-page-header {

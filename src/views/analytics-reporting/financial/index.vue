@@ -1,3 +1,142 @@
+<script setup lang="ts">
+import { formatDateOnly } from '@/common/utils/date';
+
+import { computed, ref, onMounted } from 'vue';
+import { ElMessageBox } from 'element-plus';
+import { AnalyticsService } from '@/services/analytics.service';
+import type { PnlReport, Expense } from '@/services/analytics.types';
+import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue';
+import ReportPageHeader from '../components/ReportPageHeader.vue';
+import ReportPeriodSwitcher from '../components/ReportPeriodSwitcher.vue';
+import PnlReportComponent from '../pnl/index.vue';
+import ExpenseTable from '../expense/index.vue';
+import ExpenseForm from '../expense/expense-form.vue';
+
+type ExpenseFormData = {
+  name: string;
+  category: number;
+  amount: number;
+  expenseDate: string;
+  note?: string;
+};
+
+const activeTab = ref<'pnl' | 'expense'>('pnl');
+const currentPeriod = ref<'today' | 'month' | 'year' | 'custom'>('month');
+const periodStart = ref('');
+const periodEnd = ref('');
+const loading = ref(false);
+const pnlData = ref<PnlReport>({
+  period: '',
+  totalRevenue: 0,
+  totalCostOfGoodsSold: 0,
+  totalOperatingExpenses: 0,
+  grossProfit: 0,
+  netProfit: 0,
+  expenseDetails: [],
+});
+const expenses = ref<Expense[]>([]);
+const isFormVisible = ref(false);
+
+const grossMarginLabel = computed(() =>
+  formatPercent(pnlData.value.grossProfit, pnlData.value.totalRevenue)
+);
+const netMarginLabel = computed(() =>
+  formatPercent(pnlData.value.netProfit, pnlData.value.totalRevenue)
+);
+const periodLabel = computed(() => {
+  if (currentPeriod.value === 'today') return 'Hôm nay';
+  if (currentPeriod.value === 'month') return 'Tháng này';
+  if (currentPeriod.value === 'year') return 'Năm nay';
+  if (currentPeriod.value === 'custom' && periodStart.value && periodEnd.value) {
+    return `${periodStart.value} → ${periodEnd.value}`;
+  }
+  return pnlData.value.period || 'Kỳ hiện tại';
+});
+
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(value || 0);
+}
+
+function formatPercent(numerator: number, denominator: number) {
+  if (!denominator) return '0%';
+  const pct = (numerator / denominator) * 100;
+  return `${pct.toFixed(1)}%`;
+}
+
+function onPeriodChange() {
+  loadData();
+}
+
+async function loadData() {
+  if (activeTab.value === 'pnl') {
+    await loadPnlReport();
+  } else {
+    await loadExpenses();
+  }
+}
+
+function onTabChange(tab: string | number) {
+  if (tab === 'expense') {
+    loadExpenses();
+  } else {
+    loadData();
+  }
+}
+
+async function loadPnlReport(month?: number, year?: number) {
+  loading.value = true;
+  try {
+    const [defaultYear, defaultMonth] = formatDateOnly(new Date())
+      .slice(0, 7)
+      .split('-')
+      .map(Number);
+    pnlData.value = await AnalyticsService.getPnlReport(month ?? defaultMonth, year ?? defaultYear);
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function loadExpenses() {
+  loading.value = true;
+  try {
+    expenses.value = await AnalyticsService.getExpenses();
+  } finally {
+    loading.value = false;
+  }
+}
+
+function openExpenseForm() {
+  isFormVisible.value = true;
+}
+
+async function handleAddExpense(formData: ExpenseFormData) {
+  await AnalyticsService.createExpense(formData);
+  await loadExpenses();
+  isFormVisible.value = false;
+}
+
+async function deleteExpense(id: number) {
+  try {
+    await ElMessageBox.confirm('Bạn có chắc chắn muốn xóa khoản chi này?', 'Xác nhận xóa', {
+      confirmButtonText: 'Xóa',
+      cancelButtonText: 'Hủy',
+      type: 'warning',
+    });
+  } catch {
+    return;
+  }
+  await AnalyticsService.deleteExpense(id);
+  await loadExpenses();
+}
+
+onMounted(() => {
+  loadData();
+});
+</script>
+
 <template>
   <div class="reporting-page reporting-page--financial">
     <ReportPageHeader
@@ -116,140 +255,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { computed, ref, onMounted } from 'vue';
-import { ElMessageBox } from 'element-plus';
-import { AnalyticsService } from '@/services/analytics.service';
-import type { PnlReport, Expense } from '@/services/analytics.types';
-import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue';
-import ReportPageHeader from '../components/ReportPageHeader.vue';
-import ReportPeriodSwitcher from '../components/ReportPeriodSwitcher.vue';
-import PnlReportComponent from '../pnl/index.vue';
-import ExpenseTable from '../expense/index.vue';
-import ExpenseForm from '../expense/expense-form.vue';
-
-type ExpenseFormData = {
-  name: string;
-  category: number;
-  amount: number;
-  expenseDate: string;
-  note?: string;
-};
-
-const activeTab = ref<'pnl' | 'expense'>('pnl');
-const currentPeriod = ref<'today' | 'month' | 'year' | 'custom'>('month');
-const periodStart = ref('');
-const periodEnd = ref('');
-const loading = ref(false);
-const pnlData = ref<PnlReport>({
-  period: '',
-  totalRevenue: 0,
-  totalCostOfGoodsSold: 0,
-  totalOperatingExpenses: 0,
-  grossProfit: 0,
-  netProfit: 0,
-  expenseDetails: [],
-});
-const expenses = ref<Expense[]>([]);
-const isFormVisible = ref(false);
-
-const grossMarginLabel = computed(() =>
-  formatPercent(pnlData.value.grossProfit, pnlData.value.totalRevenue)
-);
-const netMarginLabel = computed(() =>
-  formatPercent(pnlData.value.netProfit, pnlData.value.totalRevenue)
-);
-const periodLabel = computed(() => {
-  if (currentPeriod.value === 'today') return 'Hôm nay';
-  if (currentPeriod.value === 'month') return 'Tháng này';
-  if (currentPeriod.value === 'year') return 'Năm nay';
-  if (currentPeriod.value === 'custom' && periodStart.value && periodEnd.value) {
-    return `${periodStart.value} → ${periodEnd.value}`;
-  }
-  return pnlData.value.period || 'Kỳ hiện tại';
-});
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(value || 0);
-}
-
-function formatPercent(numerator: number, denominator: number) {
-  if (!denominator) return '0%';
-  const pct = (numerator / denominator) * 100;
-  return `${pct.toFixed(1)}%`;
-}
-
-function onPeriodChange() {
-  loadData();
-}
-
-async function loadData() {
-  if (activeTab.value === 'pnl') {
-    await loadPnlReport();
-  } else {
-    await loadExpenses();
-  }
-}
-
-function onTabChange(tab: string | number) {
-  if (tab === 'expense') {
-    loadExpenses();
-  } else {
-    loadData();
-  }
-}
-
-async function loadPnlReport(month?: number, year?: number) {
-  loading.value = true;
-  try {
-    const [defaultYear, defaultMonth] = new Date().toISOString().slice(0, 7).split('-').map(Number);
-    pnlData.value = await AnalyticsService.getPnlReport(month ?? defaultMonth, year ?? defaultYear);
-  } finally {
-    loading.value = false;
-  }
-}
-
-async function loadExpenses() {
-  loading.value = true;
-  try {
-    expenses.value = await AnalyticsService.getExpenses();
-  } finally {
-    loading.value = false;
-  }
-}
-
-function openExpenseForm() {
-  isFormVisible.value = true;
-}
-
-async function handleAddExpense(formData: ExpenseFormData) {
-  await AnalyticsService.createExpense(formData);
-  await loadExpenses();
-  isFormVisible.value = false;
-}
-
-async function deleteExpense(id: number) {
-  try {
-    await ElMessageBox.confirm('Bạn có chắc chắn muốn xóa khoản chi này?', 'Xác nhận xóa', {
-      confirmButtonText: 'Xóa',
-      cancelButtonText: 'Hủy',
-      type: 'warning',
-    });
-  } catch {
-    return;
-  }
-  await AnalyticsService.deleteExpense(id);
-  await loadExpenses();
-}
-
-onMounted(() => {
-  loadData();
-});
-</script>
 
 <style scoped lang="scss">
 .reporting-page__kpi {

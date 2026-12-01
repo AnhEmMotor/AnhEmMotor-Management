@@ -1,3 +1,57 @@
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { Key, Lock, Back } from '@element-plus/icons-vue';
+import { $t } from '@/i18n';
+import { fetchResetPassword } from '@/api/auth';
+import { ElMessage } from 'element-plus';
+
+const route = useRoute();
+const router = useRouter();
+
+const newPassword = ref('');
+const isLoading = ref(false);
+const errorMessage = ref('');
+const successMessage = ref('');
+
+const email = ref('');
+const token = ref('');
+
+onMounted(() => {
+  email.value = (route.query.email as string) ?? '';
+  token.value = (route.query.token as string) ?? '';
+  if (!email.value || !token.value) {
+    errorMessage.value = 'Liên kết đặt lại mật khẩu không hợp lệ.';
+  }
+});
+
+const handleReset = async () => {
+  if (isLoading.value) return;
+  if (!newPassword.value || newPassword.value.length < 8) {
+    errorMessage.value = 'Mật khẩu phải có ít nhất 8 ký tự.';
+    return;
+  }
+
+  isLoading.value = true;
+  errorMessage.value = '';
+  successMessage.value = '';
+
+  try {
+    await fetchResetPassword({
+      email: email.value,
+      token: token.value,
+      newPassword: newPassword.value,
+    });
+    successMessage.value = 'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập ngay.';
+    newPassword.value = '';
+  } catch (error: any) {
+    errorMessage.value = error.message || 'Đặt lại mật khẩu thất bại';
+  } finally {
+    isLoading.value = false;
+  }
+};
+</script>
+
 <template>
   <div class="forgot-password-page">
     <div class="login-bg-overlay"></div>
@@ -62,59 +116,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { Key, Lock, Back } from '@element-plus/icons-vue';
-import { $t } from '@/i18n';
-import { fetchResetPassword } from '@/api/auth';
-import { ElMessage } from 'element-plus';
-
-const route = useRoute();
-const router = useRouter();
-
-const newPassword = ref('');
-const isLoading = ref(false);
-const errorMessage = ref('');
-const successMessage = ref('');
-
-const email = ref('');
-const token = ref('');
-
-onMounted(() => {
-  email.value = (route.query.email as string) ?? '';
-  token.value = (route.query.token as string) ?? '';
-  if (!email.value || !token.value) {
-    errorMessage.value = 'Liên kết đặt lại mật khẩu không hợp lệ.';
-  }
-});
-
-const handleReset = async () => {
-  if (!newPassword.value || newPassword.value.length < 8) {
-    errorMessage.value = 'Mật khẩu phải có ít nhất 8 ký tự.';
-    return;
-  }
-
-  isLoading.value = true;
-  errorMessage.value = '';
-  successMessage.value = '';
-
-  try {
-    await fetchResetPassword({
-      email: email.value,
-      token: token.value,
-      newPassword: newPassword.value,
-    });
-    successMessage.value = 'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập ngay.';
-    newPassword.value = '';
-  } catch (error: any) {
-    errorMessage.value = error.message || 'Đặt lại mật khẩu thất bại';
-  } finally {
-    isLoading.value = false;
-  }
-};
-</script>
 
 <style lang="scss" scoped>
 .forgot-password-page {

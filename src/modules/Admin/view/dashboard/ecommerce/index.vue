@@ -1,3 +1,362 @@
+<script setup lang="ts">
+import { formatDateOnly } from '@/common/utils/date';
+
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { API_BASE_URL } from '@/config/endpoints';
+import * as echarts from 'echarts';
+import { fetchEventSource } from '@microsoft/fetch-event-source';
+import { useUserStore } from '@/application/store/user';
+import {
+  ElRow,
+  ElCol,
+  ElButton,
+  ElDatePicker,
+  ElProgress,
+  ElTable,
+  ElTableColumn,
+  ElTag,
+} from 'element-plus';
+import type { ECharts } from 'echarts';
+
+import { AnalyticsService } from '@/services/analytics.service';
+import type {
+  DashboardSummary,
+  StaffPerformance,
+  TransactionLog,
+} from '@/services/analytics.types';
+import { fetchRevenueByCategory, fetchDailyCategoryRevenue } from '@/api/dashboard.api';
+
+defineOptions({ name: 'Ecommerce' });
+
+const periods = [
+  { label: 'Hôm nay', value: 'today' },
+  { label: 'Tháng này', value: 'month' },
+  { label: 'Năm nay', value: 'year' },
+];
+
+const currentPeriod = ref('today');
+const customRange = ref<[string, string] | null>(null);
+const chartLoading = ref(false);
+
+const emptySummary: DashboardSummary = {
+  totalRevenue: 0,
+  revenueChangePercentage: 0,
+  revenueVsYesterdayPercentage: 0,
+  dailyTarget: 0,
+  netProfit: 0,
+  profitMargin: 0,
+  profitVsYesterdayPercentage: 0,
+  pendingAmount: 0,
+  depositAmount: 0,
+  loanWaitAmount: 0,
+  isRevenueAlert: false,
+  isPendingAlert: false,
+  isStockAlert: false,
+  newComplaintsCount: 0,
+  delayedLoansCount: 0,
+  lowStockVehiclesCount: 0,
+  missedAppointmentsCount: 0,
+  activeInstallmentCount: 0,
+  lateInstallmentCount: 0,
+  monthTarget: 0,
+  monthAchieved: 0,
+  monthRemaining: 0,
+  monthForecast: 0,
+  totalExpense: 0,
+  grossProfit: 0,
+  alertsCount: 0,
+};
+const summary = ref<DashboardSummary>({ ...emptySummary });
+const sources = ref<{ name: string; amount: number; percent: number }[]>([]);
+const topStaff = ref<StaffPerformance[]>([]);
+const transactions = ref<TransactionLog[]>([]);
+
+const revenueChartRef = ref<HTMLElement | null>(null);
+let chartInstance: ECharts | null = null;
+
+const teamSales = computed(() =>
+  topStaff.value.reduce((acc, curr) => acc + (curr.totalSales ?? 0), 0)
+);
+const teamTarget = computed(() =>
+  topStaff.value.reduce((acc, curr) => acc + (curr.targetSales ?? 1), 0)
+);
+
+function getDays() {
+  switch (currentPeriod.value) {
+    case 'today':
+      return 7;
+    case 'month':
+      return 30;
+    case 'year':
+      return 366;
+    case 'custom':
+      return 30;
+    default:
+      return 7;
+  }
+}
+
+function getDateRange(): { start: string; end: string } {
+  if (currentPeriod.value === 'custom' && customRange.value && customRange.value.length === 2) {
+    return { start: customRange.value[0], end: customRange.value[1] };
+  }
+  const now = new Date();
+  const to = formatDateOnly(now);
+  let from: string;
+  if (currentPeriod.value === 'today') {
+    from = to;
+  } else if (currentPeriod.value === 'month') {
+    from = formatDateOnly(new Date(now.getFullYear(), now.getMonth(), 1));
+  } else {
+    from = formatDateOnly(new Date(now.getFullYear(), 0, 1));
+  }
+  return { start: from, end: to };
+}
+
+async function loadAll() {
+  chartLoading.value = true;
+  const { start, end } = getDateRange();
+  try {
+    const [summaryRes, staffRes, txRes, sourcesRes, chartData] = await Promise.allSettled([
+      AnalyticsService.getDashboardSummary(start, end),
+      AnalyticsService.getStaffPerformance(start, end),
+      AnalyticsService.getRecentTransactions(),
+      fetchRevenueByCategory(start, end),
+      fetchDailyCategoryRevenue(getDays(), start, end),
+    ]);
+
+    if (summaryRes.status === 'fulfilled' && summaryRes.value) {
+      summary.value = normalizeSummary(summaryRes.value);
+    } else {
+      summary.value = { ...emptySummary };
+    }
+
+    if (staffRes.status === 'fulfilled' && staffRes.value) {
+      const staffs = Array.isArray(staffRes.value)
+        ? staffRes.value
+        : (staffRes.value as any).data || [];
+      topStaff.value = staffs;
+    } else {
+      topStaff.value = [];
+    }
+
+    if (txRes.status === 'fulfilled' && txRes.value) {
+      const txs = Array.isArray(txRes.value) ? txRes.value : (txRes.value as any).data || [];
+      transactions.value = txs;
+    } else {
+      transactions.value = [];
+    }
+
+    if (sourcesRes.status === 'fulfilled' && sourcesRes.value) {
+      const sourceList = Array.isArray(sourcesRes.value)
+        ? sourcesRes.value
+        : (sourcesRes.value as any).data || [];
+      const total = sourceList.reduce((s: number, i: any) => s + (i.revenue ?? i.amount ?? 0), 0);
+      sources.value = sourceList.map((i: any) => ({
+        name: i.categoryName ?? i.name,
+        amount: i.revenue ?? i.amount ?? 0,
+        percent: total ? Math.round(((i.revenue ?? i.amount ?? 0) / total) * 100) : 0,
+      }));
+    } else {
+      sources.value = [];
+    }
+
+    if (chartData.status === 'fulfilled') renderChart(chartData.value ?? []);
+    else renderChart([]);
+  } catch {
+    summary.value = { ...emptySummary };
+    topStaff.value = [];
+    transactions.value = [];
+    sources.value = [];
+    renderChart([]);
+  } finally {
+    chartLoading.value = false;
+  }
+}
+
+function normalizeSummary(s: any): DashboardSummary {
+  if (!s) return summary.value as any;
+  const safeNum = (v: any, fb = 0) => (v == null ? fb : typeof v === 'number' ? v : fb);
+  return {
+    totalRevenue: s.totalRevenue ?? s.revenueTotal ?? 0,
+    netProfit: s.netProfit ?? s.profitToday ?? 0,
+    totalExpense: safeNum(s.totalExpense),
+    grossProfit: safeNum(s.grossProfit),
+    alertsCount: safeNum(s.alertsCount),
+    revenueChangePercentage: safeNum(s.revenueChangePercentage ?? s.incomeChangePercent ?? 0),
+    revenueVsYesterdayPercentage: safeNum(
+      s.revenueVsYesterdayPercentage ?? s.incomeChangePercent ?? 0
+    ),
+    dailyTarget: safeNum(s.dailyTarget),
+    profitMargin: s.profitMargin ?? 0,
+    profitVsYesterdayPercentage: safeNum(s.profitVsYesterdayPercentage),
+    pendingAmount: s.pendingAmount ?? s.totalPending ?? 0,
+    depositAmount: safeNum(s.depositAmount),
+    loanWaitAmount: safeNum(s.loanWaitAmount),
+    isRevenueAlert: !!s.isRevenueAlert,
+    isPendingAlert: !!s.isPendingAlert,
+    isStockAlert: !!s.isStockAlert,
+    newComplaintsCount: safeNum(s.newComplaintsCount),
+    delayedLoansCount: safeNum(s.delayedLoansCount),
+    lowStockVehiclesCount: safeNum(s.lowStockVehiclesCount),
+    missedAppointmentsCount: safeNum(s.missedAppointmentsCount),
+    monthTarget: safeNum(s.monthTarget),
+    monthAchieved: safeNum(s.monthAchieved),
+    monthRemaining: safeNum(s.monthRemaining),
+    monthForecast: safeNum(s.monthForecast),
+    activeInstallmentCount: safeNum(s.activeInstallmentCount),
+    lateInstallmentCount: safeNum(s.lateInstallmentCount),
+  };
+}
+
+function renderChart(data: { reportDay: string; categoryName: string; revenue: number }[]) {
+  if (!revenueChartRef.value) return;
+  if (!chartInstance) chartInstance = echarts.init(revenueChartRef.value);
+
+  if (!data.length) {
+    chartInstance.clear();
+    chartInstance.setOption({
+      xAxis: { type: 'category', data: [] },
+      yAxis: { type: 'value' },
+      series: [],
+      grid: { left: 10, right: 10, bottom: 20, top: 20 },
+    });
+    return;
+  }
+
+  const days = Array.from(new Set(data.map((d) => d.reportDay)));
+  const categories = Array.from(new Set(data.map((d) => d.categoryName)));
+  const palette = ['#2563eb', '#67c23a', '#e6a23c', '#f56c6c', '#9c27b0', '#00bcd4', '#ff9800'];
+
+  const series = categories.map((cat, idx) => ({
+    name: cat,
+    type: 'line' as const,
+    smooth: true,
+    data: days.map(
+      (day) => data.find((d) => d.reportDay === day && d.categoryName === cat)?.revenue ?? 0
+    ),
+    itemStyle: { color: palette[idx % palette.length] },
+    lineStyle: { type: 'solid', width: 2 },
+    symbol: 'circle',
+    symbolSize: 6,
+    emphasis: { focus: 'series' },
+  }));
+
+  chartInstance.setOption({
+    tooltip: { trigger: 'axis' },
+    legend: { bottom: 0, textStyle: { color: '#9ca3af' } },
+    grid: { left: 10, right: 10, bottom: 50, top: 10, containLabel: true },
+    xAxis: { type: 'category', data: days, axisLabel: { color: '#9ca3af' } },
+    yAxis: { type: 'value', name: 'VNĐ', axisLabel: { color: '#9ca3af' } },
+    series,
+    color: palette,
+  });
+}
+
+function setPeriod(p: string) {
+  currentPeriod.value = p as any;
+  if (p === 'custom') return;
+  loadAll();
+}
+
+function onCustomRangeChange() {
+  if (!customRange.value) return;
+  currentPeriod.value = 'custom';
+  loadAll();
+}
+
+function formatCurrency(value: any) {
+  const num = Number(value) || 0;
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+    maximumFractionDigits: 0,
+  }).format(num);
+}
+
+function formatCurrencyShort(value: number) {
+  if (!value && value !== 0) return '0đ';
+  if (Math.abs(value) >= 1_000_000) return `${Math.round(value / 1_000_000)}tr`;
+  if (Math.abs(value) >= 1_000) return `${Math.round(value / 1_000)}k`;
+  return `${value}`;
+}
+
+function formatDate(ts: string) {
+  if (!ts) return '-';
+  return ts.slice(0, 10);
+}
+
+function mapStatusType(status: string) {
+  switch (status) {
+    case 'Completed':
+    case 'Hoàn thành':
+      return 'success';
+    case 'Pending':
+    case 'Đang chờ':
+      return 'warning';
+    case 'Cancelled':
+    case 'Đã hủy':
+    case 'Đã huỷ':
+      return 'danger';
+    default:
+      return 'info';
+  }
+}
+
+function translateStatus(status: string) {
+  switch (status) {
+    case 'Completed':
+      return 'Hoàn thành';
+    case 'Pending':
+      return 'Đang chờ';
+    case 'Cancelled':
+      return 'Đã hủy';
+    default:
+      return status;
+  }
+}
+
+const transactionStream = new AbortController();
+
+onBeforeUnmount(() => transactionStream.abort());
+
+onMounted(() => {
+  loadAll();
+
+  const userStore = useUserStore();
+  const token = userStore.accessToken;
+  if (!token) return;
+
+  fetchEventSource(`${API_BASE_URL}/api/analytics/stream/transactions`, {
+    signal: transactionStream.signal,
+    headers: { Authorization: `Bearer ${token}` },
+    onmessage(ev) {
+      try {
+        const t: unknown = JSON.parse(ev.data);
+        if (!isTransactionLog(t)) return;
+        transactions.value = [t, ...transactions.value].slice(0, 50);
+      } catch {}
+    },
+    onerror() {},
+  }).catch(() => {});
+});
+
+function isTransactionLog(value: unknown): value is TransactionLog {
+  if (typeof value !== 'object' || value === null) return false;
+  const transaction = value as Record<string, unknown>;
+  return (
+    typeof transaction.timestamp === 'string' &&
+    typeof transaction.customerName === 'string' &&
+    typeof transaction.productName === 'string' &&
+    typeof transaction.amount === 'number' &&
+    Number.isFinite(transaction.amount) &&
+    typeof transaction.isRevenue === 'boolean' &&
+    typeof transaction.status === 'string' &&
+    typeof transaction.staffName === 'string'
+  );
+}
+</script>
+
 <template>
   <div class="resp-page ecommerce">
     <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
@@ -358,342 +717,6 @@
     </ElRow>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import * as echarts from 'echarts';
-import { fetchEventSource } from '@microsoft/fetch-event-source';
-import { useUserStore } from '@/application/store/user';
-import {
-  ElRow,
-  ElCol,
-  ElButton,
-  ElDatePicker,
-  ElProgress,
-  ElTable,
-  ElTableColumn,
-  ElTag,
-} from 'element-plus';
-import type { ECharts } from 'echarts';
-
-import { AnalyticsService } from '@/services/analytics.service';
-import type {
-  DashboardSummary,
-  StaffPerformance,
-  TransactionLog,
-} from '@/services/analytics.types';
-import { fetchRevenueByCategory, fetchDailyCategoryRevenue } from '@/api/dashboard.api';
-
-defineOptions({ name: 'Ecommerce' });
-
-const periods = [
-  { label: 'Hôm nay', value: 'today' },
-  { label: 'Tháng này', value: 'month' },
-  { label: 'Năm nay', value: 'year' },
-];
-
-const currentPeriod = ref('today');
-const customRange = ref<[string, string] | null>(null);
-const chartLoading = ref(false);
-
-const emptySummary: DashboardSummary = {
-  totalRevenue: 0,
-  revenueChangePercentage: 0,
-  revenueVsYesterdayPercentage: 0,
-  dailyTarget: 0,
-  netProfit: 0,
-  profitMargin: 0,
-  profitVsYesterdayPercentage: 0,
-  pendingAmount: 0,
-  depositAmount: 0,
-  loanWaitAmount: 0,
-  isRevenueAlert: false,
-  isPendingAlert: false,
-  isStockAlert: false,
-  newComplaintsCount: 0,
-  delayedLoansCount: 0,
-  lowStockVehiclesCount: 0,
-  missedAppointmentsCount: 0,
-  activeInstallmentCount: 0,
-  lateInstallmentCount: 0,
-  monthTarget: 0,
-  monthAchieved: 0,
-  monthRemaining: 0,
-  monthForecast: 0,
-  totalExpense: 0,
-  grossProfit: 0,
-  alertsCount: 0,
-};
-const summary = ref<DashboardSummary>({ ...emptySummary });
-const sources = ref<{ name: string; amount: number; percent: number }[]>([]);
-const topStaff = ref<StaffPerformance[]>([]);
-const transactions = ref<TransactionLog[]>([]);
-
-const revenueChartRef = ref<HTMLElement | null>(null);
-let chartInstance: ECharts | null = null;
-
-const teamSales = computed(() =>
-  topStaff.value.reduce((acc, curr) => acc + (curr.totalSales ?? 0), 0)
-);
-const teamTarget = computed(() =>
-  topStaff.value.reduce((acc, curr) => acc + (curr.targetSales ?? 1), 0)
-);
-
-function getDays() {
-  switch (currentPeriod.value) {
-    case 'today':
-      return 7;
-    case 'month':
-      return 30;
-    case 'year':
-      return 366;
-    case 'custom':
-      return 30;
-    default:
-      return 7;
-  }
-}
-
-function getDateRange(): { start: string; end: string } {
-  if (currentPeriod.value === 'custom' && customRange.value && customRange.value.length === 2) {
-    return { start: customRange.value[0], end: customRange.value[1] };
-  }
-  const now = new Date();
-  const to = now.toISOString().slice(0, 10);
-  let from: string;
-  if (currentPeriod.value === 'today') {
-    from = to;
-  } else if (currentPeriod.value === 'month') {
-    from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
-  } else {
-    from = new Date(now.getFullYear(), 0, 1).toISOString().slice(0, 10);
-  }
-  return { start: from, end: to };
-}
-
-async function loadAll() {
-  chartLoading.value = true;
-  const { start, end } = getDateRange();
-  try {
-    const [summaryRes, staffRes, txRes, sourcesRes, chartData] = await Promise.allSettled([
-      AnalyticsService.getDashboardSummary(start, end),
-      AnalyticsService.getStaffPerformance(start, end),
-      AnalyticsService.getRecentTransactions(),
-      fetchRevenueByCategory(start, end),
-      fetchDailyCategoryRevenue(getDays(), start, end),
-    ]);
-
-    if (summaryRes.status === 'fulfilled' && summaryRes.value) {
-      summary.value = normalizeSummary(summaryRes.value);
-    } else {
-      summary.value = { ...emptySummary };
-    }
-
-    if (staffRes.status === 'fulfilled' && staffRes.value) {
-      const staffs = Array.isArray(staffRes.value)
-        ? staffRes.value
-        : (staffRes.value as any).data || [];
-      topStaff.value = staffs;
-    } else {
-      topStaff.value = [];
-    }
-
-    if (txRes.status === 'fulfilled' && txRes.value) {
-      const txs = Array.isArray(txRes.value) ? txRes.value : (txRes.value as any).data || [];
-      transactions.value = txs;
-    } else {
-      transactions.value = [];
-    }
-
-    if (sourcesRes.status === 'fulfilled' && sourcesRes.value) {
-      const sourceList = Array.isArray(sourcesRes.value)
-        ? sourcesRes.value
-        : (sourcesRes.value as any).data || [];
-      const total = sourceList.reduce((s: number, i: any) => s + (i.revenue ?? i.amount ?? 0), 0);
-      sources.value = sourceList.map((i: any) => ({
-        name: i.categoryName ?? i.name,
-        amount: i.revenue ?? i.amount ?? 0,
-        percent: total ? Math.round(((i.revenue ?? i.amount ?? 0) / total) * 100) : 0,
-      }));
-    } else {
-      sources.value = [];
-    }
-
-    if (chartData.status === 'fulfilled') renderChart(chartData.value ?? []);
-    else renderChart([]);
-  } catch {
-    summary.value = { ...emptySummary };
-    topStaff.value = [];
-    transactions.value = [];
-    sources.value = [];
-    renderChart([]);
-  } finally {
-    chartLoading.value = false;
-  }
-}
-
-function normalizeSummary(s: any): DashboardSummary {
-  if (!s) return summary.value as any;
-  const safeNum = (v: any, fb = 0) => (v == null ? fb : typeof v === 'number' ? v : fb);
-  return {
-    totalRevenue: s.totalRevenue ?? s.revenueTotal ?? 0,
-    netProfit: s.netProfit ?? s.profitToday ?? 0,
-    totalExpense: safeNum(s.totalExpense),
-    grossProfit: safeNum(s.grossProfit),
-    alertsCount: safeNum(s.alertsCount),
-    revenueChangePercentage: safeNum(s.revenueChangePercentage ?? s.incomeChangePercent ?? 0),
-    revenueVsYesterdayPercentage: safeNum(
-      s.revenueVsYesterdayPercentage ?? s.incomeChangePercent ?? 0
-    ),
-    dailyTarget: safeNum(s.dailyTarget),
-    profitMargin: s.profitMargin ?? 0,
-    profitVsYesterdayPercentage: safeNum(s.profitVsYesterdayPercentage),
-    pendingAmount: s.pendingAmount ?? s.totalPending ?? 0,
-    depositAmount: safeNum(s.depositAmount),
-    loanWaitAmount: safeNum(s.loanWaitAmount),
-    isRevenueAlert: !!s.isRevenueAlert,
-    isPendingAlert: !!s.isPendingAlert,
-    isStockAlert: !!s.isStockAlert,
-    newComplaintsCount: safeNum(s.newComplaintsCount),
-    delayedLoansCount: safeNum(s.delayedLoansCount),
-    lowStockVehiclesCount: safeNum(s.lowStockVehiclesCount),
-    missedAppointmentsCount: safeNum(s.missedAppointmentsCount),
-    monthTarget: safeNum(s.monthTarget),
-    monthAchieved: safeNum(s.monthAchieved),
-    monthRemaining: safeNum(s.monthRemaining),
-    monthForecast: safeNum(s.monthForecast),
-    activeInstallmentCount: safeNum(s.activeInstallmentCount),
-    lateInstallmentCount: safeNum(s.lateInstallmentCount),
-  };
-}
-
-function renderChart(data: { reportDay: string; categoryName: string; revenue: number }[]) {
-  if (!revenueChartRef.value) return;
-  if (!chartInstance) chartInstance = echarts.init(revenueChartRef.value);
-
-  if (!data.length) {
-    chartInstance.clear();
-    chartInstance.setOption({
-      xAxis: { type: 'category', data: [] },
-      yAxis: { type: 'value' },
-      series: [],
-      grid: { left: 10, right: 10, bottom: 20, top: 20 },
-    });
-    return;
-  }
-
-  const days = Array.from(new Set(data.map((d) => d.reportDay)));
-  const categories = Array.from(new Set(data.map((d) => d.categoryName)));
-  const palette = ['#2563eb', '#67c23a', '#e6a23c', '#f56c6c', '#9c27b0', '#00bcd4', '#ff9800'];
-
-  const series = categories.map((cat, idx) => ({
-    name: cat,
-    type: 'line' as const,
-    smooth: true,
-    data: days.map(
-      (day) => data.find((d) => d.reportDay === day && d.categoryName === cat)?.revenue ?? 0
-    ),
-    itemStyle: { color: palette[idx % palette.length] },
-    lineStyle: { type: 'solid', width: 2 },
-    symbol: 'circle',
-    symbolSize: 6,
-    emphasis: { focus: 'series' },
-  }));
-
-  chartInstance.setOption({
-    tooltip: { trigger: 'axis' },
-    legend: { bottom: 0, textStyle: { color: '#9ca3af' } },
-    grid: { left: 10, right: 10, bottom: 50, top: 10, containLabel: true },
-    xAxis: { type: 'category', data: days, axisLabel: { color: '#9ca3af' } },
-    yAxis: { type: 'value', name: 'VNĐ', axisLabel: { color: '#9ca3af' } },
-    series,
-    color: palette,
-  });
-}
-
-function setPeriod(p: string) {
-  currentPeriod.value = p as any;
-  if (p === 'custom') return;
-  loadAll();
-}
-
-function onCustomRangeChange() {
-  if (!customRange.value) return;
-  currentPeriod.value = 'custom';
-  loadAll();
-}
-
-function formatCurrency(value: any) {
-  const num = Number(value) || 0;
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(num);
-}
-
-function formatCurrencyShort(value: number) {
-  if (!value && value !== 0) return '0đ';
-  if (Math.abs(value) >= 1_000_000) return `${Math.round(value / 1_000_000)}tr`;
-  if (Math.abs(value) >= 1_000) return `${Math.round(value / 1_000)}k`;
-  return `${value}`;
-}
-
-function formatDate(ts: string) {
-  if (!ts) return '-';
-  return ts.slice(0, 10);
-}
-
-function mapStatusType(status: string) {
-  switch (status) {
-    case 'Completed':
-    case 'Hoàn thành':
-      return 'success';
-    case 'Pending':
-    case 'Đang chờ':
-      return 'warning';
-    case 'Cancelled':
-    case 'Đã hủy':
-    case 'Đã huỷ':
-      return 'danger';
-    default:
-      return 'info';
-  }
-}
-
-function translateStatus(status: string) {
-  switch (status) {
-    case 'Completed':
-      return 'Hoàn thành';
-    case 'Pending':
-      return 'Đang chờ';
-    case 'Cancelled':
-      return 'Đã hủy';
-    default:
-      return status;
-  }
-}
-
-onMounted(() => {
-  loadAll();
-
-  const userStore = useUserStore();
-  const token = userStore.accessToken;
-  if (!token) return;
-
-  fetchEventSource(`${import.meta.env.VITE_API_URL ?? '/api'}/analytics/stream/transactions`, {
-    headers: { Authorization: `Bearer ${token}` },
-    onmessage(ev) {
-      try {
-        const t = JSON.parse(ev.data) as TransactionLog;
-        if (!t) return;
-        transactions.value = [t, ...transactions.value].slice(0, 50);
-      } catch {}
-    },
-    onerror() {},
-  });
-});
-</script>
 
 <style scoped>
 .ecommerce {

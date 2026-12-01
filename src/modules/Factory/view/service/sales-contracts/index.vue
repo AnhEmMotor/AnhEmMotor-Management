@@ -1,3 +1,257 @@
+<script setup lang="ts">
+import { Permissions } from '@/domain/constants/permissions';
+import { ref, reactive, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import {
+  View,
+  Search,
+  Document,
+  Warning,
+  Money,
+  Edit,
+  UploadFilled,
+  DocumentAdd,
+  WarningFilled,
+  WarnTriangleFilled,
+  ArrowDown,
+  Plus,
+} from '@element-plus/icons-vue';
+
+import { ElMessage } from 'element-plus';
+import { SalesContractApi, SalesOrderApi } from '@/api/sales';
+
+const { t: $t } = useI18n();
+const router = useRouter();
+
+const loading = ref(false);
+const searchQuery = ref('');
+const statusFilter = ref('');
+const vehicleFilter = ref('');
+
+const tableData = ref<any[]>([]);
+const statistics = reactive({
+  draftCount: 0,
+  overdueCount: 0,
+  signedCount: 0,
+});
+
+const pagination = reactive({
+  current: 1,
+  size: 10,
+  total: 0,
+});
+
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
+const debouncedSearch = () => {
+  if (searchTimer) clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    pagination.current = 1;
+    fetchData();
+  }, 400);
+};
+
+const fetchData = async () => {
+  loading.value = true;
+  try {
+    const params: {
+      current: number;
+      size: number;
+      keyword?: string;
+      status?: string;
+      vehicleModel?: string;
+    } = {
+      current: pagination.current,
+      size: pagination.size,
+    };
+    if (searchQuery.value) params.keyword = searchQuery.value;
+    if (statusFilter.value) params.status = statusFilter.value;
+    if (vehicleFilter.value) params.vehicleModel = vehicleFilter.value;
+
+    const res = await SalesContractApi.getList(params);
+    tableData.value = res.items.map((c: any) => ({
+      ...c,
+      progress: c.status === 'Fulfilled' ? 'delivered' : c.status === 'Signed' ? 'paid' : 'deposit',
+    }));
+    pagination.total = res.totalCount;
+  } catch (_e) {
+    ElMessage.error('Không tải được danh sách hợp đồng.');
+  } finally {
+    loading.value = false;
+  }
+};
+
+const loadStatistics = async () => {
+  try {
+    const stats = await SalesContractApi.getStatistics();
+    statistics.draftCount = stats.draftCount;
+    statistics.overdueCount = stats.overdueCount;
+    statistics.signedCount = stats.signedCount;
+  } catch (_e) {}
+};
+
+onMounted(() => {
+  fetchData();
+  loadStatistics();
+});
+
+const getStatusType = (status: string) => {
+  switch (status) {
+    case 'Draft':
+      return 'warning';
+    case 'Signed':
+      return 'primary';
+    case 'Fulfilled':
+      return 'success';
+    default:
+      return 'info';
+  }
+};
+
+const getStatusLabel = (status: string) => {
+  const map: Record<string, string> = {
+    Draft: 'Nháp (Draft)',
+    Signed: 'Đã ký (Signed)',
+    Fulfilled: 'Hoàn tất (Fulfilled)',
+  };
+  return map[status] || status;
+};
+
+const getProgressActive = (progress: string) => {
+  switch (progress) {
+    case 'deposit':
+      return 1;
+    case 'paid':
+      return 2;
+    case 'delivered':
+      return 3;
+    default:
+      return 0;
+  }
+};
+
+const isOverdue = (dateStr: string) => {
+  if (!dateStr) return false;
+  return new Date(dateStr) < new Date();
+};
+
+const formatDate = (dateStr: string) => {
+  if (!dateStr) return '';
+  return new Date(dateStr).toLocaleDateString('vi-VN');
+};
+
+const dialogVisible = ref(false);
+const orderSearchLoading = ref(false);
+const submitLoading = ref(false);
+const orderOptions = ref<any[]>([]);
+const formRef = ref<any>(null);
+
+const selectedFile = ref<File | null>(null);
+const contractFileName = ref('');
+const contractFilePreviewUrl = ref('');
+
+const customUploadRequest = async (options: any) => {
+  const file = options.file as File;
+  selectedFile.value = file;
+  contractFileName.value = file.name;
+  if (/\.(jpg|jpeg|png|gif|bmp|webp)$/i.test(file.name)) {
+    contractFilePreviewUrl.value = URL.createObjectURL(file);
+  } else {
+    contractFilePreviewUrl.value = '';
+  }
+  options.onSuccess?.({});
+};
+
+const clearContractFile = () => {
+  selectedFile.value = null;
+  contractFileName.value = '';
+  if (contractFilePreviewUrl.value && contractFilePreviewUrl.value.startsWith('blob:')) {
+    URL.revokeObjectURL(contractFilePreviewUrl.value);
+  }
+  contractFilePreviewUrl.value = '';
+};
+
+const form = reactive({
+  orderId: null as number | null,
+  specialTerms: '',
+  warrantyPeriod: '3 năm hoặc 30.000km',
+  warrantyScope: 'Toàn quốc',
+  note: '',
+});
+
+const formRules = reactive({
+  orderId: [{ required: true, message: 'Vui lòng chọn đơn hàng', trigger: 'change' }],
+});
+
+const handleOpenAddDialog = () => {
+  form.orderId = null;
+  form.specialTerms = '';
+  form.warrantyPeriod = '3 năm hoặc 30.000km';
+  form.warrantyScope = 'Toàn quốc';
+  form.note = '';
+  selectedFile.value = null;
+  contractFileName.value = '';
+  contractFilePreviewUrl.value = '';
+  if (formRef.value) {
+    formRef.value.resetFields();
+  }
+  dialogVisible.value = true;
+  searchOrders('');
+};
+
+const searchOrders = async (query: string) => {
+  orderSearchLoading.value = true;
+  try {
+    const res = await SalesOrderApi.getConfirmedList({
+      current: 1,
+      size: 50,
+      Search: query || undefined,
+      Sorts: '-CreatedAt',
+    });
+    orderOptions.value = res.items || [];
+  } catch (_e) {
+    ElMessage.error('Không tải được danh sách đơn hàng.');
+  } finally {
+    orderSearchLoading.value = false;
+  }
+};
+
+const handleSubmit = async () => {
+  if (!formRef.value) return;
+  await formRef.value.validate(async (valid: boolean) => {
+    if (!valid) return;
+    submitLoading.value = true;
+    try {
+      const res = await SalesContractApi.create({
+        orderId: form.orderId!,
+        specialTerms: form.specialTerms || undefined,
+        warrantyPeriod: form.warrantyPeriod || undefined,
+        warrantyScope: form.warrantyScope || undefined,
+        note: form.note || undefined,
+      });
+
+      const createdContractId = res?.id;
+      if (createdContractId && selectedFile.value) {
+        await SalesContractApi.uploadScannedFile(createdContractId, selectedFile.value);
+      }
+
+      ElMessage.success('Thêm hợp đồng thành công.');
+      dialogVisible.value = false;
+      fetchData();
+      loadStatistics();
+    } catch (_e) {
+      ElMessage.error('Không thể tạo hợp đồng mới.');
+    } finally {
+      submitLoading.value = false;
+    }
+  });
+};
+
+const goToPreview = (id?: string) => {
+  router.push({ name: 'SalesContractPreview', params: { id: id || '' } });
+};
+</script>
+
 <template>
   <div class="resp-page contract-sales-container">
     <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -350,261 +604,6 @@
     </el-dialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { Permissions } from '@/domain/constants/permissions';
-import { ref, reactive, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import { useI18n } from 'vue-i18n';
-import {
-  View,
-  Search,
-  Document,
-  Warning,
-  Money,
-  Edit,
-  UploadFilled,
-  DocumentAdd,
-  WarningFilled,
-  WarnTriangleFilled,
-  ArrowDown,
-  Plus,
-} from '@element-plus/icons-vue';
-
-import { ElMessage } from 'element-plus';
-import { SalesContractApi, SalesOrderApi } from '@/api/sales';
-
-const { t: $t } = useI18n();
-const router = useRouter();
-
-const loading = ref(false);
-const searchQuery = ref('');
-const statusFilter = ref('');
-const vehicleFilter = ref('');
-
-const tableData = ref<any[]>([]);
-const statistics = reactive({
-  draftCount: 0,
-  overdueCount: 0,
-  signedCount: 0,
-});
-
-const pagination = reactive({
-  current: 1,
-  size: 10,
-  total: 0,
-});
-
-let searchTimer: ReturnType<typeof setTimeout> | null = null;
-const debouncedSearch = () => {
-  if (searchTimer) clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => {
-    pagination.current = 1;
-    fetchData();
-  }, 400);
-};
-
-const fetchData = async () => {
-  loading.value = true;
-  try {
-    const params: {
-      current: number;
-      size: number;
-      keyword?: string;
-      status?: string;
-      vehicleModel?: string;
-    } = {
-      current: pagination.current,
-      size: pagination.size,
-    };
-    if (searchQuery.value) params.keyword = searchQuery.value;
-    if (statusFilter.value) params.status = statusFilter.value;
-    if (vehicleFilter.value) params.vehicleModel = vehicleFilter.value;
-
-    const res = await SalesContractApi.getList(params);
-    tableData.value = res.items.map((c: any) => ({
-      ...c,
-      progress: c.status === 'Fulfilled' ? 'delivered' : c.status === 'Signed' ? 'paid' : 'deposit',
-    }));
-    pagination.total = res.totalCount;
-  } catch (_e) {
-    ElMessage.error('Không tải được danh sách hợp đồng.');
-  } finally {
-    loading.value = false;
-  }
-};
-
-const loadStatistics = async () => {
-  try {
-    const stats = await SalesContractApi.getStatistics();
-    statistics.draftCount = stats.draftCount;
-    statistics.overdueCount = stats.overdueCount;
-    statistics.signedCount = stats.signedCount;
-  } catch (_e) {
-  }
-};
-
-onMounted(() => {
-  fetchData();
-  loadStatistics();
-});
-
-const getStatusType = (status: string) => {
-  switch (status) {
-    case 'Draft':
-      return 'warning';
-    case 'Signed':
-      return 'primary';
-    case 'Fulfilled':
-      return 'success';
-    default:
-      return 'info';
-  }
-};
-
-const getStatusLabel = (status: string) => {
-  const map: Record<string, string> = {
-    Draft: 'Nháp (Draft)',
-    Signed: 'Đã ký (Signed)',
-    Fulfilled: 'Hoàn tất (Fulfilled)',
-  };
-  return map[status] || status;
-};
-
-const getProgressActive = (progress: string) => {
-  switch (progress) {
-    case 'deposit':
-      return 1;
-    case 'paid':
-      return 2;
-    case 'delivered':
-      return 3;
-    default:
-      return 0;
-  }
-};
-
-const isOverdue = (dateStr: string) => {
-  if (!dateStr) return false;
-  return new Date(dateStr) < new Date();
-};
-
-const formatDate = (dateStr: string) => {
-  if (!dateStr) return '';
-  return new Date(dateStr).toLocaleDateString('vi-VN');
-};
-
-const dialogVisible = ref(false);
-const orderSearchLoading = ref(false);
-const submitLoading = ref(false);
-const orderOptions = ref<any[]>([]);
-const formRef = ref<any>(null);
-
-const selectedFile = ref<File | null>(null);
-const contractFileName = ref('');
-const contractFilePreviewUrl = ref('');
-
-const customUploadRequest = async (options: any) => {
-  const file = options.file as File;
-  selectedFile.value = file;
-  contractFileName.value = file.name;
-  if (/\.(jpg|jpeg|png|gif|bmp|webp)$/i.test(file.name)) {
-    contractFilePreviewUrl.value = URL.createObjectURL(file);
-  } else {
-    contractFilePreviewUrl.value = '';
-  }
-  options.onSuccess?.({});
-};
-
-const clearContractFile = () => {
-  selectedFile.value = null;
-  contractFileName.value = '';
-  if (contractFilePreviewUrl.value && contractFilePreviewUrl.value.startsWith('blob:')) {
-    URL.revokeObjectURL(contractFilePreviewUrl.value);
-  }
-  contractFilePreviewUrl.value = '';
-};
-
-const form = reactive({
-  orderId: null as number | null,
-  specialTerms: '',
-  warrantyPeriod: '3 năm hoặc 30.000km',
-  warrantyScope: 'Toàn quốc',
-  note: '',
-});
-
-const formRules = reactive({
-  orderId: [{ required: true, message: 'Vui lòng chọn đơn hàng', trigger: 'change' }],
-});
-
-const handleOpenAddDialog = () => {
-  form.orderId = null;
-  form.specialTerms = '';
-  form.warrantyPeriod = '3 năm hoặc 30.000km';
-  form.warrantyScope = 'Toàn quốc';
-  form.note = '';
-  selectedFile.value = null;
-  contractFileName.value = '';
-  contractFilePreviewUrl.value = '';
-  if (formRef.value) {
-    formRef.value.resetFields();
-  }
-  dialogVisible.value = true;
-  searchOrders('');
-};
-
-const searchOrders = async (query: string) => {
-  orderSearchLoading.value = true;
-  try {
-    const res = await SalesOrderApi.getConfirmedList({
-      current: 1,
-      size: 50,
-      Search: query || undefined,
-      Sorts: '-CreatedAt',
-    });
-    orderOptions.value = res.items || [];
-  } catch (_e) {
-    ElMessage.error('Không tải được danh sách đơn hàng.');
-  } finally {
-    orderSearchLoading.value = false;
-  }
-};
-
-const handleSubmit = async () => {
-  if (!formRef.value) return;
-  await formRef.value.validate(async (valid: boolean) => {
-    if (!valid) return;
-    submitLoading.value = true;
-    try {
-      const res = await SalesContractApi.create({
-        orderId: form.orderId!,
-        specialTerms: form.specialTerms || undefined,
-        warrantyPeriod: form.warrantyPeriod || undefined,
-        warrantyScope: form.warrantyScope || undefined,
-        note: form.note || undefined,
-      });
-
-      const createdContractId = res?.id;
-      if (createdContractId && selectedFile.value) {
-        await SalesContractApi.uploadScannedFile(createdContractId, selectedFile.value);
-      }
-
-      ElMessage.success('Thêm hợp đồng thành công.');
-      dialogVisible.value = false;
-      fetchData();
-      loadStatistics();
-    } catch (_e) {
-      ElMessage.error('Không thể tạo hợp đồng mới.');
-    } finally {
-      submitLoading.value = false;
-    }
-  });
-};
-
-const goToPreview = (id?: string) => {
-  router.push({ name: 'SalesContractPreview', params: { id: id || '' } });
-};
-</script>
 
 <style scoped lang="scss">
 .contract-sales-container {

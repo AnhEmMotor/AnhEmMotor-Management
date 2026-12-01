@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sanitizeHtml } from '@/common/utils/html';
 import { API_BASE_URL } from '@/config/endpoints';
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue';
 import { useQuery } from '@tanstack/vue-query';
@@ -32,12 +33,8 @@ import {
   ArrowRight,
 } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import {
-  HubConnectionBuilder,
-  HubConnectionState,
-  LogLevel,
-  HubConnection,
-} from '@microsoft/signalr';
+import type { HubConnection } from '@microsoft/signalr';
+import { HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
 import { useUserStore } from '@/application/store/user';
 import '@wangeditor/editor/dist/css/style.css';
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue';
@@ -1333,13 +1330,13 @@ const formatTime = (isoString: string) => {
                   </div>
                   <div
                     v-if="msg.role === 'AI'"
-                    v-html="renderAiMessage(msg)"
+                    v-html="sanitizeHtml(renderAiMessage(msg))"
                     @click="openCitation(msg, $event)"
                     class="prose prose-sm max-w-none text-gray-800"
                   ></div>
                   <div
                     v-else-if="msg.message.includes('<')"
-                    v-html="msg.message"
+                    v-html="sanitizeHtml(msg.message)"
                     class="prose prose-sm max-w-none text-white"
                   ></div>
                   <div v-else class="whitespace-pre-wrap">

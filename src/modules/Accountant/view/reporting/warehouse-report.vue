@@ -1,259 +1,3 @@
-<template>
-  <div class="resp-page warehouse-report">
-    <div class="reporting-kpi-grid">
-      <ArtStatsCard
-        title="Tổng tồn kho"
-        :count="data.summary.totalStock"
-        :description="`Giá trị: ${formatCurrency(data.summary.totalValue)}`"
-        icon="ri:archive-stack-line"
-        icon-style="bg-report-red"
-      />
-      <ArtStatsCard
-        title="Sắp hết hàng"
-        :count="data.summary.lowStockCount"
-        description="Sản phẩm cần bổ sung sớm"
-        icon="ri:alarm-warning-line"
-        icon-style="bg-report-red-dark"
-      />
-      <ArtStatsCard
-        title="Hết hàng"
-        :count="data.summary.outOfStockCount"
-        description="Sản phẩm không còn tồn"
-        icon="ri:close-circle-line"
-        icon-style="bg-report-red-dark"
-      />
-      <ArtStatsCard
-        title="Tỷ lệ tồn kho khỏe"
-        :count="stockRatio"
-        description="Không thuộc nhóm sắp hết/hết hàng"
-        icon="ri:checkbox-circle-line"
-        icon-style="bg-report-red-light"
-      />
-    </div>
-
-    <div class="reporting-section-grid two-columns mt-4">
-      <ElCard class="reporting-card">
-        <template #header>Tồn kho theo thương hiệu</template>
-        <div ref="brandChartRef" class="reporting-chart"></div>
-      </ElCard>
-      <ElCard class="reporting-card">
-        <template #header>Tỷ lệ trạng thái tồn kho</template>
-        <div ref="statusChartRef" class="reporting-chart"></div>
-      </ElCard>
-    </div>
-
-    <ElCard class="reporting-card mt-4 art-table-card flex-1">
-      <ArtTableHeader :showColumns="false" @refresh="load">
-        <template #left>
-          <div class="flex items-center gap-2">
-            <h4 class="m-0 font-bold text-gray-800 text-lg">Chi tiết theo sản phẩm</h4>
-            <ElButton
-              v-if="data.warehouseTableData && data.warehouseTableData.length > 0"
-              type="primary"
-              :loading="exporting"
-              @click="handleExport"
-              class="ml-4"
-            >
-              <ElIcon class="mr-1"><Download /></ElIcon> Xuất báo cáo
-            </ElButton>
-          </div>
-        </template>
-        <template #right>
-          <ElButton type="primary" link @click="expandAll">Mở rộng tất cả</ElButton>
-          <ElButton type="info" link @click="collapseAll">Thu gọn tất cả</ElButton>
-        </template>
-      </ArtTableHeader>
-
-      <ArtTable
-        ref="tableRef"
-        :loading="loadingData"
-        :data="paginatedTableData"
-        :columns="columns"
-        row-key="id"
-        default-expand-all
-        :pagination="paginationState"
-        @pagination:size-change="handleSizeChange"
-        @pagination:current-change="handleCurrentChange"
-      >
-        <template #name="{ row }">
-          <span class="inline-flex items-center gap-2 text-left align-middle">
-            <span :class="getNameClass(row)">{{ row.name }}</span>
-          </span>
-        </template>
-        <template #inStock="{ row }">
-          <span v-if="row.inStock === 0" class="text-red-500 font-bold">
-            {{ row.inStock }}
-          </span>
-          <span v-else-if="row.inStock <= inventoryThreshold" class="text-yellow-500 font-bold">
-            {{ row.inStock }}
-          </span>
-          <span v-else>
-            {{ row.inStock }}
-          </span>
-        </template>
-        <template #operation="{ row }">
-          <ElButton
-            v-if="isLeafNode(row)"
-            type="primary"
-            link
-            size="small"
-            @click="handleViewHistory(row)"
-          >
-            <ElIcon class="mr-1"><Memo /></ElIcon> Chi tiết phiếu
-          </ElButton>
-          <span v-else class="text-gray-300 font-light text-xs">-</span>
-        </template>
-      </ArtTable>
-    </ElCard>
-
-    <ElDialog
-      v-model="dialogVisible"
-      :title="`Lịch sử giao dịch biến động kho: ${selectedRowName}`"
-      width="850px"
-      class="resp-dialog"
-      append-to-body
-      destroy-on-close
-    >
-      <div v-if="selectedRow" class="flex flex-col gap-4">
-        <div class="p-3 bg-gray-50 border border-gray-100 rounded flex gap-4 text-sm text-gray-600">
-          <div><strong>Tồn kho hiện tại:</strong> {{ selectedRow.inStock }} xe</div>
-          <div><strong>Đã nhập:</strong> {{ selectedRow.imported }} xe</div>
-          <div><strong>Đã xuất:</strong> {{ selectedRow.exported }} xe</div>
-        </div>
-
-        <ElTabs v-model="activeTab" class="pl-4 pr-2">
-          <ElTabPane name="receipts">
-            <template #label>
-              <span class="flex items-center gap-1">
-                <span>Phiếu Nhập Hàng ({{ mockReceipts.length }})</span>
-              </span>
-            </template>
-            <ElTable :data="mockReceipts" border stripe style="width: 100%">
-              <ElTableColumn prop="supplier" label="Nhà cung cấp" min-width="180" />
-              <ElTableColumn prop="quantity" label="SL nhập" width="100" align="right" />
-              <ElTableColumn prop="price" label="Đơn giá nhập" width="150" align="right">
-                <template #default="{ row }"> {{ row.price.toLocaleString() }} VNĐ </template>
-              </ElTableColumn>
-              <ElTableColumn prop="date" label="Ngày nhập" width="140" align="center" />
-              <ElTableColumn prop="status" label="Trạng thái" width="120" align="center">
-                <template #default>
-                  <ElTag type="success" size="small">Đã nhập kho</ElTag>
-                </template>
-              </ElTableColumn>
-              <ElTableColumn label="Thao tác" width="100" align="center" fixed="right">
-                <template #default="{ row }">
-                  <ElButton link type="primary" size="small" @click="viewReceiptDetail(row.id)"
-                    >Xem phiếu</ElButton
-                  >
-                </template>
-              </ElTableColumn>
-            </ElTable>
-          </ElTabPane>
-
-          <ElTabPane name="invoices">
-            <template #label>
-              <span class="flex items-center gap-1">
-                <span>Phiếu Xuất Bán Hàng ({{ mockInvoices.length }})</span>
-              </span>
-            </template>
-            <ElTable :data="mockInvoices" border stripe style="width: 100%">
-              <ElTableColumn prop="customer" label="Khách hàng" min-width="180" />
-              <ElTableColumn prop="quantity" label="SL bán" width="100" align="right" />
-              <ElTableColumn prop="price" label="Đơn giá bán" width="150" align="right">
-                <template #default="{ row }"> {{ row.price.toLocaleString() }} VNĐ </template>
-              </ElTableColumn>
-              <ElTableColumn prop="date" label="Ngày xuất" width="140" align="center" />
-              <ElTableColumn prop="status" label="Trạng thái" width="120" align="center">
-                <template #default>
-                  <ElTag type="success" size="small">Đã bàn giao</ElTag>
-                </template>
-              </ElTableColumn>
-            </ElTable>
-          </ElTabPane>
-        </ElTabs>
-      </div>
-      <template #footer>
-        <div class="flex justify-end">
-          <ElButton @click="dialogVisible = false">Đóng</ElButton>
-        </div>
-      </template>
-    </ElDialog>
-
-    <ElDialog
-      v-model="receiptDetailVisible"
-      title="Chi tiết phiếu nhập kho"
-      width="800px"
-      append-to-body
-      destroy-on-close
-    >
-      <div v-if="receiptDetailData" class="flex flex-col gap-4">
-        <div
-          class="p-3 bg-gray-50 border border-gray-100 rounded grid grid-cols-2 gap-2 text-sm text-gray-700"
-        >
-          <div><strong>Mã phiếu:</strong> #{{ receiptDetailData.id }}</div>
-          <div>
-            <strong>Trạng thái:</strong>
-            <ElTag type="success" size="small">Đã nhập kho</ElTag>
-          </div>
-          <div>
-            <strong>Ngày tạo:</strong>
-            {{
-              receiptDetailData.createdAt
-                ? new Date(receiptDetailData.createdAt).toLocaleDateString('vi-VN')
-                : '--'
-            }}
-          </div>
-          <div>
-            <strong>Ghi chú:</strong>
-            {{ receiptDetailData.notes || 'Không có ghi chú' }}
-          </div>
-        </div>
-
-        <div>
-          <h4 class="text-sm font-semibold text-gray-700 mb-2">
-            Danh sách sản phẩm trong phiếu này
-          </h4>
-          <ElTable
-            :data="receiptDetailData.products"
-            border
-            stripe
-            size="small"
-            style="width: 100%"
-          >
-            <ElTableColumn type="index" label="STT" width="55" align="center" />
-            <ElTableColumn label="Tên sản phẩm" min-width="200">
-              <template #default="{ row }">
-                <div class="flex flex-col gap-1">
-                  <span class="font-medium text-gray-800">{{ row.name }}</span>
-                  <ElTag v-if="row.productVariantColorName" size="small" type="info" class="w-fit">
-                    Màu: {{ row.productVariantColorName }}
-                  </ElTag>
-                </div>
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Nhà cung cấp" width="160">
-              <template #default="{ row }">
-                <span>{{ row.supplierName || 'N/A' }}</span>
-              </template>
-            </ElTableColumn>
-            <ElTableColumn label="Đơn giá" width="130" align="right">
-              <template #default="{ row }">
-                <span>{{ row.unitPrice ? row.unitPrice.toLocaleString() : '0' }} VNĐ</span>
-              </template>
-            </ElTableColumn>
-            <ElTableColumn prop="quantity" label="Số lượng" width="90" align="center" />
-          </ElTable>
-        </div>
-      </div>
-      <template #footer>
-        <div class="flex justify-end">
-          <ElButton @click="receiptDetailVisible = false">Đóng</ElButton>
-        </div>
-      </template>
-    </ElDialog>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, nextTick, watch } from 'vue';
 import * as echarts from 'echarts';
@@ -704,6 +448,262 @@ onUnmounted(() => {
   statusChart?.dispose();
 });
 </script>
+
+<template>
+  <div class="resp-page warehouse-report">
+    <div class="reporting-kpi-grid">
+      <ArtStatsCard
+        title="Tổng tồn kho"
+        :count="data.summary.totalStock"
+        :description="`Giá trị: ${formatCurrency(data.summary.totalValue)}`"
+        icon="ri:archive-stack-line"
+        icon-style="bg-report-red"
+      />
+      <ArtStatsCard
+        title="Sắp hết hàng"
+        :count="data.summary.lowStockCount"
+        description="Sản phẩm cần bổ sung sớm"
+        icon="ri:alarm-warning-line"
+        icon-style="bg-report-red-dark"
+      />
+      <ArtStatsCard
+        title="Hết hàng"
+        :count="data.summary.outOfStockCount"
+        description="Sản phẩm không còn tồn"
+        icon="ri:close-circle-line"
+        icon-style="bg-report-red-dark"
+      />
+      <ArtStatsCard
+        title="Tỷ lệ tồn kho khỏe"
+        :count="stockRatio"
+        description="Không thuộc nhóm sắp hết/hết hàng"
+        icon="ri:checkbox-circle-line"
+        icon-style="bg-report-red-light"
+      />
+    </div>
+
+    <div class="reporting-section-grid two-columns mt-4">
+      <ElCard class="reporting-card">
+        <template #header>Tồn kho theo thương hiệu</template>
+        <div ref="brandChartRef" class="reporting-chart"></div>
+      </ElCard>
+      <ElCard class="reporting-card">
+        <template #header>Tỷ lệ trạng thái tồn kho</template>
+        <div ref="statusChartRef" class="reporting-chart"></div>
+      </ElCard>
+    </div>
+
+    <ElCard class="reporting-card mt-4 art-table-card flex-1">
+      <ArtTableHeader :showColumns="false" @refresh="load">
+        <template #left>
+          <div class="flex items-center gap-2">
+            <h4 class="m-0 font-bold text-gray-800 text-lg">Chi tiết theo sản phẩm</h4>
+            <ElButton
+              v-if="data.warehouseTableData && data.warehouseTableData.length > 0"
+              type="primary"
+              :loading="exporting"
+              @click="handleExport"
+              class="ml-4"
+            >
+              <ElIcon class="mr-1"><Download /></ElIcon> Xuất báo cáo
+            </ElButton>
+          </div>
+        </template>
+        <template #right>
+          <ElButton type="primary" link @click="expandAll">Mở rộng tất cả</ElButton>
+          <ElButton type="info" link @click="collapseAll">Thu gọn tất cả</ElButton>
+        </template>
+      </ArtTableHeader>
+
+      <ArtTable
+        ref="tableRef"
+        :loading="loadingData"
+        :data="paginatedTableData"
+        :columns="columns"
+        row-key="id"
+        default-expand-all
+        :pagination="paginationState"
+        @pagination:size-change="handleSizeChange"
+        @pagination:current-change="handleCurrentChange"
+      >
+        <template #name="{ row }">
+          <span class="inline-flex items-center gap-2 text-left align-middle">
+            <span :class="getNameClass(row)">{{ row.name }}</span>
+          </span>
+        </template>
+        <template #inStock="{ row }">
+          <span v-if="row.inStock === 0" class="text-red-500 font-bold">
+            {{ row.inStock }}
+          </span>
+          <span v-else-if="row.inStock <= inventoryThreshold" class="text-yellow-500 font-bold">
+            {{ row.inStock }}
+          </span>
+          <span v-else>
+            {{ row.inStock }}
+          </span>
+        </template>
+        <template #operation="{ row }">
+          <ElButton
+            v-if="isLeafNode(row)"
+            type="primary"
+            link
+            size="small"
+            @click="handleViewHistory(row)"
+          >
+            <ElIcon class="mr-1"><Memo /></ElIcon> Chi tiết phiếu
+          </ElButton>
+          <span v-else class="text-gray-300 font-light text-xs">-</span>
+        </template>
+      </ArtTable>
+    </ElCard>
+
+    <ElDialog
+      v-model="dialogVisible"
+      :title="`Lịch sử giao dịch biến động kho: ${selectedRowName}`"
+      width="850px"
+      class="resp-dialog"
+      append-to-body
+      destroy-on-close
+    >
+      <div v-if="selectedRow" class="flex flex-col gap-4">
+        <div class="p-3 bg-gray-50 border border-gray-100 rounded flex gap-4 text-sm text-gray-600">
+          <div><strong>Tồn kho hiện tại:</strong> {{ selectedRow.inStock }} xe</div>
+          <div><strong>Đã nhập:</strong> {{ selectedRow.imported }} xe</div>
+          <div><strong>Đã xuất:</strong> {{ selectedRow.exported }} xe</div>
+        </div>
+
+        <ElTabs v-model="activeTab" class="pl-4 pr-2">
+          <ElTabPane name="receipts">
+            <template #label>
+              <span class="flex items-center gap-1">
+                <span>Phiếu Nhập Hàng ({{ mockReceipts.length }})</span>
+              </span>
+            </template>
+            <ElTable :data="mockReceipts" border stripe style="width: 100%">
+              <ElTableColumn prop="supplier" label="Nhà cung cấp" min-width="180" />
+              <ElTableColumn prop="quantity" label="SL nhập" width="100" align="right" />
+              <ElTableColumn prop="price" label="Đơn giá nhập" width="150" align="right">
+                <template #default="{ row }"> {{ row.price.toLocaleString() }} VNĐ </template>
+              </ElTableColumn>
+              <ElTableColumn prop="date" label="Ngày nhập" width="140" align="center" />
+              <ElTableColumn prop="status" label="Trạng thái" width="120" align="center">
+                <template #default>
+                  <ElTag type="success" size="small">Đã nhập kho</ElTag>
+                </template>
+              </ElTableColumn>
+              <ElTableColumn label="Thao tác" width="100" align="center" fixed="right">
+                <template #default="{ row }">
+                  <ElButton link type="primary" size="small" @click="viewReceiptDetail(row.id)"
+                    >Xem phiếu</ElButton
+                  >
+                </template>
+              </ElTableColumn>
+            </ElTable>
+          </ElTabPane>
+
+          <ElTabPane name="invoices">
+            <template #label>
+              <span class="flex items-center gap-1">
+                <span>Phiếu Xuất Bán Hàng ({{ mockInvoices.length }})</span>
+              </span>
+            </template>
+            <ElTable :data="mockInvoices" border stripe style="width: 100%">
+              <ElTableColumn prop="customer" label="Khách hàng" min-width="180" />
+              <ElTableColumn prop="quantity" label="SL bán" width="100" align="right" />
+              <ElTableColumn prop="price" label="Đơn giá bán" width="150" align="right">
+                <template #default="{ row }"> {{ row.price.toLocaleString() }} VNĐ </template>
+              </ElTableColumn>
+              <ElTableColumn prop="date" label="Ngày xuất" width="140" align="center" />
+              <ElTableColumn prop="status" label="Trạng thái" width="120" align="center">
+                <template #default>
+                  <ElTag type="success" size="small">Đã bàn giao</ElTag>
+                </template>
+              </ElTableColumn>
+            </ElTable>
+          </ElTabPane>
+        </ElTabs>
+      </div>
+      <template #footer>
+        <div class="flex justify-end">
+          <ElButton @click="dialogVisible = false">Đóng</ElButton>
+        </div>
+      </template>
+    </ElDialog>
+
+    <ElDialog
+      v-model="receiptDetailVisible"
+      title="Chi tiết phiếu nhập kho"
+      width="800px"
+      append-to-body
+      destroy-on-close
+    >
+      <div v-if="receiptDetailData" class="flex flex-col gap-4">
+        <div
+          class="p-3 bg-gray-50 border border-gray-100 rounded grid grid-cols-2 gap-2 text-sm text-gray-700"
+        >
+          <div><strong>Mã phiếu:</strong> #{{ receiptDetailData.id }}</div>
+          <div>
+            <strong>Trạng thái:</strong>
+            <ElTag type="success" size="small">Đã nhập kho</ElTag>
+          </div>
+          <div>
+            <strong>Ngày tạo:</strong>
+            {{
+              receiptDetailData.createdAt
+                ? new Date(receiptDetailData.createdAt).toLocaleDateString('vi-VN')
+                : '--'
+            }}
+          </div>
+          <div>
+            <strong>Ghi chú:</strong>
+            {{ receiptDetailData.notes || 'Không có ghi chú' }}
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-semibold text-gray-700 mb-2">
+            Danh sách sản phẩm trong phiếu này
+          </h4>
+          <ElTable
+            :data="receiptDetailData.products"
+            border
+            stripe
+            size="small"
+            style="width: 100%"
+          >
+            <ElTableColumn type="index" label="STT" width="55" align="center" />
+            <ElTableColumn label="Tên sản phẩm" min-width="200">
+              <template #default="{ row }">
+                <div class="flex flex-col gap-1">
+                  <span class="font-medium text-gray-800">{{ row.name }}</span>
+                  <ElTag v-if="row.productVariantColorName" size="small" type="info" class="w-fit">
+                    Màu: {{ row.productVariantColorName }}
+                  </ElTag>
+                </div>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Nhà cung cấp" width="160">
+              <template #default="{ row }">
+                <span>{{ row.supplierName || 'N/A' }}</span>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="Đơn giá" width="130" align="right">
+              <template #default="{ row }">
+                <span>{{ row.unitPrice ? row.unitPrice.toLocaleString() : '0' }} VNĐ</span>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn prop="quantity" label="Số lượng" width="90" align="center" />
+          </ElTable>
+        </div>
+      </div>
+      <template #footer>
+        <div class="flex justify-end">
+          <ElButton @click="receiptDetailVisible = false">Đóng</ElButton>
+        </div>
+      </template>
+    </ElDialog>
+  </div>
+</template>
 
 <style scoped>
 .art-table-card {

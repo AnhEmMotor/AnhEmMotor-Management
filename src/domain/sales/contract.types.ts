@@ -1,4 +1,5 @@
-export type SalesContractStatus = 'Draft' | 'PendingApproval' | 'Approved' | 'Signed' | 'Fulfilled' | 'Rejected';
+export type SalesContractStatus =
+  'Draft' | 'PendingApproval' | 'Approved' | 'Signed' | 'Fulfilled' | 'Rejected';
 
 export interface SalesContractListDto {
   id: string;

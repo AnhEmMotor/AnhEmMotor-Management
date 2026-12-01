@@ -1,3 +1,44 @@
+<script setup lang="ts">
+interface SalesDataItem {
+  label: string;
+  value: number;
+  change: string;
+  icon: string;
+  class: string;
+}
+
+const salesData = ref<SalesDataItem[]>([
+  {
+    label: 'tổngtácbántrán',
+    value: 999,
+    change: '+10%',
+    icon: 'ri:bar-chart-box-ai-line',
+    class: 'bg-theme',
+  },
+  {
+    label: 'tổngĐơn hànglượng',
+    value: 300,
+    change: '+15%',
+    icon: 'ri:bar-chart-grouped-line',
+    class: 'bg-warning',
+  },
+  {
+    label: 'sinhsản phẩmtácbánlượng',
+    value: 56,
+    change: '-5%',
+    icon: 'ri:bar-chart-2-line',
+    class: 'bg-error',
+  },
+  {
+    label: 'mớikháchkhoảnsố',
+    value: 68,
+    change: '+8%',
+    icon: 'ri:user-add-line',
+    class: 'bg-success',
+  },
+]);
+</script>
+
 <template>
   <div class="art-card h-82 p-5 mb-5 overflow-hidden max-lg:h-auto max-sm:mb-4">
     <div class="art-card-header pr-0">
@@ -41,44 +82,3 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-interface SalesDataItem {
-  label: string;
-  value: number;
-  change: string;
-  icon: string;
-  class: string;
-}
-
-const salesData = ref<SalesDataItem[]>([
-  {
-    label: 'tổngtácbántrán',
-    value: 999,
-    change: '+10%',
-    icon: 'ri:bar-chart-box-ai-line',
-    class: 'bg-theme',
-  },
-  {
-    label: 'tổngĐơn hànglượng',
-    value: 300,
-    change: '+15%',
-    icon: 'ri:bar-chart-grouped-line',
-    class: 'bg-warning',
-  },
-  {
-    label: 'sinhsản phẩmtácbánlượng',
-    value: 56,
-    change: '-5%',
-    icon: 'ri:bar-chart-2-line',
-    class: 'bg-error',
-  },
-  {
-    label: 'mớikháchkhoảnsố',
-    value: 68,
-    change: '+8%',
-    icon: 'ri:user-add-line',
-    class: 'bg-success',
-  },
-]);
-</script>

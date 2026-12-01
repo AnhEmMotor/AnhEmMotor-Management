@@ -1,20 +1,3 @@
-<template>
-  <div class="resp-page page-content">
-    <ElButton @contextmenu.prevent="showMenu">{{ $t('admin.t227') }}</ElButton>
-
-    <ArtMenuRight
-      ref="menuRef"
-      :menu-items="menuItems"
-      :menu-width="180"
-      :submenu-width="140"
-      :border-radius="10"
-      @select="handleSelect"
-      @show="onMenuShow"
-      @hide="onMenuHide"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed, nextTick } from 'vue';
 import ArtMenuRight from '@/components/core/others/art-menu-right/index.vue';
@@ -96,7 +79,6 @@ const menuItems = computed((): MenuItemType[] => [
 const handleSelect = (item: MenuItemType) => {
   lastAction.value = `${item.label} (${item.key})`;
   ElMessage.success(`ThựcdòngHanhDong: ${item.label}`);
-  console.log('ChọnrồiMenumục:', item);
 };
 
 const showMenu = (e: MouseEvent) => {
@@ -108,11 +90,24 @@ const showMenu = (e: MouseEvent) => {
   });
 };
 
-const onMenuShow = () => {
-  console.log('MenuHiển thị');
-};
+const onMenuShow = () => {};
 
-const onMenuHide = () => {
-  console.log('MenuẨn');
-};
+const onMenuHide = () => {};
 </script>
+
+<template>
+  <div class="resp-page page-content">
+    <ElButton @contextmenu.prevent="showMenu">{{ $t('admin.t227') }}</ElButton>
+
+    <ArtMenuRight
+      ref="menuRef"
+      :menu-items="menuItems"
+      :menu-width="180"
+      :submenu-width="140"
+      :border-radius="10"
+      @select="handleSelect"
+      @show="onMenuShow"
+      @hide="onMenuHide"
+    />
+  </div>
+</template>

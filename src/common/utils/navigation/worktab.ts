@@ -1,5 +1,5 @@
 import { useWorktabStore } from '@/application/store/worktab';
-import { RouteLocationNormalized } from 'vue-router';
+import type { RouteLocationNormalized } from 'vue-router';
 import { isIframe } from './route';
 import { useSettingStore } from '@/application/store/setting';
 import { IframeRouteManager } from '@/router/core';

@@ -1,188 +1,3 @@
-<template>
-  <div class="resp-page flex flex-col gap-4 pb-5">
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-      <ArtStatsCard
-        title="Tổng giao dịch"
-        :count="ledgerStats.totalTransactions"
-        icon="ri:exchange-line"
-        iconStyle="bg-primary"
-      />
-      <ArtStatsCard
-        title="Tổng lượng nhập"
-        :count="ledgerStats.totalImportQty + ' xe'"
-        icon="ri:download-2-line"
-        iconStyle="bg-success"
-      />
-      <ArtStatsCard
-        title="Tổng lượng xuất"
-        :count="ledgerStats.totalExportQty + ' xe'"
-        icon="ri:upload-2-line"
-        iconStyle="bg-danger"
-      />
-      <ArtStatsCard
-        title="Giá trị nhập kho"
-        :count="formatCurrency(ledgerStats.totalImportValue)"
-        icon="ri:money-cny-box-line"
-        iconStyle="bg-warning"
-      />
-      <ArtStatsCard
-        title="Giá trị xuất kho"
-        :count="formatCurrency(ledgerStats.totalExportValue)"
-        icon="ri:coins-line"
-        iconStyle="bg-info"
-      />
-    </div>
-
-    <ArtSearchBar
-      :items="searchItems"
-      :label-width="160"
-      :span="6"
-      @search="handleSearch"
-      @reset="handleReset"
-    />
-
-    <ElCard class="flex-1 art-table-card" v-loading="loading">
-      <ArtTableHeader :showColumns="false" @refresh="refreshData">
-        <template #left>
-          <div class="flex items-center gap-2">
-            <h4 class="m-0 font-bold text-gray-800 text-lg">Sổ Cái Tồn Kho</h4>
-            <ElButton
-              v-if="filteredLedgerData && filteredLedgerData.length > 0"
-              type="primary"
-              :loading="exporting"
-              @click="handleExport"
-              class="ml-4"
-            >
-              <ElIcon class="mr-1"><Download /></ElIcon> Xuất File Excel
-            </ElButton>
-          </div>
-        </template>
-        <template #right>
-          <div class="flex items-center gap-3">
-            <span class="text-xs text-gray-500"
-              >Hiển thị {{ filteredLedgerData.length }} bản ghi</span
-            >
-          </div>
-        </template>
-      </ArtTableHeader>
-
-      <ArtTable :data="filteredLedgerData" :columns="columns" row-key="id" stripe>
-        <template #voucherCode="{ row }">
-          <ElButton type="primary" link class="font-mono font-bold" @click="handleViewVoucher(row)">
-            {{ row.voucherCode }}
-          </ElButton>
-        </template>
-
-        <template #type="{ row }">
-          <ElTag :type="getTypeTagType(row.type)" size="small">
-            {{ getTypeName(row.type) }}
-          </ElTag>
-        </template>
-
-        <template #importQty="{ row }">
-          <span v-if="row.importQty > 0" class="text-success font-semibold">
-            +{{ row.importQty }}
-          </span>
-          <span v-else class="text-gray-300">-</span>
-        </template>
-
-        <template #exportQty="{ row }">
-          <span v-if="row.exportQty > 0" class="text-danger font-semibold">
-            -{{ row.exportQty }}
-          </span>
-          <span v-else class="text-gray-300">-</span>
-        </template>
-
-        <template #unitPrice="{ row }">
-          <span class="font-medium text-gray-700">
-            {{ formatCurrency(row.unitPrice) }}
-          </span>
-        </template>
-
-        <template #totalAmount="{ row }">
-          <span :class="row.type === 'IMPORT' ? 'text-success font-bold' : 'text-danger font-bold'">
-            {{ formatCurrency(row.totalAmount) }}
-          </span>
-        </template>
-
-        <template #balance="{ row }">
-          <ElTag type="info" class="font-bold text-gray-800" effect="light">
-            {{ row.balance }} xe
-          </ElTag>
-        </template>
-      </ArtTable>
-    </ElCard>
-
-    <ElDialog
-      v-model="dialogVisible"
-      :title="`Chi tiết Chứng từ: ${selectedVoucher?.voucherCode}`"
-      width="780px"
-      append-to-body
-      destroy-on-close
-    >
-      <div v-if="selectedVoucher" class="flex flex-col gap-4">
-        <div
-          class="grid grid-cols-2 gap-4 p-4 bg-gray-50 border border-gray-100 rounded-lg text-sm text-gray-700"
-        >
-          <div>
-            <strong>Loại chứng từ:</strong>
-            {{ getTypeName(selectedVoucher.type) }}
-          </div>
-          <div><strong>Ngày lập phiếu:</strong> {{ selectedVoucher.date }}</div>
-          <div><strong>Đối tác liên quan:</strong> {{ selectedVoucher.partner }}</div>
-          <div>
-            <strong>Trạng thái:</strong>
-            <ElTag type="success" size="small">Đã duyệt ghi sổ</ElTag>
-          </div>
-        </div>
-
-        <h5 class="font-bold text-gray-800 text-sm mt-2 mb-1">Chi tiết hàng hóa biến động</h5>
-        <ElTable :data="voucherDetails" border stripe style="width: 100%">
-          <ElTableColumn prop="name" label="Sản phẩm / Biến thể / Màu sắc" min-width="250" />
-          <ElTableColumn prop="qty" label="Số lượng" width="100" align="right">
-            <template #default="{ row }">
-              <span
-                :class="
-                  selectedVoucher.type === 'IMPORT'
-                    ? 'text-success font-bold'
-                    : 'text-danger font-bold'
-                "
-              >
-                {{ selectedVoucher.type === 'IMPORT' ? '+' : '-' }}{{ row.qty }} xe
-              </span>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn label="Đơn giá" width="160" align="right">
-            <template #default="{ row }">
-              {{ formatCurrency(row.price) }}
-            </template>
-          </ElTableColumn>
-          <ElTableColumn label="Thành tiền" width="180" align="right">
-            <template #default="{ row }">
-              {{ formatCurrency(row.price * row.qty) }}
-            </template>
-          </ElTableColumn>
-        </ElTable>
-
-        <div
-          class="flex justify-between items-center mt-3 bg-gray-50 p-3 rounded border border-dashed border-gray-200"
-        >
-          <span class="text-sm font-medium text-gray-500">Tổng cộng thanh toán:</span>
-          <span class="text-lg font-bold text-primary">{{
-            formatCurrency(selectedVoucher.totalAmount)
-          }}</span>
-        </div>
-      </div>
-      <template #footer>
-        <div class="flex justify-between">
-          <span></span>
-          <ElButton @click="dialogVisible = false">Đóng</ElButton>
-        </div>
-      </template>
-    </ElDialog>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { Download } from '@element-plus/icons-vue';
@@ -509,6 +324,191 @@ const handleViewVoucher = (row: LedgerEntry) => {
   dialogVisible.value = true;
 };
 </script>
+
+<template>
+  <div class="resp-page flex flex-col gap-4 pb-5">
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+      <ArtStatsCard
+        title="Tổng giao dịch"
+        :count="ledgerStats.totalTransactions"
+        icon="ri:exchange-line"
+        iconStyle="bg-primary"
+      />
+      <ArtStatsCard
+        title="Tổng lượng nhập"
+        :count="ledgerStats.totalImportQty + ' xe'"
+        icon="ri:download-2-line"
+        iconStyle="bg-success"
+      />
+      <ArtStatsCard
+        title="Tổng lượng xuất"
+        :count="ledgerStats.totalExportQty + ' xe'"
+        icon="ri:upload-2-line"
+        iconStyle="bg-danger"
+      />
+      <ArtStatsCard
+        title="Giá trị nhập kho"
+        :count="formatCurrency(ledgerStats.totalImportValue)"
+        icon="ri:money-cny-box-line"
+        iconStyle="bg-warning"
+      />
+      <ArtStatsCard
+        title="Giá trị xuất kho"
+        :count="formatCurrency(ledgerStats.totalExportValue)"
+        icon="ri:coins-line"
+        iconStyle="bg-info"
+      />
+    </div>
+
+    <ArtSearchBar
+      :items="searchItems"
+      :label-width="160"
+      :span="6"
+      @search="handleSearch"
+      @reset="handleReset"
+    />
+
+    <ElCard class="flex-1 art-table-card" v-loading="loading">
+      <ArtTableHeader :showColumns="false" @refresh="refreshData">
+        <template #left>
+          <div class="flex items-center gap-2">
+            <h4 class="m-0 font-bold text-gray-800 text-lg">Sổ Cái Tồn Kho</h4>
+            <ElButton
+              v-if="filteredLedgerData && filteredLedgerData.length > 0"
+              type="primary"
+              :loading="exporting"
+              @click="handleExport"
+              class="ml-4"
+            >
+              <ElIcon class="mr-1"><Download /></ElIcon> Xuất File Excel
+            </ElButton>
+          </div>
+        </template>
+        <template #right>
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-gray-500"
+              >Hiển thị {{ filteredLedgerData.length }} bản ghi</span
+            >
+          </div>
+        </template>
+      </ArtTableHeader>
+
+      <ArtTable :data="filteredLedgerData" :columns="columns" row-key="id" stripe>
+        <template #voucherCode="{ row }">
+          <ElButton type="primary" link class="font-mono font-bold" @click="handleViewVoucher(row)">
+            {{ row.voucherCode }}
+          </ElButton>
+        </template>
+
+        <template #type="{ row }">
+          <ElTag :type="getTypeTagType(row.type)" size="small">
+            {{ getTypeName(row.type) }}
+          </ElTag>
+        </template>
+
+        <template #importQty="{ row }">
+          <span v-if="row.importQty > 0" class="text-success font-semibold">
+            +{{ row.importQty }}
+          </span>
+          <span v-else class="text-gray-300">-</span>
+        </template>
+
+        <template #exportQty="{ row }">
+          <span v-if="row.exportQty > 0" class="text-danger font-semibold">
+            -{{ row.exportQty }}
+          </span>
+          <span v-else class="text-gray-300">-</span>
+        </template>
+
+        <template #unitPrice="{ row }">
+          <span class="font-medium text-gray-700">
+            {{ formatCurrency(row.unitPrice) }}
+          </span>
+        </template>
+
+        <template #totalAmount="{ row }">
+          <span :class="row.type === 'IMPORT' ? 'text-success font-bold' : 'text-danger font-bold'">
+            {{ formatCurrency(row.totalAmount) }}
+          </span>
+        </template>
+
+        <template #balance="{ row }">
+          <ElTag type="info" class="font-bold text-gray-800" effect="light">
+            {{ row.balance }} xe
+          </ElTag>
+        </template>
+      </ArtTable>
+    </ElCard>
+
+    <ElDialog
+      v-model="dialogVisible"
+      :title="`Chi tiết Chứng từ: ${selectedVoucher?.voucherCode}`"
+      width="780px"
+      append-to-body
+      destroy-on-close
+    >
+      <div v-if="selectedVoucher" class="flex flex-col gap-4">
+        <div
+          class="grid grid-cols-2 gap-4 p-4 bg-gray-50 border border-gray-100 rounded-lg text-sm text-gray-700"
+        >
+          <div>
+            <strong>Loại chứng từ:</strong>
+            {{ getTypeName(selectedVoucher.type) }}
+          </div>
+          <div><strong>Ngày lập phiếu:</strong> {{ selectedVoucher.date }}</div>
+          <div><strong>Đối tác liên quan:</strong> {{ selectedVoucher.partner }}</div>
+          <div>
+            <strong>Trạng thái:</strong>
+            <ElTag type="success" size="small">Đã duyệt ghi sổ</ElTag>
+          </div>
+        </div>
+
+        <h5 class="font-bold text-gray-800 text-sm mt-2 mb-1">Chi tiết hàng hóa biến động</h5>
+        <ElTable :data="voucherDetails" border stripe style="width: 100%">
+          <ElTableColumn prop="name" label="Sản phẩm / Biến thể / Màu sắc" min-width="250" />
+          <ElTableColumn prop="qty" label="Số lượng" width="100" align="right">
+            <template #default="{ row }">
+              <span
+                :class="
+                  selectedVoucher.type === 'IMPORT'
+                    ? 'text-success font-bold'
+                    : 'text-danger font-bold'
+                "
+              >
+                {{ selectedVoucher.type === 'IMPORT' ? '+' : '-' }}{{ row.qty }} xe
+              </span>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="Đơn giá" width="160" align="right">
+            <template #default="{ row }">
+              {{ formatCurrency(row.price) }}
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="Thành tiền" width="180" align="right">
+            <template #default="{ row }">
+              {{ formatCurrency(row.price * row.qty) }}
+            </template>
+          </ElTableColumn>
+        </ElTable>
+
+        <div
+          class="flex justify-between items-center mt-3 bg-gray-50 p-3 rounded border border-dashed border-gray-200"
+        >
+          <span class="text-sm font-medium text-gray-500">Tổng cộng thanh toán:</span>
+          <span class="text-lg font-bold text-primary">{{
+            formatCurrency(selectedVoucher.totalAmount)
+          }}</span>
+        </div>
+      </div>
+      <template #footer>
+        <div class="flex justify-between">
+          <span></span>
+          <ElButton @click="dialogVisible = false">Đóng</ElButton>
+        </div>
+      </template>
+    </ElDialog>
+  </div>
+</template>
 
 <style scoped>
 .art-table-card {

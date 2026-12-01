@@ -1,3 +1,532 @@
+<script setup lang="ts">
+import { Permissions } from '@/domain/constants/permissions';
+import { ref, reactive, computed, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import type { FormInstance, FormRules } from 'element-plus';
+import {
+  Tickets,
+  Plus,
+  Search,
+  View,
+  User,
+  Setting,
+  Warning,
+  Edit,
+  Delete,
+  Check,
+  Flag,
+} from '@element-plus/icons-vue';
+import { WarrantyClaimApi } from '@/api/service/warranty-claim.api';
+import { VehicleApi } from '@/api/vehicle/vehicle.api';
+import { EmployeeApi } from '@/api/operations/employee.api';
+import { ProductApi } from '@/api/product/product.api';
+import { CategoryApi } from '@/api/product';
+import dayjs from 'dayjs';
+
+const router = useRouter();
+
+const loading = ref(false);
+const submitting = ref(false);
+const drawerVisible = ref(false);
+const formRef = ref<FormInstance>();
+
+const filters = reactive({
+  search: '',
+  status: '' as any,
+});
+
+const pagination = reactive({
+  current: 1,
+  size: 10,
+  total: 0,
+});
+
+type WarrantyClaimRow = {
+  id: number;
+  claimNumber: string;
+  vehiclePlate?: string;
+  customerName?: string;
+  customerPhone?: string;
+  statusText: string;
+  createdAt: string;
+};
+
+const tableData = ref<WarrantyClaimRow[]>([]);
+
+const technicians = ref<any[]>([]);
+const customerHistory = ref<any[]>([]);
+const vehicleHistory = ref<any[]>([]);
+const vehicleSearched = ref(false);
+const isReadOnlyCustomer = ref(false);
+const selectedVehicleId = ref<number | null>(null);
+const warrantyType = ref<'standard' | 'exception'>('standard');
+
+const form = reactive({
+  customerPhone: '',
+  customerName: '',
+  licensePlate: '',
+  vehicleColor: '',
+  vehicleBrand: '',
+  purchaseDate: '' as any,
+  warrantyPeriodMonths: 36,
+  currentOdo: 0,
+  limitOdo: 100000,
+  confirmExpiredWarranty: false,
+  technicianId: '' as any,
+  issueDescription: '',
+  parts: [] as Array<{
+    selectedVariantId?: number;
+    partName: string;
+    partCode: string;
+    isWarranty: boolean;
+    unitPrice: number;
+    quantity: number;
+    total: number;
+  }>,
+});
+
+const partRules = {
+  selectedVariantId: [{ required: true, message: 'Chọn phụ tùng', trigger: 'change' }],
+  unitPrice: [{ required: true, message: 'Nhập đơn giá', trigger: 'blur' }],
+};
+
+const formRules = reactive<FormRules>({
+  customerPhone: [
+    { required: true, message: 'Vui lòng nhập số điện thoại', trigger: 'blur' },
+    {
+      pattern: /^(03|05|07|08|09)\d{8}$/,
+      message: 'Số điện thoại Việt Nam không hợp lệ (10 số, bắt đầu bằng 03/05/07/08/09)',
+      trigger: 'blur',
+    },
+  ],
+  customerName: [
+    {
+      required: true,
+      message: 'Vui lòng nhập họ tên khách hàng',
+      trigger: 'blur',
+    },
+  ],
+  licensePlate: [{ required: true, message: 'Vui lòng nhập biển số xe', trigger: 'blur' }],
+  currentOdo: [
+    {
+      required: true,
+      message: 'Vui lòng nhập số km hiện tại',
+      trigger: 'blur',
+    },
+  ],
+  technicianId: [
+    {
+      required: true,
+      message: 'Vui lòng chọn kỹ thuật viên',
+      trigger: 'change',
+    },
+  ],
+  issueDescription: [{ required: true, message: 'Vui lòng nhập mô tả lỗi', trigger: 'blur' }],
+});
+
+const warrantyExpiryDate = computed(() => {
+  if (!form.purchaseDate) return null;
+  return dayjs(form.purchaseDate).add(form.warrantyPeriodMonths, 'month').toDate();
+});
+
+const isTimeExpired = computed(() => {
+  if (!warrantyExpiryDate.value) return false;
+  return dayjs().isAfter(dayjs(warrantyExpiryDate.value));
+});
+
+const isOdoExpired = computed(() => {
+  return form.currentOdo > form.limitOdo;
+});
+
+const isWarrantyValid = computed(() => {
+  return !isTimeExpired.value && !isOdoExpired.value;
+});
+
+const warrantyRemainingDays = computed(() => {
+  if (!warrantyExpiryDate.value) return 0;
+  const diff = dayjs(warrantyExpiryDate.value).diff(dayjs(), 'day');
+  return diff > 0 ? diff : 0;
+});
+
+const totalPartsCost = computed(() => {
+  return form.parts.reduce((sum, part) => {
+    return sum + (part.isWarranty ? 0 : part.unitPrice * part.quantity || 0);
+  }, 0);
+});
+
+const formatDate = (val: string) => {
+  if (!val) return 'N/A';
+  return dayjs(val).format('DD/MM/YYYY HH:mm');
+};
+
+const formatDateOnly = (val: any) => {
+  if (!val) return 'N/A';
+  return dayjs(val).format('DD/MM/YYYY');
+};
+
+const formatPrice = (val: number) => {
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(val);
+};
+
+const getStatusTagType = (status: string) => {
+  const s = status ? String(status).toLowerCase() : '';
+  if (s.includes('completed')) return 'success';
+  if (s.includes('approved')) return 'warning';
+  if (s.includes('replaced')) return 'primary';
+  if (s.includes('rejected')) return 'danger';
+  return 'info';
+};
+
+const getStatusLabel = (status: string) => {
+  const s = status ? String(status).toLowerCase() : '';
+  if (s === 'received') return 'Tiếp nhận';
+  if (s === 'pendingmanufacturer') return 'Chờ hãng thẩm định';
+  if (s === 'approved') return 'Đã duyệt bồi hoàn';
+  if (s === 'replaced') return 'Thợ thay thế';
+  if (s === 'completed') return 'Hoàn tất - Đóng hồ sơ';
+  if (s === 'rejected') return 'Từ chối';
+  return status;
+};
+
+async function loadData() {
+  loading.value = true;
+  try {
+    const sieveFilters: string[] = [];
+    if (filters.search) {
+      sieveFilters.push(`search==${filters.search}`);
+    }
+    if (filters.status) {
+      sieveFilters.push(`status==${filters.status}`);
+    }
+
+    const res = await WarrantyClaimApi.getList({
+      current: pagination.current,
+      size: pagination.size,
+      filters: sieveFilters.join(','),
+    });
+
+    if (res && res.items) {
+      tableData.value = res.items;
+      pagination.total = res.totalCount;
+    } else {
+      tableData.value = [];
+      pagination.total = 0;
+    }
+  } catch (error: any) {
+    console.error('Lỗi khi tải danh sách bảo hành:', error);
+    ElMessage.error('Không thể tải danh sách phiếu bảo hành.');
+  } finally {
+    loading.value = false;
+  }
+}
+
+function handleSearch() {
+  pagination.current = 1;
+  void loadData();
+}
+
+function resetFilters() {
+  filters.search = '';
+  filters.status = '';
+  handleSearch();
+}
+
+function handleSizeChange(size: number) {
+  pagination.size = size;
+  handleSearch();
+}
+
+function handleCurrentChange(page: number) {
+  pagination.current = page;
+  void loadData();
+}
+
+function openDetail(id: number) {
+  router.push({ name: 'WorkshopWarrantyDetail', params: { id } }).catch(() => null);
+}
+
+async function handleDelete(id: number) {
+  try {
+    await ElMessageBox.confirm('Bạn có chắc chắn muốn xóa phiếu bảo hành này?', 'Xác nhận xóa', {
+      confirmButtonText: 'Xóa',
+      cancelButtonText: 'Hủy',
+      type: 'error',
+    });
+    await WarrantyClaimApi.delete(id);
+    ElMessage.success('Xóa phiếu bảo hành thành công!');
+    handleSearch();
+  } catch (err: any) {
+    if (err !== 'cancel') {
+      ElMessage.error(err.message || 'Xóa thất bại.');
+    }
+  }
+}
+
+async function openCreateDrawer() {
+  Object.assign(form, {
+    customerPhone: '',
+    customerName: '',
+    licensePlate: '',
+    vehicleColor: '',
+    vehicleBrand: '',
+    purchaseDate: '',
+    warrantyPeriodMonths: 36,
+    currentOdo: 0,
+    limitOdo: 100000,
+    confirmExpiredWarranty: false,
+    technicianId: '',
+    issueDescription: '',
+    parts: [],
+  });
+
+  customerHistory.value = [];
+  vehicleHistory.value = [];
+  vehicleSearched.value = false;
+  isReadOnlyCustomer.value = false;
+  drawerVisible.value = true;
+  void loadAvailableParts();
+
+  try {
+    const res = await EmployeeApi.getList();
+    technicians.value = res || [];
+  } catch (error) {
+    console.error('Lỗi lấy danh sách nhân viên:', error);
+  }
+}
+
+let phoneTimeout: any = null;
+function handlePhoneInput() {
+  if (phoneTimeout) clearTimeout(phoneTimeout);
+
+  const phone = form.customerPhone.trim();
+  if (/^\d{10}$/.test(phone)) {
+    phoneTimeout = setTimeout(async () => {
+      try {
+        const res = await VehicleApi.getPortfolio({
+          query: phone,
+          queryType: 'phone',
+          page: 1,
+          pageSize: 10,
+        });
+
+        if (res && res.vehicle) {
+          form.customerName = res.vehicle.fullName;
+          isReadOnlyCustomer.value = true;
+          customerHistory.value = [res.vehicle];
+        } else {
+          isReadOnlyCustomer.value = false;
+          customerHistory.value = [];
+        }
+      } catch (err) {
+        console.error('Lỗi tra cứu SĐT:', err);
+      }
+    }, 400);
+  } else {
+    isReadOnlyCustomer.value = false;
+    customerHistory.value = [];
+  }
+}
+
+let plateTimeout: any = null;
+function handlePlateInput() {
+  if (plateTimeout) clearTimeout(plateTimeout);
+
+  const plate = form.licensePlate.trim();
+  if (plate.length >= 7) {
+    plateTimeout = setTimeout(async () => {
+      try {
+        const res = await VehicleApi.getPortfolio({
+          query: plate,
+          queryType: 'licensePlate',
+          page: 1,
+          pageSize: 10,
+        });
+
+        if (res && res.vehicle) {
+          form.customerName = res.vehicle.fullName;
+          form.customerPhone = res.vehicle.phoneNumber;
+          form.vehicleColor = res.vehicle.colorName || 'N/A';
+          form.vehicleBrand =
+            `${res.vehicle.brandName || ''} ${res.vehicle.variantName || ''}`.trim() || 'N/A';
+          form.purchaseDate = res.vehicle.purchaseDate;
+          form.warrantyPeriodMonths = Number(res.vehicle.warrantyPeriod || 36);
+          form.limitOdo = 100000;
+
+          isReadOnlyCustomer.value = true;
+          vehicleSearched.value = true;
+
+          selectedVehicleId.value = res.vehicle.id;
+          vehicleHistory.value = res.history || [];
+          calculateWarrantyStatus();
+        } else {
+          vehicleSearched.value = false;
+          vehicleHistory.value = [];
+        }
+      } catch (err) {
+        console.error('Lỗi tra cứu biển số:', err);
+        vehicleSearched.value = false;
+        vehicleHistory.value = [];
+      }
+    }, 400);
+  } else {
+    vehicleSearched.value = false;
+    vehicleHistory.value = [];
+  }
+}
+
+function calculateWarrantyStatus() {}
+
+const availableParts = ref<any[]>([]);
+
+async function loadAvailableParts() {
+  try {
+    const [res, catRes] = await Promise.all([
+      ProductApi.getVariantsForOutput({
+        current: 1,
+        size: 500,
+        filters: 'managementType==sku',
+      }),
+      CategoryApi.getList({
+        current: 1,
+        size: 100,
+      }),
+    ]);
+
+    const categories = catRes.items || [];
+    const phuKienCat = categories.find((c: any) => c.slug === 'phu-kien' || c.name === 'Phụ kiện');
+    const xeMayCat = categories.find((c: any) => c.slug === 'xe-may' || c.name === 'Xe máy');
+
+    let excludedCategoryIds: number[] = [];
+
+    if (phuKienCat) {
+      excludedCategoryIds.push(phuKienCat.id);
+      const subCats = categories.filter((c: any) => c.parentId === phuKienCat.id);
+      excludedCategoryIds.push(...subCats.map((c: any) => c.id));
+    }
+
+    if (xeMayCat) {
+      excludedCategoryIds.push(xeMayCat.id);
+      const subCats = categories.filter((c: any) => c.parentId === xeMayCat.id);
+      excludedCategoryIds.push(...subCats.map((c: any) => c.id));
+    }
+
+    const allVariants = res.items || [];
+    availableParts.value = allVariants.filter(
+      (v: any) => !excludedCategoryIds.includes(v.categoryId)
+    );
+  } catch (error) {
+    console.error('Lỗi lấy danh sách phụ tùng:', error);
+  }
+}
+
+function handlePartSelect(variantId: number, row: any) {
+  const variant = availableParts.value.find((p) => p.id === variantId);
+  if (variant) {
+    row.partName = variant.displayName;
+    row.partCode = variant.sku || String(variant.id);
+    row.unitPrice = row.isWarranty ? 0 : variant.price || 0;
+    row.total = row.unitPrice * row.quantity;
+  }
+}
+
+function addPart() {
+  form.parts.push({
+    selectedVariantId: undefined,
+    partName: '',
+    partCode: '',
+    isWarranty: true,
+    unitPrice: 0,
+    quantity: 1,
+    total: 0,
+  });
+}
+
+function removePart(index: number) {
+  form.parts.splice(index, 1);
+}
+
+function handlePartTypeChange(row: any) {
+  if (row.isWarranty) {
+    row.unitPrice = 0;
+  } else if (row.selectedVariantId) {
+    const variant = availableParts.value.find((p) => p.id === row.selectedVariantId);
+    row.unitPrice = variant ? variant.price || 0 : 0;
+  }
+  row.total = row.unitPrice * row.quantity;
+}
+
+async function submitForm() {
+  if (!formRef.value) return;
+
+  await formRef.value.validate(async (valid) => {
+    if (!valid) {
+      ElMessage.warning('Vui lòng điền đầy đủ các trường bắt buộc.');
+      return;
+    }
+
+    if (!selectedVehicleId.value) {
+      ElMessage.error('Vui lòng tra biển số xe trước khi tạo phiếu bảo hành.');
+      return;
+    }
+
+    if (!isWarrantyValid.value && !form.confirmExpiredWarranty) {
+      ElMessageBox.alert(
+        'Xe đã hết thời hạn bảo hành! Bạn phải tích chọn xác nhận tạo phiếu bảo hành ngoại lệ ở Nhóm 3 để tiếp tục.',
+        'Cảnh báo hết bảo hành',
+        {
+          type: 'warning',
+          confirmButtonText: 'Đã hiểu',
+        }
+      );
+      return;
+    }
+
+    submitting.value = true;
+    try {
+      const partsPayload: any[] = [];
+      for (const p of form.parts) {
+        const qty = p.quantity || 1;
+        for (let i = 0; i < qty; i++) {
+          partsPayload.push({
+            partName: p.partName,
+            partCode: p.partCode,
+            unitPrice: p.isWarranty ? 0 : p.unitPrice,
+          });
+        }
+      }
+
+      await WarrantyClaimApi.create({
+        vehicleId: selectedVehicleId.value!,
+        issueDescription: form.issueDescription,
+        isRecall: false,
+        totalPartsCost: totalPartsCost.value,
+        totalLaborCost: 0,
+        serviceCenterName: 'Trung tâm bảo hành AnhEmMotor',
+        manufacturerClaimNumber: '',
+        parts: partsPayload,
+      });
+
+      ElMessage.success('Tạo phiếu bảo hành thành công!');
+      drawerVisible.value = false;
+      handleSearch();
+    } catch (error: any) {
+      console.error('Lỗi khi tạo phiếu bảo hành:', error);
+      ElMessage.error(error.message || 'Tạo phiếu bảo hành thất bại.');
+    } finally {
+      submitting.value = false;
+    }
+  });
+}
+
+onMounted(() => {
+  void loadData();
+});
+</script>
+
 <template>
   <div class="resp-page p-6 bg-[var(--default-bg-color)] min-h-screen text-g-900">
     <div
@@ -547,535 +1076,6 @@
     </el-drawer>
   </div>
 </template>
-
-<script setup lang="ts">
-import { Permissions } from '@/domain/constants/permissions';
-import { ref, reactive, computed, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import { ElMessage, ElMessageBox } from 'element-plus';
-import type { FormInstance, FormRules } from 'element-plus';
-import {
-  Tickets,
-  Plus,
-  Search,
-  View,
-  User,
-  Setting,
-  Warning,
-  Edit,
-  Delete,
-  Check,
-  Flag,
-} from '@element-plus/icons-vue';
-import { WarrantyClaimApi } from '@/api/service/warranty-claim.api';
-import { VehicleApi } from '@/api/vehicle/vehicle.api';
-import { EmployeeApi } from '@/api/operations/employee.api';
-import { ProductApi } from '@/api/product/product.api';
-import { CategoryApi } from '@/api/product';
-import dayjs from 'dayjs';
-
-const router = useRouter();
-
-const loading = ref(false);
-const submitting = ref(false);
-const drawerVisible = ref(false);
-const formRef = ref<FormInstance>();
-
-const filters = reactive({
-  search: '',
-  status: '' as any,
-});
-
-const pagination = reactive({
-  current: 1,
-  size: 10,
-  total: 0,
-});
-
-type WarrantyClaimRow = {
-  id: number;
-  claimNumber: string;
-  vehiclePlate?: string;
-  customerName?: string;
-  customerPhone?: string;
-  statusText: string;
-  createdAt: string;
-};
-
-const tableData = ref<WarrantyClaimRow[]>([]);
-
-const technicians = ref<any[]>([]);
-const customerHistory = ref<any[]>([]);
-const vehicleHistory = ref<any[]>([]);
-const vehicleSearched = ref(false);
-const isReadOnlyCustomer = ref(false);
-const selectedVehicleId = ref<number | null>(null);
-const warrantyType = ref<'standard' | 'exception'>('standard');
-
-const form = reactive({
-  customerPhone: '',
-  customerName: '',
-  licensePlate: '',
-  vehicleColor: '',
-  vehicleBrand: '',
-  purchaseDate: '' as any,
-  warrantyPeriodMonths: 36,
-  currentOdo: 0,
-  limitOdo: 100000,
-  confirmExpiredWarranty: false,
-  technicianId: '' as any,
-  issueDescription: '',
-  parts: [] as Array<{
-    selectedVariantId?: number;
-    partName: string;
-    partCode: string;
-    isWarranty: boolean;
-    unitPrice: number;
-    quantity: number;
-    total: number;
-  }>,
-});
-
-const partRules = {
-  selectedVariantId: [{ required: true, message: 'Chọn phụ tùng', trigger: 'change' }],
-  unitPrice: [{ required: true, message: 'Nhập đơn giá', trigger: 'blur' }],
-};
-
-const formRules = reactive<FormRules>({
-  customerPhone: [
-    { required: true, message: 'Vui lòng nhập số điện thoại', trigger: 'blur' },
-    {
-      pattern: /^(03|05|07|08|09)\d{8}$/,
-      message: 'Số điện thoại Việt Nam không hợp lệ (10 số, bắt đầu bằng 03/05/07/08/09)',
-      trigger: 'blur',
-    },
-  ],
-  customerName: [
-    {
-      required: true,
-      message: 'Vui lòng nhập họ tên khách hàng',
-      trigger: 'blur',
-    },
-  ],
-  licensePlate: [{ required: true, message: 'Vui lòng nhập biển số xe', trigger: 'blur' }],
-  currentOdo: [
-    {
-      required: true,
-      message: 'Vui lòng nhập số km hiện tại',
-      trigger: 'blur',
-    },
-  ],
-  technicianId: [
-    {
-      required: true,
-      message: 'Vui lòng chọn kỹ thuật viên',
-      trigger: 'change',
-    },
-  ],
-  issueDescription: [{ required: true, message: 'Vui lòng nhập mô tả lỗi', trigger: 'blur' }],
-});
-
-const warrantyExpiryDate = computed(() => {
-  if (!form.purchaseDate) return null;
-  return dayjs(form.purchaseDate).add(form.warrantyPeriodMonths, 'month').toDate();
-});
-
-const isTimeExpired = computed(() => {
-  if (!warrantyExpiryDate.value) return false;
-  return dayjs().isAfter(dayjs(warrantyExpiryDate.value));
-});
-
-const isOdoExpired = computed(() => {
-  return form.currentOdo > form.limitOdo;
-});
-
-const isWarrantyValid = computed(() => {
-  return !isTimeExpired.value && !isOdoExpired.value;
-});
-
-const warrantyRemainingDays = computed(() => {
-  if (!warrantyExpiryDate.value) return 0;
-  const diff = dayjs(warrantyExpiryDate.value).diff(dayjs(), 'day');
-  return diff > 0 ? diff : 0;
-});
-
-const totalPartsCost = computed(() => {
-  return form.parts.reduce((sum, part) => {
-    return sum + (part.isWarranty ? 0 : part.unitPrice * part.quantity || 0);
-  }, 0);
-});
-
-const formatDate = (val: string) => {
-  if (!val) return 'N/A';
-  return dayjs(val).format('DD/MM/YYYY HH:mm');
-};
-
-const formatDateOnly = (val: any) => {
-  if (!val) return 'N/A';
-  return dayjs(val).format('DD/MM/YYYY');
-};
-
-const formatPrice = (val: number) => {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(val);
-};
-
-const getStatusTagType = (status: string) => {
-  const s = status ? String(status).toLowerCase() : '';
-  if (s.includes('completed')) return 'success';
-  if (s.includes('approved')) return 'warning';
-  if (s.includes('replaced')) return 'primary';
-  if (s.includes('rejected')) return 'danger';
-  return 'info';
-};
-
-const getStatusLabel = (status: string) => {
-  const s = status ? String(status).toLowerCase() : '';
-  if (s === 'received') return 'Tiếp nhận';
-  if (s === 'pendingmanufacturer') return 'Chờ hãng thẩm định';
-  if (s === 'approved') return 'Đã duyệt bồi hoàn';
-  if (s === 'replaced') return 'Thợ thay thế';
-  if (s === 'completed') return 'Hoàn tất - Đóng hồ sơ';
-  if (s === 'rejected') return 'Từ chối';
-  return status;
-};
-
-async function loadData() {
-  loading.value = true;
-  try {
-    const sieveFilters: string[] = [];
-    if (filters.search) {
-      sieveFilters.push(`search==${filters.search}`);
-    }
-    if (filters.status) {
-      sieveFilters.push(`status==${filters.status}`);
-    }
-
-    const res = await WarrantyClaimApi.getList({
-      current: pagination.current,
-      size: pagination.size,
-      filters: sieveFilters.join(','),
-    });
-
-    if (res && res.items) {
-      tableData.value = res.items;
-      pagination.total = res.totalCount;
-    } else {
-      tableData.value = [];
-      pagination.total = 0;
-    }
-  } catch (error: any) {
-    console.error('Lỗi khi tải danh sách bảo hành:', error);
-    ElMessage.error('Không thể tải danh sách phiếu bảo hành.');
-  } finally {
-    loading.value = false;
-  }
-}
-
-function handleSearch() {
-  pagination.current = 1;
-  void loadData();
-}
-
-function resetFilters() {
-  filters.search = '';
-  filters.status = '';
-  handleSearch();
-}
-
-function handleSizeChange(size: number) {
-  pagination.size = size;
-  handleSearch();
-}
-
-function handleCurrentChange(page: number) {
-  pagination.current = page;
-  void loadData();
-}
-
-function openDetail(id: number) {
-  router.push({ name: 'WorkshopWarrantyDetail', params: { id } }).catch(() => null);
-}
-
-async function handleDelete(id: number) {
-  try {
-    await ElMessageBox.confirm('Bạn có chắc chắn muốn xóa phiếu bảo hành này?', 'Xác nhận xóa', {
-      confirmButtonText: 'Xóa',
-      cancelButtonText: 'Hủy',
-      type: 'error',
-    });
-    await WarrantyClaimApi.delete(id);
-    ElMessage.success('Xóa phiếu bảo hành thành công!');
-    handleSearch();
-  } catch (err: any) {
-    if (err !== 'cancel') {
-      ElMessage.error(err.message || 'Xóa thất bại.');
-    }
-  }
-}
-
-async function openCreateDrawer() {
-  Object.assign(form, {
-    customerPhone: '',
-    customerName: '',
-    licensePlate: '',
-    vehicleColor: '',
-    vehicleBrand: '',
-    purchaseDate: '',
-    warrantyPeriodMonths: 36,
-    currentOdo: 0,
-    limitOdo: 100000,
-    confirmExpiredWarranty: false,
-    technicianId: '',
-    issueDescription: '',
-    parts: [],
-  });
-
-  customerHistory.value = [];
-  vehicleHistory.value = [];
-  vehicleSearched.value = false;
-  isReadOnlyCustomer.value = false;
-  drawerVisible.value = true;
-  void loadAvailableParts();
-
-  try {
-    const res = await EmployeeApi.getList();
-    technicians.value = res || [];
-  } catch (error) {
-    console.error('Lỗi lấy danh sách nhân viên:', error);
-  }
-}
-
-let phoneTimeout: any = null;
-function handlePhoneInput() {
-  if (phoneTimeout) clearTimeout(phoneTimeout);
-
-  const phone = form.customerPhone.trim();
-  if (/^\d{10}$/.test(phone)) {
-    phoneTimeout = setTimeout(async () => {
-      try {
-        const res = await VehicleApi.getPortfolio({
-          query: phone,
-          queryType: 'phone',
-          page: 1,
-          pageSize: 10,
-        });
-
-        if (res && res.vehicle) {
-          form.customerName = res.vehicle.fullName;
-          isReadOnlyCustomer.value = true;
-          customerHistory.value = [res.vehicle];
-        } else {
-          isReadOnlyCustomer.value = false;
-          customerHistory.value = [];
-        }
-      } catch (err) {
-        console.error('Lỗi tra cứu SĐT:', err);
-      }
-    }, 400);
-  } else {
-    isReadOnlyCustomer.value = false;
-    customerHistory.value = [];
-  }
-}
-
-let plateTimeout: any = null;
-function handlePlateInput() {
-  if (plateTimeout) clearTimeout(plateTimeout);
-
-  const plate = form.licensePlate.trim();
-  if (plate.length >= 7) {
-    plateTimeout = setTimeout(async () => {
-      try {
-        const res = await VehicleApi.getPortfolio({
-          query: plate,
-          queryType: 'licensePlate',
-          page: 1,
-          pageSize: 10,
-        });
-
-        if (res && res.vehicle) {
-          form.customerName = res.vehicle.fullName;
-          form.customerPhone = res.vehicle.phoneNumber;
-          form.vehicleColor = res.vehicle.colorName || 'N/A';
-          form.vehicleBrand =
-            `${res.vehicle.brandName || ''} ${res.vehicle.variantName || ''}`.trim() || 'N/A';
-          form.purchaseDate = res.vehicle.purchaseDate;
-          form.warrantyPeriodMonths = Number(res.vehicle.warrantyPeriod || 36);
-          form.limitOdo = 100000;
-
-          isReadOnlyCustomer.value = true;
-          vehicleSearched.value = true;
-
-          selectedVehicleId.value = res.vehicle.id;
-          vehicleHistory.value = res.history || [];
-          calculateWarrantyStatus();
-        } else {
-          vehicleSearched.value = false;
-          vehicleHistory.value = [];
-        }
-      } catch (err) {
-        console.error('Lỗi tra cứu biển số:', err);
-        vehicleSearched.value = false;
-        vehicleHistory.value = [];
-      }
-    }, 400);
-  } else {
-    vehicleSearched.value = false;
-    vehicleHistory.value = [];
-  }
-}
-
-function calculateWarrantyStatus() {}
-
-const availableParts = ref<any[]>([]);
-
-async function loadAvailableParts() {
-  try {
-    const [res, catRes] = await Promise.all([
-      ProductApi.getVariantsForOutput({
-        current: 1,
-        size: 500,
-        filters: 'managementType==sku',
-      }),
-      CategoryApi.getList({
-        current: 1,
-        size: 100,
-      }),
-    ]);
-
-    const categories = catRes.items || [];
-    const phuKienCat = categories.find((c: any) => c.slug === 'phu-kien' || c.name === 'Phụ kiện');
-    const xeMayCat = categories.find((c: any) => c.slug === 'xe-may' || c.name === 'Xe máy');
-
-    let excludedCategoryIds: number[] = [];
-
-    if (phuKienCat) {
-      excludedCategoryIds.push(phuKienCat.id);
-      const subCats = categories.filter((c: any) => c.parentId === phuKienCat.id);
-      excludedCategoryIds.push(...subCats.map((c: any) => c.id));
-    }
-
-    if (xeMayCat) {
-      excludedCategoryIds.push(xeMayCat.id);
-      const subCats = categories.filter((c: any) => c.parentId === xeMayCat.id);
-      excludedCategoryIds.push(...subCats.map((c: any) => c.id));
-    }
-
-    const allVariants = res.items || [];
-    availableParts.value = allVariants.filter(
-      (v: any) => !excludedCategoryIds.includes(v.categoryId)
-    );
-  } catch (error) {
-    console.error('Lỗi lấy danh sách phụ tùng:', error);
-  }
-}
-
-function handlePartSelect(variantId: number, row: any) {
-  const variant = availableParts.value.find((p) => p.id === variantId);
-  if (variant) {
-    row.partName = variant.displayName;
-    row.partCode = variant.sku || String(variant.id);
-    row.unitPrice = row.isWarranty ? 0 : variant.price || 0;
-    row.total = row.unitPrice * row.quantity;
-  }
-}
-
-function addPart() {
-  form.parts.push({
-    selectedVariantId: undefined,
-    partName: '',
-    partCode: '',
-    isWarranty: true,
-    unitPrice: 0,
-    quantity: 1,
-    total: 0,
-  });
-}
-
-function removePart(index: number) {
-  form.parts.splice(index, 1);
-}
-
-function handlePartTypeChange(row: any) {
-  if (row.isWarranty) {
-    row.unitPrice = 0;
-  } else if (row.selectedVariantId) {
-    const variant = availableParts.value.find((p) => p.id === row.selectedVariantId);
-    row.unitPrice = variant ? variant.price || 0 : 0;
-  }
-  row.total = row.unitPrice * row.quantity;
-}
-
-async function submitForm() {
-  if (!formRef.value) return;
-
-  await formRef.value.validate(async (valid) => {
-    if (!valid) {
-      ElMessage.warning('Vui lòng điền đầy đủ các trường bắt buộc.');
-      return;
-    }
-
-    if (!selectedVehicleId.value) {
-      ElMessage.error('Vui lòng tra biển số xe trước khi tạo phiếu bảo hành.');
-      return;
-    }
-
-    if (!isWarrantyValid.value && !form.confirmExpiredWarranty) {
-      ElMessageBox.alert(
-        'Xe đã hết thời hạn bảo hành! Bạn phải tích chọn xác nhận tạo phiếu bảo hành ngoại lệ ở Nhóm 3 để tiếp tục.',
-        'Cảnh báo hết bảo hành',
-        {
-          type: 'warning',
-          confirmButtonText: 'Đã hiểu',
-        }
-      );
-      return;
-    }
-
-    submitting.value = true;
-    try {
-      const partsPayload: any[] = [];
-      for (const p of form.parts) {
-        const qty = p.quantity || 1;
-        for (let i = 0; i < qty; i++) {
-          partsPayload.push({
-            partName: p.partName,
-            partCode: p.partCode,
-            unitPrice: p.isWarranty ? 0 : p.unitPrice,
-          });
-        }
-      }
-
-      await WarrantyClaimApi.create({
-        vehicleId: selectedVehicleId.value!,
-        issueDescription: form.issueDescription,
-        isRecall: false,
-        totalPartsCost: totalPartsCost.value,
-        totalLaborCost: 0,
-        serviceCenterName: 'Trung tâm bảo hành AnhEmMotor',
-        manufacturerClaimNumber: '',
-        parts: partsPayload,
-      });
-
-      ElMessage.success('Tạo phiếu bảo hành thành công!');
-      drawerVisible.value = false;
-      handleSearch();
-    } catch (error: any) {
-      console.error('Lỗi khi tạo phiếu bảo hành:', error);
-      ElMessage.error(error.message || 'Tạo phiếu bảo hành thất bại.');
-    } finally {
-      submitting.value = false;
-    }
-  });
-}
-
-onMounted(() => {
-  void loadData();
-});
-</script>
 
 <style scoped>
 .parts-table :deep(.el-form-item__content) {

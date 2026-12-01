@@ -1,3 +1,9 @@
+<script setup lang="ts">
+defineEmits<{
+  close: [];
+}>();
+</script>
+
 <template>
   <div>
     <div class="flex justify-end">
@@ -10,9 +16,3 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-defineEmits<{
-  close: [];
-}>();
-</script>

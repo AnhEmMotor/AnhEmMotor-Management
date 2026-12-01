@@ -1,46 +1,5 @@
-<template>
-  <div
-    ref="containerRef"
-    class="relative overflow-hidden rounded-custom-sm border flex-c box-border text-sm"
-    :class="themeClasses"
-    :style="containerStyle"
-  >
-    <div class="flex-cc absolute left-0 h-full w-9 z-10" :style="{ backgroundColor: bgColor }">
-      <ArtSvgIcon icon="ri:volume-down-line" class="text-lg" />
-    </div>
-
-    <div
-      ref="contentRef"
-      class="whitespace-nowrap inline-block transition-opacity duration-600 [&_a]:text-danger [&_a:hover]:underline [&_a:hover]:text-danger/80 px-9"
-      :class="[contentClass, { 'opacity-0': !isReady, 'opacity-100': isReady }]"
-      :style="contentStyle"
-      @click="handleContentClick"
-    >
-      <span ref="textRef" class="inline-block">
-        <slot>
-          <span v-html="text"></span>
-        </slot>
-      </span>
-
-      <span v-if="shouldClone" class="inline-block" :style="cloneSpacing">
-        <slot>
-          <span v-html="text"></span>
-        </slot>
-      </span>
-    </div>
-
-    <div
-      v-if="showClose"
-      class="flex-cc absolute right-0 h-full w-9 c-p"
-      :style="{ backgroundColor: bgColor }"
-      @click="handleClose"
-    >
-      <ArtSvgIcon icon="ri:close-fill" class="text-lg" />
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
+import { sanitizeHtml } from '@/common/utils/html';
 import {
   useElementSize,
   useRafFn,
@@ -255,3 +214,45 @@ onBeforeUnmount(() => {
   pause();
 });
 </script>
+
+<template>
+  <div
+    ref="containerRef"
+    class="relative overflow-hidden rounded-custom-sm border flex-c box-border text-sm"
+    :class="themeClasses"
+    :style="containerStyle"
+  >
+    <div class="flex-cc absolute left-0 h-full w-9 z-10" :style="{ backgroundColor: bgColor }">
+      <ArtSvgIcon icon="ri:volume-down-line" class="text-lg" />
+    </div>
+
+    <div
+      ref="contentRef"
+      class="whitespace-nowrap inline-block transition-opacity duration-600 [&_a]:text-danger [&_a:hover]:underline [&_a:hover]:text-danger/80 px-9"
+      :class="[contentClass, { 'opacity-0': !isReady, 'opacity-100': isReady }]"
+      :style="contentStyle"
+      @click="handleContentClick"
+    >
+      <span ref="textRef" class="inline-block">
+        <slot>
+          <span v-html="sanitizeHtml(text)"></span>
+        </slot>
+      </span>
+
+      <span v-if="shouldClone" class="inline-block" :style="cloneSpacing">
+        <slot>
+          <span v-html="sanitizeHtml(text)"></span>
+        </slot>
+      </span>
+    </div>
+
+    <div
+      v-if="showClose"
+      class="flex-cc absolute right-0 h-full w-9 c-p"
+      :style="{ backgroundColor: bgColor }"
+      @click="handleClose"
+    >
+      <ArtSvgIcon icon="ri:close-fill" class="text-lg" />
+    </div>
+  </div>
+</template>

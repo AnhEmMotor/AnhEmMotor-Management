@@ -1,3 +1,100 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { RepairOrderApi, type RepairOrder } from '@/api/sales';
+
+defineOptions({ name: 'WorkshopRepairHistoryDetail' });
+
+const props = defineProps<{
+  orderId: number;
+  backPath: string;
+}>();
+
+const router = useRouter();
+const loading = ref(true);
+const loadError = ref('');
+const order = ref<RepairOrder | null>(null);
+
+const recordNumber = computed(() => {
+  if (order.value?.maintenanceNumber) return order.value.maintenanceNumber;
+  return `RO-${String(props.orderId).padStart(5, '0')}`;
+});
+
+const serviceTypeText = computed(() => {
+  const labels: Record<string, string> = {
+    Maintenance: 'Bảo dưỡng định kỳ',
+    Repair: 'Sửa chữa',
+    Warranty: 'Bảo hành',
+    Inspection: 'Kiểm tra kỹ thuật',
+  };
+  const value = order.value?.serviceType;
+  return value ? labels[value] || value : 'Chưa phân loại';
+});
+
+const resolveErrorMessage = (error: unknown) => {
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === 'string' && message.trim()) return message;
+  }
+  return 'Đã xảy ra lỗi khi tải dữ liệu. Vui lòng thử lại.';
+};
+
+const loadOrderDetail = async () => {
+  loading.value = true;
+  loadError.value = '';
+  try {
+    order.value = await RepairOrderApi.getDetail(props.orderId);
+  } catch (error: unknown) {
+    order.value = null;
+    loadError.value = resolveErrorMessage(error);
+  } finally {
+    loading.value = false;
+  }
+};
+
+const goBack = () => {
+  router.push(props.backPath);
+};
+
+const formatCurrency = (value?: number | null) => {
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+    maximumFractionDigits: 0,
+  }).format(Number(value || 0));
+};
+
+const formatDistance = (value?: number | null) => {
+  if (value === undefined || value === null) return 'Chưa cập nhật';
+  return `${new Intl.NumberFormat('vi-VN').format(value)} km`;
+};
+
+const formatDate = (value?: string | null, includeTime = true) => {
+  if (!value) return 'Chưa cập nhật';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Chưa cập nhật';
+  return new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    ...(includeTime ? { hour: '2-digit', minute: '2-digit' } : {}),
+  }).format(date);
+};
+
+const formatTime = (value?: string | null) => {
+  if (!value) return 'Chưa cập nhật thời gian';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Chưa cập nhật thời gian';
+  return new Intl.DateTimeFormat('vi-VN', {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+};
+
+onMounted(loadOrderDetail);
+</script>
+
 <template>
   <main class="repair-history-detail reporting-page">
     <div class="page-shell">
@@ -17,7 +114,6 @@
             <p>Theo dõi đầy đủ thông tin xe, nội dung tiếp nhận và chi phí đã ghi nhận.</p>
           </div>
         </div>
-
       </header>
 
       <section v-if="loading" class="loading-layout" aria-label="Đang tải hồ sơ sửa chữa">
@@ -211,7 +307,9 @@
                       fit="cover"
                     >
                       <template #error>
-                        <div class="flex items-center justify-center w-full h-full bg-gray-100 text-gray-400">
+                        <div
+                          class="flex items-center justify-center w-full h-full bg-gray-100 text-gray-400"
+                        >
                           <ArtSvgIcon icon="ri:image-line" />
                         </div>
                       </template>
@@ -224,7 +322,9 @@
                 </div>
                 <div>
                   <dt>Phiên bản</dt>
-                  <dd>{{ order.vehicle?.versionName || order.vehicle?.version || 'Chưa cập nhật' }}</dd>
+                  <dd>
+                    {{ order.vehicle?.versionName || order.vehicle?.version || 'Chưa cập nhật' }}
+                  </dd>
                 </div>
                 <div>
                   <dt>Màu sắc</dt>
@@ -232,7 +332,14 @@
                 </div>
                 <div>
                   <dt>Loại xe</dt>
-                  <dd>{{ order.vehicle?.categoryName || order.vehicle?.category || order.vehicle?.type || 'Chưa cập nhật' }}</dd>
+                  <dd>
+                    {{
+                      order.vehicle?.categoryName ||
+                      order.vehicle?.category ||
+                      order.vehicle?.type ||
+                      'Chưa cập nhật'
+                    }}
+                  </dd>
                 </div>
                 <div>
                   <dt>Mã phương tiện</dt>
@@ -295,104 +402,6 @@
   </main>
 </template>
 
-<script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
-import { RepairOrderApi, type RepairOrder } from '@/api/sales';
-
-defineOptions({ name: 'WorkshopRepairHistoryDetail' });
-
-const props = defineProps<{
-  orderId: number;
-  backPath: string;
-}>();
-
-const router = useRouter();
-const loading = ref(true);
-const loadError = ref('');
-const order = ref<RepairOrder | null>(null);
-
-const recordNumber = computed(() => {
-  if (order.value?.maintenanceNumber) return order.value.maintenanceNumber;
-  return `RO-${String(props.orderId).padStart(5, '0')}`;
-});
-
-const serviceTypeText = computed(() => {
-  const labels: Record<string, string> = {
-    Maintenance: 'Bảo dưỡng định kỳ',
-    Repair: 'Sửa chữa',
-    Warranty: 'Bảo hành',
-    Inspection: 'Kiểm tra kỹ thuật',
-  };
-  const value = order.value?.serviceType;
-  return value ? labels[value] || value : 'Chưa phân loại';
-});
-
-const resolveErrorMessage = (error: unknown) => {
-  if (error instanceof Error && error.message) return error.message;
-  if (typeof error === 'object' && error !== null && 'message' in error) {
-    const message = (error as { message?: unknown }).message;
-    if (typeof message === 'string' && message.trim()) return message;
-  }
-  return 'Đã xảy ra lỗi khi tải dữ liệu. Vui lòng thử lại.';
-};
-
-const loadOrderDetail = async () => {
-  loading.value = true;
-  loadError.value = '';
-  try {
-    order.value = await RepairOrderApi.getDetail(props.orderId);
-  } catch (error: unknown) {
-    order.value = null;
-    loadError.value = resolveErrorMessage(error);
-  } finally {
-    loading.value = false;
-  }
-};
-
-const goBack = () => {
-  router.push(props.backPath);
-};
-
-
-const formatCurrency = (value?: number | null) => {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(Number(value || 0));
-};
-
-const formatDistance = (value?: number | null) => {
-  if (value === undefined || value === null) return 'Chưa cập nhật';
-  return `${new Intl.NumberFormat('vi-VN').format(value)} km`;
-};
-
-const formatDate = (value?: string | null, includeTime = true) => {
-  if (!value) return 'Chưa cập nhật';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Chưa cập nhật';
-  return new Intl.DateTimeFormat('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    ...(includeTime ? { hour: '2-digit', minute: '2-digit' } : {}),
-  }).format(date);
-};
-
-const formatTime = (value?: string | null) => {
-  if (!value) return 'Chưa cập nhật thời gian';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Chưa cập nhật thời gian';
-  return new Intl.DateTimeFormat('vi-VN', {
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date);
-};
-
-onMounted(loadOrderDetail);
-</script>
-
 <style scoped lang="scss">
 .repair-history-detail {
   --report-red: #e84a4a;
@@ -400,7 +409,6 @@ onMounted(loadOrderDetail);
 
   min-height: 100%;
   padding: 20px;
-
 }
 
 .page-shell {

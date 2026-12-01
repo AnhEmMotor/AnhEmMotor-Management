@@ -1,4 +1,4 @@
-import { AppRouteRecord } from '@/types/router';
+import type { AppRouteRecord } from '@/types/router';
 import { dashboardRoutes } from './dashboard';
 import { templateRoutes } from './template';
 import { widgetsRoutes } from './widgets';

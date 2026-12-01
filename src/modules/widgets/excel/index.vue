@@ -1,38 +1,3 @@
-<template>
-  <div class="resp-page page-content">
-    <ArtExcelImport @import-success="handleImportSuccess" @import-error="handleImportError">
-      <template #import-text> Tải lên Excel </template>
-    </ArtExcelImport>
-
-    <ArtExcelExport
-      style="margin-left: 10px"
-      :data="tableData"
-      filename="NguoiDungDữ liệu-1"
-      sheetName="NguoiDungDanh sách"
-      type="success"
-      :headers="headers"
-      auto-index
-      :columns="columnConfig"
-      @export-success="handleExportSuccess"
-      @export-error="handleExportError"
-      @export-progress="handleProgress"
-    >
-      Xuất file Excel
-    </ArtExcelExport>
-
-    <ElButton type="danger" @click="handleClear" v-ripple>xóachiaDữ liệu</ElButton>
-
-    <ArtTable :data="tableData" style="margin-top: 10px">
-      <ElTableColumn
-        v-for="key in Object.keys(headers)"
-        :key="key"
-        :prop="key"
-        :label="headers[key as keyof typeof headers]"
-      />
-    </ArtTable>
-  </div>
-</template>
-
 <script setup lang="ts">
 defineOptions({ name: 'WidgetsExcel' });
 
@@ -95,7 +60,6 @@ const handleImportError = (error: Error) => {
 };
 
 const handleExportSuccess = () => {
-  console.log('Xuất fileThanhCong');
   ElMessage.success('Excel Xuất fileThanhCong');
 };
 
@@ -103,12 +67,45 @@ const handleExportError = (error: Error) => {
   ElMessage.error(`Xuất fileThatBai: ${error.message}`);
 };
 
-const handleProgress = (progress: number) => {
-  console.log('Xuất filevàođộ:', progress);
-};
+const handleProgress = (progress: number) => {};
 
 const handleClear = () => {
   tableData.value = [];
   ElMessage.info('ĐãxóakhôngDữ liệu');
 };
 </script>
+
+<template>
+  <div class="resp-page page-content">
+    <ArtExcelImport @import-success="handleImportSuccess" @import-error="handleImportError">
+      <template #import-text> Tải lên Excel </template>
+    </ArtExcelImport>
+
+    <ArtExcelExport
+      style="margin-left: 10px"
+      :data="tableData"
+      filename="NguoiDungDữ liệu-1"
+      sheetName="NguoiDungDanh sách"
+      type="success"
+      :headers="headers"
+      auto-index
+      :columns="columnConfig"
+      @export-success="handleExportSuccess"
+      @export-error="handleExportError"
+      @export-progress="handleProgress"
+    >
+      Xuất file Excel
+    </ArtExcelExport>
+
+    <ElButton type="danger" @click="handleClear" v-ripple>xóachiaDữ liệu</ElButton>
+
+    <ArtTable :data="tableData" style="margin-top: 10px">
+      <ElTableColumn
+        v-for="key in Object.keys(headers)"
+        :key="key"
+        :prop="key"
+        :label="headers[key as keyof typeof headers]"
+      />
+    </ArtTable>
+  </div>
+</template>

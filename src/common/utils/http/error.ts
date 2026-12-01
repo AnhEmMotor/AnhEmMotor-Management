@@ -1,5 +1,5 @@
 import { ElNotification } from 'element-plus';
-import { AxiosError } from 'axios';
+import { isAxiosError, isCancel } from 'axios';
 import { ApiStatus } from './status';
 import { $t } from '@/i18n';
 
@@ -74,21 +74,27 @@ const getErrorMessage = (status: number): string => {
   return $t(errorMap[status] || 'httpMsg.internalServerError');
 };
 
-export function handleError(error: AxiosError<ErrorResponse>): never {
-  if (error.code === 'ERR_CANCELED') {
-    throw new HttpError($t('httpMsg.requestCancelled'), ApiStatus.error);
+export function handleError(error: unknown): never {
+  if (isCancel(error)) throw error;
+  if (!isAxiosError<unknown>(error)) {
+    throw new HttpError($t('httpMsg.requestFailed'), ApiStatus.error);
   }
 
   const statusCode = error.response?.status;
-  const rawData = error.response?.data as any;
-  const backendMsg =
-    (typeof rawData === 'string' && rawData.trim() ? rawData : undefined) ||
-    rawData?.message ||
-    rawData?.Message ||
-    rawData?.msg ||
-    (typeof rawData?.error === 'string' ? rawData?.error : undefined) ||
-    rawData?.title;
-  const errorMessage = backendMsg || error.response?.data?.msg || error.message;
+  const rawData = error.response?.data;
+  let backendMsg: string | undefined;
+  if (typeof rawData === 'string' && rawData.trim()) {
+    backendMsg = rawData;
+  } else if (typeof rawData === 'object' && rawData !== null) {
+    const payload = rawData as Record<string, unknown>;
+    for (const key of ['message', 'Message', 'msg', 'error', 'title']) {
+      if (typeof payload[key] === 'string' && payload[key]) {
+        backendMsg = payload[key];
+        break;
+      }
+    }
+  }
+  const errorMessage = backendMsg || error.message;
   const requestConfig = error.config;
 
   if (!error.response) {

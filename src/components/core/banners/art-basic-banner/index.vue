@@ -1,70 +1,3 @@
-<template>
-  <div
-    class="art-card basic-banner"
-    :class="[{ 'has-decoration': decoration }, boxStyle]"
-    :style="{ height }"
-    @click="emit('click')"
-  >
-    <div v-if="meteorConfig?.enabled && isDark" class="basic-banner__meteors">
-      <span
-        v-for="(meteor, index) in meteors"
-        :key="index"
-        class="meteor"
-        :style="{
-          top: '-60px',
-          left: `${meteor.x}%`,
-          animationDuration: `${meteor.speed}s`,
-          animationDelay: `${meteor.delay}s`,
-        }"
-      ></span>
-    </div>
-
-    <div class="basic-banner__content">
-      <slot name="title">
-        <p v-if="title" class="basic-banner__title" :style="{ color: titleColor }">
-          {{ title }}
-        </p>
-      </slot>
-
-      <slot name="subtitle">
-        <p v-if="subtitle" class="basic-banner__subtitle" :style="{ color: subtitleColor }">
-          {{ subtitle }}
-        </p>
-      </slot>
-
-      <slot name="button">
-        <div
-          v-if="buttonConfig?.show"
-          class="basic-banner__button"
-          :style="{
-            backgroundColor: buttonColor,
-            color: buttonTextColor,
-            borderRadius: buttonRadius,
-          }"
-          @click.stop="emit('buttonClick')"
-        >
-          {{ buttonConfig?.text }}
-        </div>
-      </slot>
-
-      <slot></slot>
-
-      <img
-        v-if="imageConfig.src"
-        class="basic-banner__background-image"
-        :src="imageConfig.src"
-        :style="{
-          width: imageConfig.width,
-          bottom: imageConfig.bottom,
-          right: imageConfig.right,
-        }"
-        loading="lazy"
-        alt="NềnHình ảnh"
-      />
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { onMounted, ref, computed } from 'vue';
 import { useSettingStore } from '@/application/store/setting';
@@ -159,6 +92,73 @@ function generateMeteors(count: number): Meteor[] {
   });
 }
 </script>
+
+<template>
+  <div
+    class="art-card basic-banner"
+    :class="[{ 'has-decoration': decoration }, boxStyle]"
+    :style="{ height }"
+    @click="emit('click')"
+  >
+    <div v-if="meteorConfig?.enabled && isDark" class="basic-banner__meteors">
+      <span
+        v-for="(meteor, index) in meteors"
+        :key="index"
+        class="meteor"
+        :style="{
+          top: '-60px',
+          left: `${meteor.x}%`,
+          animationDuration: `${meteor.speed}s`,
+          animationDelay: `${meteor.delay}s`,
+        }"
+      ></span>
+    </div>
+
+    <div class="basic-banner__content">
+      <slot name="title">
+        <p v-if="title" class="basic-banner__title" :style="{ color: titleColor }">
+          {{ title }}
+        </p>
+      </slot>
+
+      <slot name="subtitle">
+        <p v-if="subtitle" class="basic-banner__subtitle" :style="{ color: subtitleColor }">
+          {{ subtitle }}
+        </p>
+      </slot>
+
+      <slot name="button">
+        <div
+          v-if="buttonConfig?.show"
+          class="basic-banner__button"
+          :style="{
+            backgroundColor: buttonColor,
+            color: buttonTextColor,
+            borderRadius: buttonRadius,
+          }"
+          @click.stop="emit('buttonClick')"
+        >
+          {{ buttonConfig?.text }}
+        </div>
+      </slot>
+
+      <slot></slot>
+
+      <img
+        v-if="imageConfig.src"
+        class="basic-banner__background-image"
+        :src="imageConfig.src"
+        :style="{
+          width: imageConfig.width,
+          bottom: imageConfig.bottom,
+          right: imageConfig.right,
+        }"
+        loading="lazy"
+        alt="NềnHình ảnh"
+      />
+    </div>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .basic-banner {

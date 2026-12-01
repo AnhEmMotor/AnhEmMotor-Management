@@ -1,198 +1,3 @@
-<template>
-  <div class="resp-page page-content mb-5">
-    <div class="mb-15 text-center">
-      <h1 class="my-4 text-2xl font-semibold leading-tight">
-        {{ $t('admin.t92') }}
-      </h1>
-      <p class="m-0 text-base leading-relaxed text-g-700">
-        {{ $t('admin.t93') }}
-      </p>
-    </div>
-
-    <ElRow :gutter="20" class="mb-15">
-      <ElCol :xs="24" :sm="12" :md="8">
-        <ElCard class="h-full border-0" :body-style="{ padding: '20px' }">
-          <div class="text-center">
-            <div class="text-2xl font-bold text-blue-500 mb-1">
-              {{ messageCount }}
-            </div>
-            <div class="text-sm font-medium text-gray-900 mb-1">
-              {{ $t('admin.t94') }}
-            </div>
-            <div class="text-xs text-gray-500">{{ $t('admin.t95') }}</div>
-          </div>
-        </ElCard>
-      </ElCol>
-      <ElCol :xs="24" :sm="12" :md="8">
-        <ElCard class="h-full border-0" :body-style="{ padding: '20px' }">
-          <div class="text-center">
-            <ElTag :type="connectionTagType" size="large" class="mb-2">
-              {{ wsClient?.connectionStatusText || 'Chưaliềntiếp' }}
-            </ElTag>
-            <div class="text-sm font-medium text-gray-900">
-              {{ $t('admin.t96') }}
-            </div>
-            <div class="text-xs text-gray-500">{{ $t('admin.t97') }}</div>
-          </div>
-        </ElCard>
-      </ElCol>
-      <ElCol :xs="24" :sm="12" :md="8">
-        <ElCard class="h-full border-0" :body-style="{ padding: '20px' }">
-          <div class="text-center">
-            <div class="text-2xl font-bold text-amber-500 mb-1">
-              {{ reconnectCount }}
-            </div>
-            <div class="text-sm font-medium text-gray-900 mb-1">
-              {{ $t('admin.t98') }}
-            </div>
-            <div class="text-xs text-gray-500">{{ $t('admin.t99') }}</div>
-          </div>
-        </ElCard>
-      </ElCol>
-    </ElRow>
-
-    <ElRow :gutter="20" class="mb-15">
-      <ElCol :xs="24" :md="12">
-        <ElCard class="h-full border-0">
-          <template #header>
-            <div class="flex items-center justify-between">
-              <span class="text-base font-bold">{{ $t('admin.t100') }}</span>
-              <ElTag :type="connectionTagType" size="large">
-                {{ wsClient?.connectionStatusText || 'Chưaliềntiếp' }}
-              </ElTag>
-            </div>
-          </template>
-
-          <ElForm :model="connectForm" label-width="100px" class="max-w-md">
-            <ElFormItem label="phụcvụthiết bịDiaChi">
-              <ElInput v-model="connectForm.url" placeholder="ws://localhost:8080/ws" clearable />
-            </ElFormItem>
-            <ElFormItem label="liềntiếpvịmục">
-              <ElSpace>
-                <ElCheckbox v-model="connectForm.autoReconnect">từđộngtrùngliền</ElCheckbox>
-                <ElCheckbox v-model="connectForm.heartbeat">tâmnhảyđo</ElCheckbox>
-              </ElSpace>
-            </ElFormItem>
-            <ElFormItem>
-              <ElSpace>
-                <ElButton
-                  type="primary"
-                  @click="handleConnect"
-                  :loading="isConnecting"
-                  :disabled="isConnected"
-                >
-                  {{ isConnecting ? 'liềntiếptrong...' : 'liềntiếp' }}
-                </ElButton>
-                <ElButton type="danger" @click="handleDisconnect" :disabled="!isConnected">
-                  đoánmởliềntiếp
-                </ElButton>
-                <ElButton @click="handleReconnect" :disabled="isConnecting">trùngliền</ElButton>
-              </ElSpace>
-            </ElFormItem>
-          </ElForm>
-        </ElCard>
-      </ElCol>
-
-      <ElCol :xs="24" :md="12">
-        <ElCard class="h-full border-0">
-          <template #header>
-            <span class="text-base font-bold">phátgửiTinNhan</span>
-          </template>
-
-          <ElForm :model="messageForm" @submit.prevent="handleSendMessage">
-            <ElFormItem label="TinNhanloạikiểu">
-              <ElSelect v-model="messageForm.type" class="w-full">
-                <ElOption label="vănquyểnTinNhan" value="text" />
-                <ElOption label="JSONDữ liệu" value="json" />
-                <ElOption label="tâmnhảybao" value="ping" />
-              </ElSelect>
-            </ElFormItem>
-            <ElFormItem label="TinNhanNoiDung">
-              <ElInput
-                v-model="messageForm.content"
-                type="textarea"
-                :rows="4"
-                placeholder="Vui lòng nhậpcầnphátgửicủaTinNhanNoiDung"
-              />
-            </ElFormItem>
-            <ElFormItem>
-              <ElSpace>
-                <ElButton
-                  type="primary"
-                  @click="handleSendMessage"
-                  :disabled="!isConnected || !messageForm.content"
-                >
-                  phátgửiTinNhan
-                </ElButton>
-                <ElButton @click="clearMessageForm">xóakhông</ElButton>
-              </ElSpace>
-            </ElFormItem>
-          </ElForm>
-        </ElCard>
-      </ElCol>
-    </ElRow>
-
-    <ElRow class="mb-15">
-      <ElCol :span="24">
-        <ElCard class="border-0">
-          <template #header>
-            <div class="flex items-center justify-between">
-              <span class="text-base font-bold">tiếpBộTinNhan</span>
-              <ElButton size="small" @click="clearMessages">xóakhôngGhi chép</ElButton>
-            </div>
-          </template>
-
-          <div class="message-container">
-            <div v-for="(message, index) in messageList" :key="index" class="message-item">
-              <div class="message-header">
-                <ElTag size="small" :type="message.type === 'received' ? 'success' : 'info'">
-                  {{ message.type === 'received' ? 'tiếpBộ' : 'phátgửi' }}
-                </ElTag>
-                <span class="message-time">{{ message.time }}</span>
-              </div>
-              <div class="message-content">{{ message.content }}</div>
-            </div>
-
-            <ElEmpty
-              v-if="messageList.length === 0"
-              description="TạmvôTinNhanGhi chép"
-              :image-size="100"
-            />
-          </div>
-        </ElCard>
-      </ElCol>
-    </ElRow>
-
-    <ElCard class="border-0">
-      <template #header>
-        <div class="flex items-center justify-between">
-          <span class="text-base font-bold">liềntiếpNhatKy</span>
-          <ElButton size="small" @click="clearLogs">xóakhôngNhatKy</ElButton>
-        </div>
-      </template>
-
-      <div class="log-container">
-        <ElAlert
-          v-for="(log, index) in logList"
-          :key="index"
-          :type="log.type"
-          :closable="false"
-          class="!mb-2"
-        >
-          <template #title>
-            <div class="flex items-start gap-2">
-              <span class="text-xs opacity-70 whitespace-nowrap">{{ log.time }}</span>
-              <span class="flex-1">{{ log.message }}</span>
-            </div>
-          </template>
-        </ElAlert>
-
-        <ElEmpty v-if="logList.length === 0" description="TạmvôNhatKyGhi chép" :image-size="100" />
-      </div>
-    </ElCard>
-  </div>
-</template>
-
 <script setup lang="ts">
 import WebSocketClient from '@/common/utils/socket';
 import { ElMessage } from 'element-plus';
@@ -415,6 +220,201 @@ onMounted(() => {
   });
 });
 </script>
+
+<template>
+  <div class="resp-page page-content mb-5">
+    <div class="mb-15 text-center">
+      <h1 class="my-4 text-2xl font-semibold leading-tight">
+        {{ $t('admin.t92') }}
+      </h1>
+      <p class="m-0 text-base leading-relaxed text-g-700">
+        {{ $t('admin.t93') }}
+      </p>
+    </div>
+
+    <ElRow :gutter="20" class="mb-15">
+      <ElCol :xs="24" :sm="12" :md="8">
+        <ElCard class="h-full border-0" :body-style="{ padding: '20px' }">
+          <div class="text-center">
+            <div class="text-2xl font-bold text-blue-500 mb-1">
+              {{ messageCount }}
+            </div>
+            <div class="text-sm font-medium text-gray-900 mb-1">
+              {{ $t('admin.t94') }}
+            </div>
+            <div class="text-xs text-gray-500">{{ $t('admin.t95') }}</div>
+          </div>
+        </ElCard>
+      </ElCol>
+      <ElCol :xs="24" :sm="12" :md="8">
+        <ElCard class="h-full border-0" :body-style="{ padding: '20px' }">
+          <div class="text-center">
+            <ElTag :type="connectionTagType" size="large" class="mb-2">
+              {{ wsClient?.connectionStatusText || 'Chưaliềntiếp' }}
+            </ElTag>
+            <div class="text-sm font-medium text-gray-900">
+              {{ $t('admin.t96') }}
+            </div>
+            <div class="text-xs text-gray-500">{{ $t('admin.t97') }}</div>
+          </div>
+        </ElCard>
+      </ElCol>
+      <ElCol :xs="24" :sm="12" :md="8">
+        <ElCard class="h-full border-0" :body-style="{ padding: '20px' }">
+          <div class="text-center">
+            <div class="text-2xl font-bold text-amber-500 mb-1">
+              {{ reconnectCount }}
+            </div>
+            <div class="text-sm font-medium text-gray-900 mb-1">
+              {{ $t('admin.t98') }}
+            </div>
+            <div class="text-xs text-gray-500">{{ $t('admin.t99') }}</div>
+          </div>
+        </ElCard>
+      </ElCol>
+    </ElRow>
+
+    <ElRow :gutter="20" class="mb-15">
+      <ElCol :xs="24" :md="12">
+        <ElCard class="h-full border-0">
+          <template #header>
+            <div class="flex items-center justify-between">
+              <span class="text-base font-bold">{{ $t('admin.t100') }}</span>
+              <ElTag :type="connectionTagType" size="large">
+                {{ wsClient?.connectionStatusText || 'Chưaliềntiếp' }}
+              </ElTag>
+            </div>
+          </template>
+
+          <ElForm :model="connectForm" label-width="100px" class="max-w-md">
+            <ElFormItem label="phụcvụthiết bịDiaChi">
+              <ElInput v-model="connectForm.url" placeholder="ws://localhost:8080/ws" clearable />
+            </ElFormItem>
+            <ElFormItem label="liềntiếpvịmục">
+              <ElSpace>
+                <ElCheckbox v-model="connectForm.autoReconnect">từđộngtrùngliền</ElCheckbox>
+                <ElCheckbox v-model="connectForm.heartbeat">tâmnhảyđo</ElCheckbox>
+              </ElSpace>
+            </ElFormItem>
+            <ElFormItem>
+              <ElSpace>
+                <ElButton
+                  type="primary"
+                  @click="handleConnect"
+                  :loading="isConnecting"
+                  :disabled="isConnected"
+                >
+                  {{ isConnecting ? 'liềntiếptrong...' : 'liềntiếp' }}
+                </ElButton>
+                <ElButton type="danger" @click="handleDisconnect" :disabled="!isConnected">
+                  đoánmởliềntiếp
+                </ElButton>
+                <ElButton @click="handleReconnect" :disabled="isConnecting">trùngliền</ElButton>
+              </ElSpace>
+            </ElFormItem>
+          </ElForm>
+        </ElCard>
+      </ElCol>
+
+      <ElCol :xs="24" :md="12">
+        <ElCard class="h-full border-0">
+          <template #header>
+            <span class="text-base font-bold">phátgửiTinNhan</span>
+          </template>
+
+          <ElForm :model="messageForm" @submit.prevent="handleSendMessage">
+            <ElFormItem label="TinNhanloạikiểu">
+              <ElSelect v-model="messageForm.type" class="w-full">
+                <ElOption label="vănquyểnTinNhan" value="text" />
+                <ElOption label="JSONDữ liệu" value="json" />
+                <ElOption label="tâmnhảybao" value="ping" />
+              </ElSelect>
+            </ElFormItem>
+            <ElFormItem label="TinNhanNoiDung">
+              <ElInput
+                v-model="messageForm.content"
+                type="textarea"
+                :rows="4"
+                placeholder="Vui lòng nhậpcầnphátgửicủaTinNhanNoiDung"
+              />
+            </ElFormItem>
+            <ElFormItem>
+              <ElSpace>
+                <ElButton
+                  type="primary"
+                  @click="handleSendMessage"
+                  :disabled="!isConnected || !messageForm.content"
+                >
+                  phátgửiTinNhan
+                </ElButton>
+                <ElButton @click="clearMessageForm">xóakhông</ElButton>
+              </ElSpace>
+            </ElFormItem>
+          </ElForm>
+        </ElCard>
+      </ElCol>
+    </ElRow>
+
+    <ElRow class="mb-15">
+      <ElCol :span="24">
+        <ElCard class="border-0">
+          <template #header>
+            <div class="flex items-center justify-between">
+              <span class="text-base font-bold">tiếpBộTinNhan</span>
+              <ElButton size="small" @click="clearMessages">xóakhôngGhi chép</ElButton>
+            </div>
+          </template>
+
+          <div class="message-container">
+            <div v-for="(message, index) in messageList" :key="index" class="message-item">
+              <div class="message-header">
+                <ElTag size="small" :type="message.type === 'received' ? 'success' : 'info'">
+                  {{ message.type === 'received' ? 'tiếpBộ' : 'phátgửi' }}
+                </ElTag>
+                <span class="message-time">{{ message.time }}</span>
+              </div>
+              <div class="message-content">{{ message.content }}</div>
+            </div>
+
+            <ElEmpty
+              v-if="messageList.length === 0"
+              description="TạmvôTinNhanGhi chép"
+              :image-size="100"
+            />
+          </div>
+        </ElCard>
+      </ElCol>
+    </ElRow>
+
+    <ElCard class="border-0">
+      <template #header>
+        <div class="flex items-center justify-between">
+          <span class="text-base font-bold">liềntiếpNhatKy</span>
+          <ElButton size="small" @click="clearLogs">xóakhôngNhatKy</ElButton>
+        </div>
+      </template>
+
+      <div class="log-container">
+        <ElAlert
+          v-for="(log, index) in logList"
+          :key="index"
+          :type="log.type"
+          :closable="false"
+          class="!mb-2"
+        >
+          <template #title>
+            <div class="flex items-start gap-2">
+              <span class="text-xs opacity-70 whitespace-nowrap">{{ log.time }}</span>
+              <span class="flex-1">{{ log.message }}</span>
+            </div>
+          </template>
+        </ElAlert>
+
+        <ElEmpty v-if="logList.length === 0" description="TạmvôNhatKyGhi chép" :image-size="100" />
+      </div>
+    </ElCard>
+  </div>
+</template>
 
 <style scoped>
 @reference '@styles/core/tailwind.css';

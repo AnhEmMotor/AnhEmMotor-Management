@@ -1,3 +1,410 @@
+<script setup lang="ts">
+import { formatDateOnly } from '@/common/utils/date';
+
+import { ref, computed, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import { ElMessage, ElLoading, ElMessageBox } from 'element-plus';
+import type { Booking } from '@/api/sales';
+import { BookingApi } from '@/api/sales';
+import { BookingAppointmentApi } from '@/api/booking-appointment.api';
+import { fetchGetUserList } from '@/api/auth/system-manage.api';
+import { fetchGetLeadList, fetchAssignLead } from '@/api/customer';
+import { EmployeeApi } from '@/api/operations/employee.api';
+
+defineOptions({ name: 'BookingCalendar' });
+
+const router = useRouter();
+const currentDate = ref(new Date());
+const dialogVisible = ref(false);
+const dialogTitle = ref('Đặt lịch mới');
+const editingBookingId = ref<number | null>(null);
+const activeBooking = ref<any>(null);
+
+const dayListDialogVisible = ref(false);
+const selectedDay = ref('');
+const selectedDayFormatted = computed(() => {
+  if (!selectedDay.value) return '';
+  const parts = selectedDay.value.split('-');
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+});
+const selectedDayBookings = computed(() => {
+  if (!selectedDay.value) return [];
+  return bookings.value.filter((b) => b.date === selectedDay.value);
+});
+
+const isAdmin = computed(() => true);
+
+const linkedLead = ref<{ id: number | null; assignedToId: string | null }>({
+  id: null,
+  assignedToId: null,
+});
+const linkedTechnician = ref<{ id: number | null; name: string | null }>({
+  id: null,
+  name: null,
+});
+
+const isWorkshopType = computed(() => {
+  return bookingForm.value.type === 'RepairService' || bookingForm.value.type === 'WarrantyService';
+});
+
+const salesList = ref<{ id: string; name: string }[]>([]);
+
+const fetchSalesList = async () => {
+  try {
+    const res = await fetchGetUserList({ Page: 1, PageSize: 100 });
+    const users = ((res as any).items ?? (res as any).records ?? []) as any[];
+    salesList.value = users.map((user: any) => ({
+      id: String(user.id),
+      name: user.fullName || user.username || user.email || String(user.id),
+    }));
+  } catch {
+    salesList.value = [];
+  }
+};
+
+const handleAssignSalesperson = async (val: string | null) => {
+  if (!linkedLead.value.id) return;
+  const loading = ElLoading.service({
+    lock: true,
+    text: 'Đang phân công nhân viên phụ trách...',
+    background: 'rgba(0,0,0,0.7)',
+  });
+  try {
+    await fetchAssignLead(linkedLead.value.id, val || '');
+    ElMessage.success('Phân công nhân viên kinh doanh thành công');
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Lỗi khi phân công nhân viên');
+  } finally {
+    loading.close();
+  }
+};
+
+const goToWorkshopCalendar = () => {
+  dialogVisible.value = false;
+  router.push('/factory/workshop/appointments');
+};
+
+const bookingForm = ref({
+  customerName: '',
+  phone: '',
+  email: '',
+  time: '09:00',
+  date: '',
+  type: 'TestDrive',
+  content: '',
+  status: 'Pending',
+  location: '',
+});
+
+const typeOptions = [
+  { value: 'TestDrive', label: 'Lái thử' },
+  { value: 'Consulting', label: 'Tư vấn' },
+  { value: 'RepairService', label: 'Sửa chữa' },
+  { value: 'WarrantyService', label: 'Bảo hành' },
+];
+
+const bookings = ref<any[]>([]);
+
+const calendarMonthLabel = computed(() => {
+  const d = currentDate.value;
+  return `Tháng ${String(d.getMonth() + 1).padStart(2, '0')} / ${d.getFullYear()}`;
+});
+
+const prevMonth = () => {
+  const d = new Date(currentDate.value);
+  d.setMonth(d.getMonth() - 1);
+  currentDate.value = d;
+};
+
+const nextMonth = () => {
+  const d = new Date(currentDate.value);
+  d.setMonth(d.getMonth() + 1);
+  currentDate.value = d;
+};
+
+const isToday = (day: string) => day === formatDateOnly(new Date());
+
+const fetchBookings = async () => {
+  try {
+    const res = await BookingApi.getList();
+    bookings.value = (res || []).map((b: Booking) => {
+      const dt = new Date(b.preferredDate);
+      const dateStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      const timeStr = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+      return {
+        ...b,
+        customerName: b.fullName,
+        phone: b.phoneNumber,
+        email: b.email,
+        time: timeStr,
+        date: dateStr,
+        type: b.bookingType,
+        typeLabel:
+          b.bookingType === 'TestDrive'
+            ? 'Lái thử'
+            : b.bookingType === 'Consulting'
+              ? 'Tư vấn'
+              : b.bookingType === 'RepairService'
+                ? 'Sửa chữa'
+                : b.bookingType === 'WarrantyService'
+                  ? 'Bảo hành'
+                  : b.bookingType === 'Maintenance'
+                    ? 'Bảo trì'
+                    : 'Tư vấn',
+        content: b.note || '',
+      };
+    });
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Lỗi khi tải danh sách đặt lịch');
+  }
+};
+
+const technicianList = ref<{ id: number; name: string }[]>([]);
+
+const loadTechnicianList = async () => {
+  try {
+    const res = await EmployeeApi.getList();
+    const items = (res as any).items || (res as any).records || [];
+    technicianList.value = items
+      .filter((e: any) => {
+        const pos = (e.positionName || e.position || '').toLowerCase();
+        return pos.includes('kỹ thuật') || pos.includes('thợ') || pos.includes('technician');
+      })
+      .map((e: any) => ({
+        id: e.id,
+        name: e.fullName || e.name || String(e.id),
+      }));
+  } catch {
+    technicianList.value = [];
+  }
+};
+
+onMounted(() => {
+  fetchBookings();
+  fetchSalesList();
+  loadTechnicianList();
+});
+
+const PENDING_PAGE_SIZE = 10;
+const pendingPage = ref(1);
+
+const pendingBookings = computed(() =>
+  bookings.value.filter((b) => b.status === 'Pending').sort((a, b) => a.time.localeCompare(b.time))
+);
+const pendingBookingsPaged = computed(() => {
+  const start = (pendingPage.value - 1) * PENDING_PAGE_SIZE;
+  return pendingBookings.value.slice(start, start + PENDING_PAGE_SIZE);
+});
+const pendingTotalPages = computed(() =>
+  Math.max(1, Math.ceil(pendingBookings.value.length / PENDING_PAGE_SIZE))
+);
+const isEditing = computed(() => !!editingBookingId.value);
+
+const getBookings = (day: string) => bookings.value.filter((b) => b.date === day);
+
+const getBookingPillClass = (booking: any) => {
+  if (booking.status === 'Pending') return 'pill-pending';
+  if (booking.type === 'TestDrive') return 'pill-testdrive';
+  if (booking.type === 'RepairService') return 'pill-repair';
+  if (booking.type === 'WarrantyService') return 'pill-warranty';
+  return 'pill-default';
+};
+
+const getBookingClasses = (booking: any) => {
+  if (booking.status === 'Pending')
+    return 'bg-amber-50 border-amber-200 text-amber-600 dark:bg-amber-950/20 dark:border-amber-800 dark:text-amber-300';
+  if (booking.type === 'TestDrive')
+    return 'bg-blue-50 border-blue-200 text-blue-600 dark:bg-blue-950/20 dark:border-blue-800 dark:text-blue-300';
+  if (booking.type === 'RepairService')
+    return 'bg-orange-50 border-orange-200 text-orange-600 dark:bg-orange-950/20 dark:border-orange-800 dark:text-orange-300';
+  if (booking.type === 'WarrantyService')
+    return 'bg-purple-50 border-purple-200 text-purple-600 dark:bg-purple-950/20 dark:border-purple-800 dark:text-purple-300';
+  return 'bg-slate-50 border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300';
+};
+
+const handleCellClick = (day: string) => {
+  selectedDay.value = day;
+  dayListDialogVisible.value = true;
+};
+
+const openNewBookingFormForSelectedDay = () => {
+  dayListDialogVisible.value = false;
+  dialogTitle.value = 'Đặt lịch mới';
+  editingBookingId.value = null;
+  bookingForm.value = {
+    customerName: '',
+    phone: '',
+    email: '',
+    time: '09:00',
+    date: selectedDay.value,
+    type: 'TestDrive',
+    content: '',
+    status: 'Pending',
+    location: '',
+  };
+  dialogVisible.value = true;
+};
+
+const viewBookingFromDayList = (booking: any) => {
+  dayListDialogVisible.value = false;
+  handleBookingClick(booking);
+};
+
+const getBookingBadgeClass = (booking: any) => {
+  if (booking.type === 'TestDrive')
+    return 'bg-blue-50 text-blue-600 dark:bg-blue-950/20 dark:text-blue-400';
+  if (booking.type === 'RepairService')
+    return 'bg-orange-50 text-orange-600 dark:bg-orange-950/20 dark:text-orange-400';
+  if (booking.type === 'WarrantyService')
+    return 'bg-purple-50 text-purple-600 dark:bg-purple-950/20 dark:text-purple-400';
+  return 'bg-slate-50 text-slate-600 dark:bg-slate-950/20 dark:text-slate-400';
+};
+
+const handleCreateNew = () => handleCellClick(formatDateOnly(new Date()));
+
+const handleBookingClick = async (booking: any) => {
+  activeBooking.value = booking;
+  dialogTitle.value = 'Chi tiết lịch hẹn';
+  editingBookingId.value = booking.id;
+  bookingForm.value = { ...booking };
+  dialogVisible.value = true;
+
+  linkedLead.value = { id: null, assignedToId: null };
+
+  const bookingPhone = booking.phone || booking.phoneNumber;
+  if (bookingPhone) {
+    try {
+      const res = await fetchGetLeadList();
+      const leads = (
+        Array.isArray(res) ? res : ((res as any).items ?? (res as any).records ?? [])
+      ) as any[];
+      const exactLead = leads.find((l: any) => l.phoneNumber === bookingPhone);
+      if (exactLead) {
+        linkedLead.value = {
+          id: exactLead.id,
+          assignedToId: exactLead.assignedToId || null,
+        };
+      }
+    } catch (err) {
+      console.error('Lỗi khi truy vấn Lead liên kết:', err);
+    }
+  }
+};
+
+const confirmBooking = async (booking: any) => {
+  if (!booking) return;
+  const loading = ElLoading.service({
+    lock: true,
+    text: 'Đang xác nhận & gửi thông báo...',
+    background: 'rgba(0,0,0,0.7)',
+  });
+  try {
+    await BookingApi.confirm(booking.id);
+    ElMessage.success(`Đã xác nhận và gửi thông báo tới ${booking.customerName}`);
+    await fetchBookings();
+    dialogVisible.value = false;
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Lỗi khi xác nhận');
+  } finally {
+    loading.close();
+  }
+};
+
+const handleSaveBooking = async () => {
+  if (!bookingForm.value.customerName) return ElMessage.warning('Vui lòng nhập tên khách hàng.');
+  if (!bookingForm.value.phone) return ElMessage.warning('Vui lòng nhập số điện thoại.');
+  if (!bookingForm.value.date) return ElMessage.warning('Vui lòng chọn ngày hẹn.');
+
+  const hasOverlap = bookings.value.some(
+    (b) =>
+      b.date === bookingForm.value.date &&
+      b.time === bookingForm.value.time &&
+      b.status !== 'Cancelled' &&
+      b.id !== editingBookingId.value
+  );
+  if (hasOverlap) {
+    return ElMessage.error('Thời gian đặt lịch này đã bị trùng với lịch hẹn khác.');
+  }
+
+  if (isEditing.value) {
+    if (!isAdmin.value) return ElMessage.warning('Chỉ Admin mới được chỉnh sửa.');
+    try {
+      const dt = new Date(`${bookingForm.value.date}T${bookingForm.value.time}`);
+      await BookingApi.update(editingBookingId.value!, {
+        id: editingBookingId.value!,
+        fullName: bookingForm.value.customerName,
+        phoneNumber: bookingForm.value.phone,
+        email: bookingForm.value.email || '',
+        preferredDate: dt.toISOString(),
+        note: bookingForm.value.content,
+        bookingType: bookingForm.value.type,
+        location: 'Showroom',
+        status: bookingForm.value.status,
+      });
+      ElMessage.success('Cập nhật thành công');
+      await fetchBookings();
+      dialogVisible.value = false;
+    } catch (err: any) {
+      ElMessage.error(err.message || 'Lỗi cập nhật');
+    }
+    return;
+  }
+
+  const workshopTypes = ['RepairService', 'WarrantyService'];
+  const typeLabel = typeOptions.find((t) => t.value === bookingForm.value.type)?.label ?? 'mới';
+
+  try {
+    await BookingApi.create({
+      fullName: bookingForm.value.customerName,
+      phoneNumber: bookingForm.value.phone,
+      email: bookingForm.value.email || '',
+      preferredDate: new Date(`${bookingForm.value.date}T${bookingForm.value.time}`).toISOString(),
+      note: bookingForm.value.content,
+      bookingType: bookingForm.value.type,
+      location: 'Showroom',
+    });
+
+    if (workshopTypes.includes(bookingForm.value.type)) {
+      try {
+        await BookingAppointmentApi.create({
+          fullName: bookingForm.value.customerName,
+          phone: bookingForm.value.phone,
+          email: bookingForm.value.email || undefined,
+          serviceType: bookingForm.value.type,
+          preferredDate: new Date(
+            `${bookingForm.value.date}T${bookingForm.value.time}`
+          ).toISOString(),
+          notes: bookingForm.value.content,
+        });
+      } catch {}
+    }
+
+    ElMessage.success(`Đã tạo lịch ${typeLabel}`);
+    await fetchBookings();
+    dialogVisible.value = false;
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Lỗi tạo lịch hẹn');
+  }
+};
+
+const handleDeleteBooking = async () => {
+  if (!isAdmin.value) return ElMessage.warning('Chỉ Admin mới được hủy lịch.');
+  try {
+    await ElMessageBox.confirm('Hủy lịch hẹn này?', 'Xác nhận', {
+      confirmButtonText: 'Đồng ý',
+      cancelButtonText: 'Bỏ',
+      type: 'warning',
+    });
+    await BookingApi.delete(editingBookingId.value!);
+    ElMessage.success('Đã hủy lịch');
+    await fetchBookings();
+    dialogVisible.value = false;
+  } catch (err: any) {
+    if (err !== 'cancel') ElMessage.error(err.message || 'Lỗi hủy lịch');
+  }
+};
+</script>
+
 <template>
   <div
     class="resp-page customer-booking-page flex flex-col h-screen bg-[#F8FAFC] dark:bg-[#020617] text-[#0F172A] dark:text-[#E2E8F0]"
@@ -615,411 +1022,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import { ElMessage, ElLoading, ElMessageBox } from 'element-plus';
-import { BookingApi, Booking } from '@/api/sales';
-import { BookingAppointmentApi } from '@/api/booking-appointment.api';
-import { fetchGetUserList } from '@/api/auth/system-manage.api';
-import { fetchGetLeadList, fetchAssignLead } from '@/api/customer';
-import { EmployeeApi } from '@/api/operations/employee.api';
-
-defineOptions({ name: 'BookingCalendar' });
-
-const router = useRouter();
-const currentDate = ref(new Date());
-const dialogVisible = ref(false);
-const dialogTitle = ref('Đặt lịch mới');
-const editingBookingId = ref<number | null>(null);
-const activeBooking = ref<any>(null);
-
-const dayListDialogVisible = ref(false);
-const selectedDay = ref('');
-const selectedDayFormatted = computed(() => {
-  if (!selectedDay.value) return '';
-  const parts = selectedDay.value.split('-');
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
-});
-const selectedDayBookings = computed(() => {
-  if (!selectedDay.value) return [];
-  return bookings.value.filter((b) => b.date === selectedDay.value);
-});
-
-const isAdmin = computed(() => true);
-
-const linkedLead = ref<{ id: number | null; assignedToId: string | null }>({
-  id: null,
-  assignedToId: null,
-});
-const linkedTechnician = ref<{ id: number | null; name: string | null }>({
-  id: null,
-  name: null,
-});
-
-const isWorkshopType = computed(() => {
-  return bookingForm.value.type === 'RepairService' || bookingForm.value.type === 'WarrantyService';
-});
-
-const salesList = ref<{ id: string; name: string }[]>([]);
-
-const fetchSalesList = async () => {
-  try {
-    const res = await fetchGetUserList({ Page: 1, PageSize: 100 });
-    const users = ((res as any).items ?? (res as any).records ?? []) as any[];
-    salesList.value = users.map((user: any) => ({
-      id: String(user.id),
-      name: user.fullName || user.username || user.email || String(user.id),
-    }));
-  } catch {
-    salesList.value = [];
-  }
-};
-
-const handleAssignSalesperson = async (val: string | null) => {
-  if (!linkedLead.value.id) return;
-  const loading = ElLoading.service({
-    lock: true,
-    text: 'Đang phân công nhân viên phụ trách...',
-    background: 'rgba(0,0,0,0.7)',
-  });
-  try {
-    await fetchAssignLead(linkedLead.value.id, val || '');
-    ElMessage.success('Phân công nhân viên kinh doanh thành công');
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Lỗi khi phân công nhân viên');
-  } finally {
-    loading.close();
-  }
-};
-
-const goToWorkshopCalendar = () => {
-  dialogVisible.value = false;
-  router.push('/factory/workshop/appointments');
-};
-
-const bookingForm = ref({
-  customerName: '',
-  phone: '',
-  email: '',
-  time: '09:00',
-  date: '',
-  type: 'TestDrive',
-  content: '',
-  status: 'Pending',
-  location: '',
-});
-
-const typeOptions = [
-  { value: 'TestDrive', label: 'Lái thử' },
-  { value: 'Consulting', label: 'Tư vấn' },
-  { value: 'RepairService', label: 'Sửa chữa' },
-  { value: 'WarrantyService', label: 'Bảo hành' },
-];
-
-const bookings = ref<any[]>([]);
-
-const calendarMonthLabel = computed(() => {
-  const d = currentDate.value;
-  return `Tháng ${String(d.getMonth() + 1).padStart(2, '0')} / ${d.getFullYear()}`;
-});
-
-const prevMonth = () => {
-  const d = new Date(currentDate.value);
-  d.setMonth(d.getMonth() - 1);
-  currentDate.value = d;
-};
-
-const nextMonth = () => {
-  const d = new Date(currentDate.value);
-  d.setMonth(d.getMonth() + 1);
-  currentDate.value = d;
-};
-
-const isToday = (day: string) => day === new Date().toISOString().split('T')[0];
-
-const fetchBookings = async () => {
-  try {
-    const res = await BookingApi.getList();
-    bookings.value = (res || []).map((b: Booking) => {
-      const dt = new Date(b.preferredDate);
-      const dateStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-      const timeStr = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
-      return {
-        ...b,
-        customerName: b.fullName,
-        phone: b.phoneNumber,
-        email: b.email,
-        time: timeStr,
-        date: dateStr,
-        type: b.bookingType,
-        typeLabel:
-          b.bookingType === 'TestDrive'
-            ? 'Lái thử'
-            : b.bookingType === 'Consulting'
-              ? 'Tư vấn'
-              : b.bookingType === 'RepairService'
-                ? 'Sửa chữa'
-                : b.bookingType === 'WarrantyService'
-                  ? 'Bảo hành'
-                  : b.bookingType === 'Maintenance'
-                    ? 'Bảo trì'
-                    : 'Tư vấn',
-        content: b.note || '',
-      };
-    });
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Lỗi khi tải danh sách đặt lịch');
-  }
-};
-
-const technicianList = ref<{ id: number; name: string }[]>([]);
-
-const loadTechnicianList = async () => {
-  try {
-    const res = await EmployeeApi.getList();
-    const items = (res as any).items || (res as any).records || [];
-    technicianList.value = items
-      .filter((e: any) => {
-        const pos = (e.positionName || e.position || '').toLowerCase();
-        return pos.includes('kỹ thuật') || pos.includes('thợ') || pos.includes('technician');
-      })
-      .map((e: any) => ({
-        id: e.id,
-        name: e.fullName || e.name || String(e.id),
-      }));
-  } catch {
-    technicianList.value = [];
-  }
-};
-
-onMounted(() => {
-  fetchBookings();
-  fetchSalesList();
-  loadTechnicianList();
-});
-
-const PENDING_PAGE_SIZE = 10;
-const pendingPage = ref(1);
-
-const pendingBookings = computed(() =>
-  bookings.value.filter((b) => b.status === 'Pending').sort((a, b) => a.time.localeCompare(b.time))
-);
-const pendingBookingsPaged = computed(() => {
-  const start = (pendingPage.value - 1) * PENDING_PAGE_SIZE;
-  return pendingBookings.value.slice(start, start + PENDING_PAGE_SIZE);
-});
-const pendingTotalPages = computed(() =>
-  Math.max(1, Math.ceil(pendingBookings.value.length / PENDING_PAGE_SIZE))
-);
-const isEditing = computed(() => !!editingBookingId.value);
-
-const getBookings = (day: string) => bookings.value.filter((b) => b.date === day);
-
-const getBookingPillClass = (booking: any) => {
-  if (booking.status === 'Pending') return 'pill-pending';
-  if (booking.type === 'TestDrive') return 'pill-testdrive';
-  if (booking.type === 'RepairService') return 'pill-repair';
-  if (booking.type === 'WarrantyService') return 'pill-warranty';
-  return 'pill-default';
-};
-
-const getBookingClasses = (booking: any) => {
-  if (booking.status === 'Pending')
-    return 'bg-amber-50 border-amber-200 text-amber-600 dark:bg-amber-950/20 dark:border-amber-800 dark:text-amber-300';
-  if (booking.type === 'TestDrive')
-    return 'bg-blue-50 border-blue-200 text-blue-600 dark:bg-blue-950/20 dark:border-blue-800 dark:text-blue-300';
-  if (booking.type === 'RepairService')
-    return 'bg-orange-50 border-orange-200 text-orange-600 dark:bg-orange-950/20 dark:border-orange-800 dark:text-orange-300';
-  if (booking.type === 'WarrantyService')
-    return 'bg-purple-50 border-purple-200 text-purple-600 dark:bg-purple-950/20 dark:border-purple-800 dark:text-purple-300';
-  return 'bg-slate-50 border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300';
-};
-
-const handleCellClick = (day: string) => {
-  selectedDay.value = day;
-  dayListDialogVisible.value = true;
-};
-
-const openNewBookingFormForSelectedDay = () => {
-  dayListDialogVisible.value = false;
-  dialogTitle.value = 'Đặt lịch mới';
-  editingBookingId.value = null;
-  bookingForm.value = {
-    customerName: '',
-    phone: '',
-    email: '',
-    time: '09:00',
-    date: selectedDay.value,
-    type: 'TestDrive',
-    content: '',
-    status: 'Pending',
-    location: '',
-  };
-  dialogVisible.value = true;
-};
-
-const viewBookingFromDayList = (booking: any) => {
-  dayListDialogVisible.value = false;
-  handleBookingClick(booking);
-};
-
-const getBookingBadgeClass = (booking: any) => {
-  if (booking.type === 'TestDrive')
-    return 'bg-blue-50 text-blue-600 dark:bg-blue-950/20 dark:text-blue-400';
-  if (booking.type === 'RepairService')
-    return 'bg-orange-50 text-orange-600 dark:bg-orange-950/20 dark:text-orange-400';
-  if (booking.type === 'WarrantyService')
-    return 'bg-purple-50 text-purple-600 dark:bg-purple-950/20 dark:text-purple-400';
-  return 'bg-slate-50 text-slate-600 dark:bg-slate-950/20 dark:text-slate-400';
-};
-
-const handleCreateNew = () => handleCellClick(new Date().toISOString().split('T')[0]);
-
-const handleBookingClick = async (booking: any) => {
-  activeBooking.value = booking;
-  dialogTitle.value = 'Chi tiết lịch hẹn';
-  editingBookingId.value = booking.id;
-  bookingForm.value = { ...booking };
-  dialogVisible.value = true;
-
-  linkedLead.value = { id: null, assignedToId: null };
-
-  const bookingPhone = booking.phone || booking.phoneNumber;
-  if (bookingPhone) {
-    try {
-      const res = await fetchGetLeadList();
-      const leads = (
-        Array.isArray(res) ? res : ((res as any).items ?? (res as any).records ?? [])
-      ) as any[];
-      const exactLead = leads.find((l: any) => l.phoneNumber === bookingPhone);
-      if (exactLead) {
-        linkedLead.value = {
-          id: exactLead.id,
-          assignedToId: exactLead.assignedToId || null,
-        };
-      }
-    } catch (err) {
-      console.error('Lỗi khi truy vấn Lead liên kết:', err);
-    }
-  }
-};
-
-const confirmBooking = async (booking: any) => {
-  if (!booking) return;
-  const loading = ElLoading.service({
-    lock: true,
-    text: 'Đang xác nhận & gửi thông báo...',
-    background: 'rgba(0,0,0,0.7)',
-  });
-  try {
-    await BookingApi.confirm(booking.id);
-    ElMessage.success(`Đã xác nhận và gửi thông báo tới ${booking.customerName}`);
-    await fetchBookings();
-    dialogVisible.value = false;
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Lỗi khi xác nhận');
-  } finally {
-    loading.close();
-  }
-};
-
-const handleSaveBooking = async () => {
-  if (!bookingForm.value.customerName) return ElMessage.warning('Vui lòng nhập tên khách hàng.');
-  if (!bookingForm.value.phone) return ElMessage.warning('Vui lòng nhập số điện thoại.');
-  if (!bookingForm.value.date) return ElMessage.warning('Vui lòng chọn ngày hẹn.');
-
-  const hasOverlap = bookings.value.some(
-    (b) =>
-      b.date === bookingForm.value.date &&
-      b.time === bookingForm.value.time &&
-      b.status !== 'Cancelled' &&
-      b.id !== editingBookingId.value
-  );
-  if (hasOverlap) {
-    return ElMessage.error('Thời gian đặt lịch này đã bị trùng với lịch hẹn khác.');
-  }
-
-  if (isEditing.value) {
-    if (!isAdmin.value) return ElMessage.warning('Chỉ Admin mới được chỉnh sửa.');
-    try {
-      const dt = new Date(`${bookingForm.value.date}T${bookingForm.value.time}`);
-      await BookingApi.update(editingBookingId.value!, {
-        id: editingBookingId.value!,
-        fullName: bookingForm.value.customerName,
-        phoneNumber: bookingForm.value.phone,
-        email: bookingForm.value.email || '',
-        preferredDate: dt.toISOString(),
-        note: bookingForm.value.content,
-        bookingType: bookingForm.value.type,
-        location: 'Showroom',
-        status: bookingForm.value.status,
-      });
-      ElMessage.success('Cập nhật thành công');
-      await fetchBookings();
-      dialogVisible.value = false;
-    } catch (err: any) {
-      ElMessage.error(err.message || 'Lỗi cập nhật');
-    }
-    return;
-  }
-
-  const workshopTypes = ['RepairService', 'WarrantyService'];
-  const typeLabel = typeOptions.find((t) => t.value === bookingForm.value.type)?.label ?? 'mới';
-
-  try {
-    await BookingApi.create({
-      fullName: bookingForm.value.customerName,
-      phoneNumber: bookingForm.value.phone,
-      email: bookingForm.value.email || '',
-      preferredDate: new Date(`${bookingForm.value.date}T${bookingForm.value.time}`).toISOString(),
-      note: bookingForm.value.content,
-      bookingType: bookingForm.value.type,
-      location: 'Showroom',
-    });
-
-    if (workshopTypes.includes(bookingForm.value.type)) {
-      try {
-        await BookingAppointmentApi.create({
-          fullName: bookingForm.value.customerName,
-          phone: bookingForm.value.phone,
-          email: bookingForm.value.email || undefined,
-          serviceType: bookingForm.value.type,
-          preferredDate: new Date(
-            `${bookingForm.value.date}T${bookingForm.value.time}`
-          ).toISOString(),
-          notes: bookingForm.value.content,
-        });
-      } catch {
-      }
-    }
-
-    ElMessage.success(`Đã tạo lịch ${typeLabel}`);
-    await fetchBookings();
-    dialogVisible.value = false;
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Lỗi tạo lịch hẹn');
-  }
-};
-
-const handleDeleteBooking = async () => {
-  if (!isAdmin.value) return ElMessage.warning('Chỉ Admin mới được hủy lịch.');
-  try {
-    await ElMessageBox.confirm('Hủy lịch hẹn này?', 'Xác nhận', {
-      confirmButtonText: 'Đồng ý',
-      cancelButtonText: 'Bỏ',
-      type: 'warning',
-    });
-    await BookingApi.delete(editingBookingId.value!);
-    ElMessage.success('Đã hủy lịch');
-    await fetchBookings();
-    dialogVisible.value = false;
-  } catch (err: any) {
-    if (err !== 'cancel') ElMessage.error(err.message || 'Lỗi hủy lịch');
-  }
-};
-</script>
 
 <style lang="scss" scoped>
 .customer-booking-page {

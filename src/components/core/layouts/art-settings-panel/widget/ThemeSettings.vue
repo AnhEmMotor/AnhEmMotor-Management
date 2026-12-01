@@ -1,3 +1,15 @@
+<script setup lang="ts">
+import SectionTitle from './SectionTitle.vue';
+import { useSettingStore } from '@/application/store/setting';
+import { useSettingsConfig } from '../composables/useSettingsConfig';
+import { useTheme } from '@/common/composables/useTheme';
+
+const settingStore = useSettingStore();
+const { systemThemeMode } = storeToRefs(settingStore);
+const { configOptions } = useSettingsConfig();
+const { switchThemeStyles } = useTheme();
+</script>
+
 <template>
   <SectionTitle :title="$t('setting.theme.title')" />
   <div class="setting-box-wrap">
@@ -14,15 +26,3 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import SectionTitle from './SectionTitle.vue';
-import { useSettingStore } from '@/application/store/setting';
-import { useSettingsConfig } from '../composables/useSettingsConfig';
-import { useTheme } from '@/common/composables/useTheme';
-
-const settingStore = useSettingStore();
-const { systemThemeMode } = storeToRefs(settingStore);
-const { configOptions } = useSettingsConfig();
-const { switchThemeStyles } = useTheme();
-</script>

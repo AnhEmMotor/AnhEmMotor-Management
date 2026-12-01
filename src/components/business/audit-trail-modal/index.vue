@@ -1,3 +1,116 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import dayjs from 'dayjs';
+import { AuditTrailApi, type AuditLogItem } from '@/api/operations';
+import { ElMessage } from 'element-plus';
+import { Right } from '@element-plus/icons-vue';
+
+const props = defineProps<{
+  visible: boolean;
+  recordId: number | null | undefined;
+  type: 'inventory-receipt' | 'output' | 'supplier-debt-settlement' | 'purchase-request';
+}>();
+
+defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+}>();
+
+const loading = ref(false);
+const logs = ref<AuditLogItem[]>([]);
+
+const fetchData = async () => {
+  if (!props.recordId) return;
+
+  loading.value = true;
+  logs.value = [];
+
+  try {
+    let res: AuditLogItem[] = [];
+
+    switch (props.type) {
+      case 'inventory-receipt':
+        res = await AuditTrailApi.getInventoryReceiptLogs(props.recordId);
+        break;
+      case 'output':
+        res = await AuditTrailApi.getOutputLogs(props.recordId);
+        break;
+      case 'supplier-debt-settlement':
+        res = await AuditTrailApi.getSupplierDebtSettlementLogs(props.recordId);
+        break;
+      case 'purchase-request':
+        res = await AuditTrailApi.getPurchaseRequestLogs(props.recordId);
+        break;
+    }
+
+    logs.value = res || [];
+  } catch (error) {
+    console.error('Lỗi khi tải lịch sử:', error);
+    ElMessage.error('Không thể tải lịch sử chỉnh sửa');
+  } finally {
+    loading.value = false;
+  }
+};
+
+const formatDate = (dateString?: string) => {
+  if (!dateString) return '';
+  return dayjs(dateString).format('DD/MM/YYYY HH:mm:ss');
+};
+
+const formatValue = (val: any) => {
+  if (val === null || val === undefined || val === '') return 'Trống';
+  if (typeof val === 'boolean') return val ? 'Có' : 'Không';
+  return val;
+};
+
+const getActionType = (action: string) => {
+  if (!action) return 'info';
+  const act = action.toLowerCase();
+  if (act.includes('add') || act.includes('create') || act.includes('thêm')) return 'success';
+  if (
+    act.includes('update') ||
+    act.includes('edit') ||
+    act.includes('sửa') ||
+    act.includes('cập nhật')
+  )
+    return 'warning';
+  if (act.includes('delete') || act.includes('remove') || act.includes('xóa')) return 'danger';
+  return 'primary';
+};
+
+const getActionName = (action: string) => {
+  if (!action) return 'Thao tác';
+  const act = action.toLowerCase();
+  if (act === 'add' || act === 'create') return 'Thêm mới';
+  if (act === 'update' || act === 'edit') return 'Cập nhật';
+  if (act === 'delete' || act === 'remove') return 'Xóa';
+  return action;
+};
+
+const formatCurrencyForTable = (val: number | string) => {
+  if (val === null || val === undefined) return '0';
+  const num = typeof val === 'string' ? parseFloat(val) : val;
+  return num.toLocaleString('vi-VN');
+};
+
+const getPaidAmount = (log: any) => {
+  const change = log.changes?.find((c: any) => c.field === 'Số tiền');
+  if (change) {
+    const oldAmount = typeof change.oldValue === 'number' ? change.oldValue : 0;
+    const newAmount = typeof change.newValue === 'number' ? change.newValue : 0;
+    return newAmount - oldAmount;
+  }
+  return 0;
+};
+
+const getNewAmount = (log: any) => {
+  const change = log.changes?.find((c: any) => c.field === 'Số tiền');
+  if (change && typeof change.newValue === 'number') {
+    return change.newValue;
+  }
+  return 0;
+};
+</script>
+
 <template>
   <ElDialog
     :model-value="visible"
@@ -212,119 +325,6 @@
     </template>
   </ElDialog>
 </template>
-
-<script setup lang="ts">
-import { ref } from 'vue';
-import dayjs from 'dayjs';
-import { AuditTrailApi, type AuditLogItem } from '@/api/operations';
-import { ElMessage } from 'element-plus';
-import { Right } from '@element-plus/icons-vue';
-
-const props = defineProps<{
-  visible: boolean;
-  recordId: number | null | undefined;
-  type: 'inventory-receipt' | 'output' | 'supplier-debt-settlement' | 'purchase-request';
-}>();
-
-defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-}>();
-
-const loading = ref(false);
-const logs = ref<AuditLogItem[]>([]);
-
-const fetchData = async () => {
-  if (!props.recordId) return;
-
-  loading.value = true;
-  logs.value = [];
-
-  try {
-    let res: AuditLogItem[] = [];
-
-    switch (props.type) {
-      case 'inventory-receipt':
-        res = await AuditTrailApi.getInventoryReceiptLogs(props.recordId);
-        break;
-      case 'output':
-        res = await AuditTrailApi.getOutputLogs(props.recordId);
-        break;
-      case 'supplier-debt-settlement':
-        res = await AuditTrailApi.getSupplierDebtSettlementLogs(props.recordId);
-        break;
-      case 'purchase-request':
-        res = await AuditTrailApi.getPurchaseRequestLogs(props.recordId);
-        break;
-    }
-
-    logs.value = res || [];
-  } catch (error) {
-    console.error('Lỗi khi tải lịch sử:', error);
-    ElMessage.error('Không thể tải lịch sử chỉnh sửa');
-  } finally {
-    loading.value = false;
-  }
-};
-
-const formatDate = (dateString?: string) => {
-  if (!dateString) return '';
-  return dayjs(dateString).format('DD/MM/YYYY HH:mm:ss');
-};
-
-const formatValue = (val: any) => {
-  if (val === null || val === undefined || val === '') return 'Trống';
-  if (typeof val === 'boolean') return val ? 'Có' : 'Không';
-  return val;
-};
-
-const getActionType = (action: string) => {
-  if (!action) return 'info';
-  const act = action.toLowerCase();
-  if (act.includes('add') || act.includes('create') || act.includes('thêm')) return 'success';
-  if (
-    act.includes('update') ||
-    act.includes('edit') ||
-    act.includes('sửa') ||
-    act.includes('cập nhật')
-  )
-    return 'warning';
-  if (act.includes('delete') || act.includes('remove') || act.includes('xóa')) return 'danger';
-  return 'primary';
-};
-
-const getActionName = (action: string) => {
-  if (!action) return 'Thao tác';
-  const act = action.toLowerCase();
-  if (act === 'add' || act === 'create') return 'Thêm mới';
-  if (act === 'update' || act === 'edit') return 'Cập nhật';
-  if (act === 'delete' || act === 'remove') return 'Xóa';
-  return action;
-};
-
-const formatCurrencyForTable = (val: number | string) => {
-  if (val === null || val === undefined) return '0';
-  const num = typeof val === 'string' ? parseFloat(val) : val;
-  return num.toLocaleString('vi-VN');
-};
-
-const getPaidAmount = (log: any) => {
-  const change = log.changes?.find((c: any) => c.field === 'Số tiền');
-  if (change) {
-    const oldAmount = typeof change.oldValue === 'number' ? change.oldValue : 0;
-    const newAmount = typeof change.newValue === 'number' ? change.newValue : 0;
-    return newAmount - oldAmount;
-  }
-  return 0;
-};
-
-const getNewAmount = (log: any) => {
-  const change = log.changes?.find((c: any) => c.field === 'Số tiền');
-  if (change && typeof change.newValue === 'number') {
-    return change.newValue;
-  }
-  return 0;
-};
-</script>
 
 <style scoped>
 .audit-trail-modal :deep(.el-timeline-item__timestamp) {

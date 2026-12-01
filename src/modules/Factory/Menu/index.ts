@@ -1,4 +1,4 @@
-import { AppRouteRecord } from '@/types/router';
+import type { AppRouteRecord } from '@/types/router';
 import type { Component } from 'vue';
 import { Permissions } from '@/domain/constants/permissions';
 import { factoryManualRoutes } from '@/router/modules/factory-manual';

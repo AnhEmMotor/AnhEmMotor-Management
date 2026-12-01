@@ -1,3 +1,134 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue';
+import { ElMessage } from 'element-plus';
+import { fetchCreateLead, fetchUpdateLead } from '@/api/customer/lead.api';
+
+const props = defineProps<{
+  modelValue: boolean;
+  initialData?: any;
+}>();
+
+const emit = defineEmits(['update:modelValue', 'success']);
+
+const visible = ref(props.modelValue);
+watch(
+  () => props.modelValue,
+  (val) => (visible.value = val)
+);
+watch(visible, (val) => emit('update:modelValue', val));
+
+const form = ref({
+  id: null as number | null,
+  fullName: '',
+  phoneNumber: '',
+  email: '',
+  source: 'Store',
+  priority: 'High',
+  status: 'New',
+  interestedVehicle: '',
+  note: '',
+  gender: '',
+  birthday: '',
+  identificationNumber: '',
+  addressDetail: '',
+  ward: '',
+  province: '',
+  score: 0,
+  isVerified: false,
+});
+
+watch(
+  () => props.initialData,
+  (newData) => {
+    if (newData) {
+      form.value = {
+        id: newData.id ?? null,
+        fullName: newData.fullName ?? '',
+        phoneNumber: newData.phoneNumber ?? '',
+        email: newData.email ?? '',
+        source: newData.source ?? 'Store',
+        priority: newData.priority ?? 'High',
+        status: newData.status ?? 'New',
+        interestedVehicle: newData.interestedVehicle ?? '',
+        note: newData.note ?? '',
+        gender: newData.gender ?? '',
+        birthday: newData.birthday ?? '',
+        identificationNumber: newData.identificationNumber ?? '',
+        addressDetail: newData.addressDetail ?? '',
+        ward: newData.ward ?? '',
+        province: newData.province ?? '',
+        score: newData.score ?? 0,
+        isVerified: newData.isVerified ?? false,
+      };
+    } else {
+      form.value = {
+        id: null,
+        fullName: '',
+        phoneNumber: '',
+        email: '',
+        source: 'Store',
+        priority: 'High',
+        status: 'New',
+        interestedVehicle: '',
+        note: '',
+        gender: '',
+        birthday: '',
+        identificationNumber: '',
+        addressDetail: '',
+        ward: '',
+        province: '',
+        score: 0,
+        isVerified: false,
+      };
+    }
+  },
+  { immediate: true }
+);
+
+const handleSubmit = async () => {
+  if (!form.value.fullName || !form.value.phoneNumber) {
+    ElMessage.warning('Vui lòng nhập Tên và Số điện thoại');
+    return;
+  }
+
+  const payload = {
+    fullName: form.value.fullName,
+    phoneNumber: form.value.phoneNumber,
+    email: form.value.email,
+    source: form.value.source,
+    status: form.value.status,
+    interestedVehicle: form.value.interestedVehicle,
+    gender: form.value.gender,
+    birthday: form.value.birthday || null,
+    identificationNumber: form.value.identificationNumber,
+    addressDetail: form.value.addressDetail,
+    ward: form.value.ward,
+    province: form.value.province,
+    score: form.value.score,
+    isVerified: form.value.isVerified,
+  };
+
+  try {
+    if (form.value.id) {
+      await fetchUpdateLead(form.value.id, payload);
+      ElMessage.success('Đã cập nhật thông tin khách hàng!');
+    } else {
+      await fetchCreateLead(payload);
+      ElMessage.success('Đã thêm khách hàng mới vào hệ thống!');
+    }
+    emit('success', { ...form.value });
+    visible.value = false;
+  } catch (error: any) {
+    const msg =
+      error?.message ||
+      error?.data?.message ||
+      error?.data?.msg ||
+      'Lỗi khi lưu hồ sơ khách hàng. Vui lòng thử lại.';
+    ElMessage.error(msg);
+  }
+};
+</script>
+
 <template>
   <ElDialog
     v-model="visible"
@@ -144,137 +275,6 @@
     </template>
   </ElDialog>
 </template>
-
-<script setup lang="ts">
-import { ref, watch } from 'vue';
-import { ElMessage } from 'element-plus';
-import { fetchCreateLead, fetchUpdateLead } from '@/api/customer/lead.api';
-
-const props = defineProps<{
-  modelValue: boolean;
-  initialData?: any;
-}>();
-
-const emit = defineEmits(['update:modelValue', 'success']);
-
-const visible = ref(props.modelValue);
-watch(
-  () => props.modelValue,
-  (val) => (visible.value = val)
-);
-watch(visible, (val) => emit('update:modelValue', val));
-
-const form = ref({
-  id: null as number | null,
-  fullName: '',
-  phoneNumber: '',
-  email: '',
-  source: 'Store',
-  priority: 'High',
-  status: 'New',
-  interestedVehicle: '',
-  note: '',
-  gender: '',
-  birthday: '',
-  identificationNumber: '',
-  addressDetail: '',
-  ward: '',
-  province: '',
-  score: 0,
-  isVerified: false,
-});
-
-watch(
-  () => props.initialData,
-  (newData) => {
-    if (newData) {
-      form.value = {
-        id: newData.id ?? null,
-        fullName: newData.fullName ?? '',
-        phoneNumber: newData.phoneNumber ?? '',
-        email: newData.email ?? '',
-        source: newData.source ?? 'Store',
-        priority: newData.priority ?? 'High',
-        status: newData.status ?? 'New',
-        interestedVehicle: newData.interestedVehicle ?? '',
-        note: newData.note ?? '',
-        gender: newData.gender ?? '',
-        birthday: newData.birthday ?? '',
-        identificationNumber: newData.identificationNumber ?? '',
-        addressDetail: newData.addressDetail ?? '',
-        ward: newData.ward ?? '',
-        province: newData.province ?? '',
-        score: newData.score ?? 0,
-        isVerified: newData.isVerified ?? false,
-      };
-    } else {
-      form.value = {
-        id: null,
-        fullName: '',
-        phoneNumber: '',
-        email: '',
-        source: 'Store',
-        priority: 'High',
-        status: 'New',
-        interestedVehicle: '',
-        note: '',
-        gender: '',
-        birthday: '',
-        identificationNumber: '',
-        addressDetail: '',
-        ward: '',
-        province: '',
-        score: 0,
-        isVerified: false,
-      };
-    }
-  },
-  { immediate: true }
-);
-
-const handleSubmit = async () => {
-  if (!form.value.fullName || !form.value.phoneNumber) {
-    ElMessage.warning('Vui lòng nhập Tên và Số điện thoại');
-    return;
-  }
-
-  const payload = {
-    fullName: form.value.fullName,
-    phoneNumber: form.value.phoneNumber,
-    email: form.value.email,
-    source: form.value.source,
-    status: form.value.status,
-    interestedVehicle: form.value.interestedVehicle,
-    gender: form.value.gender,
-    birthday: form.value.birthday || null,
-    identificationNumber: form.value.identificationNumber,
-    addressDetail: form.value.addressDetail,
-    ward: form.value.ward,
-    province: form.value.province,
-    score: form.value.score,
-    isVerified: form.value.isVerified,
-  };
-
-  try {
-    if (form.value.id) {
-      await fetchUpdateLead(form.value.id, payload);
-      ElMessage.success('Đã cập nhật thông tin khách hàng!');
-    } else {
-      await fetchCreateLead(payload);
-      ElMessage.success('Đã thêm khách hàng mới vào hệ thống!');
-    }
-    emit('success', { ...form.value });
-    visible.value = false;
-  } catch (error: any) {
-    const msg =
-      error?.message ||
-      error?.data?.message ||
-      error?.data?.msg ||
-      'Lỗi khi lưu hồ sơ khách hàng. Vui lòng thử lại.';
-    ElMessage.error(msg);
-  }
-};
-</script>
 
 <style lang="scss" scoped>
 .premium-dialog {

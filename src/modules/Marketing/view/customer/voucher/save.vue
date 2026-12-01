@@ -1,3 +1,122 @@
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
+import { ElMessage } from 'element-plus';
+import type { FormInstance, FormRules } from 'element-plus';
+import { createVoucher, updateVoucher, getVoucherById } from '@/api/marketing/voucher.api';
+import { fetchGetLeadList } from '@/api/customer/lead.api';
+
+defineOptions({ name: 'CustomerVoucherSave' });
+
+const router = useRouter();
+const route = useRoute();
+const formRef = ref<FormInstance>();
+const isEdit = ref(false);
+const voucherId = ref<number | null>(null);
+const dateRange = ref<[string, string] | null>(null);
+
+const form = ref<any>({
+  code: '',
+  name: '',
+  applyFor: 'ALL',
+  channel: 'ALL',
+  type: 'PUBLIC',
+  discountType: 'PERCENT',
+  discountValue: 0,
+  maxDiscountAmount: undefined,
+  totalUsageLimit: 0,
+  usageLimitPerUser: 1,
+  assignedCustomers: [],
+});
+
+const leadOptions = ref<any[]>([]);
+const loadingLeads = ref(false);
+
+const goBack = () => {
+  router.push('/Marketing/customer/voucher');
+};
+
+const searchLeads = async (query: string) => {
+  loadingLeads.value = true;
+  try {
+    const res = await fetchGetLeadList({
+      Filters: query ? `search=${query}` : '',
+      PageSize: 20,
+    });
+    leadOptions.value = Array.isArray(res) ? res : (res as any).items || (res as any).records || [];
+  } catch (error) {
+    console.error('Failed to load leads', error);
+  } finally {
+    loadingLeads.value = false;
+  }
+};
+
+const handleSave = async () => {
+  if (
+    !form.value.code ||
+    !form.value.name ||
+    !dateRange.value ||
+    !dateRange.value[0] ||
+    !dateRange.value[1]
+  ) {
+    ElMessage.warning('Vui lòng nhập đầy đủ Mã, Tên và Thời hạn áp dụng!');
+    return;
+  }
+
+  const payload = {
+    ...form.value,
+    validFrom: new Date(dateRange.value[0]).toISOString(),
+    validTo: new Date(dateRange.value[1]).toISOString(),
+    applyFor: form.value.applyFor === 'ALL' ? 0 : form.value.applyFor === 'VEHICLE' ? 1 : 2,
+    channel: form.value.channel === 'ALL' ? 0 : form.value.channel === 'STORE' ? 1 : 2,
+    type: form.value.type === 'PUBLIC' ? 0 : 1,
+    discountType: form.value.discountType === 'PERCENT' ? 0 : 1,
+    assignedCustomerIds: form.value.type === 'PRIVATE' ? form.value.assignedCustomers : [],
+  };
+
+  try {
+    if (isEdit.value && voucherId.value) {
+      await updateVoucher(voucherId.value, payload);
+      ElMessage.success('Cập nhật voucher thành công!');
+    } else {
+      await createVoucher(payload);
+      ElMessage.success('Tạo voucher mới thành công!');
+    }
+    goBack();
+  } catch (error) {
+    ElMessage.error('Có lỗi xảy ra, vui lòng thử lại!');
+  }
+};
+
+onMounted(async () => {
+  searchLeads('');
+  const id = route.query.id;
+  if (id) {
+    isEdit.value = true;
+    voucherId.value = Number(id);
+    try {
+      const res: any = await getVoucherById(voucherId.value);
+      const data = res?.value ?? res?.data ?? res;
+      if (data) {
+        form.value = {
+          ...data,
+          applyFor: data.applyFor === 0 ? 'ALL' : data.applyFor === 1 ? 'VEHICLE' : 'PART',
+          channel: data.channel === 0 ? 'ALL' : data.channel === 1 ? 'STORE' : 'WEBSITE',
+          type: data.type === 0 ? 'PUBLIC' : 'PRIVATE',
+          discountType: data.discountType === 0 ? 'PERCENT' : 'AMOUNT',
+          assignedCustomers: data.assignedCustomerIds || [],
+        };
+        if (data.validFrom && data.validTo) {
+          dateRange.value = [data.validFrom, data.validTo];
+        }
+      }
+    } catch (e) {
+      ElMessage.error('Không thể lấy thông tin voucher');
+    }
+  }
+});
+</script>
+
 <template>
   <div
     class="resp-page voucher-save-page flex flex-col h-screen bg-[#F8F9FA] dark:bg-[#020617] overflow-hidden"
@@ -226,125 +345,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { ElMessage } from 'element-plus';
-import type { FormInstance, FormRules } from 'element-plus';
-import { createVoucher, updateVoucher, getVoucherById } from '@/api/marketing/voucher.api';
-import { fetchGetLeadList } from '@/api/customer/lead.api';
-
-defineOptions({ name: 'CustomerVoucherSave' });
-
-const router = useRouter();
-const route = useRoute();
-const formRef = ref<FormInstance>();
-const isEdit = ref(false);
-const voucherId = ref<number | null>(null);
-const dateRange = ref<[string, string] | null>(null);
-
-const form = ref<any>({
-  code: '',
-  name: '',
-  applyFor: 'ALL',
-  channel: 'ALL',
-  type: 'PUBLIC',
-  discountType: 'PERCENT',
-  discountValue: 0,
-  maxDiscountAmount: undefined,
-  totalUsageLimit: 0,
-  usageLimitPerUser: 1,
-  assignedCustomers: [],
-});
-
-const leadOptions = ref<any[]>([]);
-const loadingLeads = ref(false);
-
-const goBack = () => {
-  router.push('/Marketing/customer/voucher');
-};
-
-const searchLeads = async (query: string) => {
-  loadingLeads.value = true;
-  try {
-    const res = await fetchGetLeadList({
-      Filters: query ? `search=${query}` : '',
-      PageSize: 20,
-    });
-    leadOptions.value = Array.isArray(res) ? res : (res as any).items || (res as any).records || [];
-  } catch (error) {
-    console.error('Failed to load leads', error);
-  } finally {
-    loadingLeads.value = false;
-  }
-};
-
-const handleSave = async () => {
-  if (
-    !form.value.code ||
-    !form.value.name ||
-    !dateRange.value ||
-    !dateRange.value[0] ||
-    !dateRange.value[1]
-  ) {
-    ElMessage.warning('Vui lòng nhập đầy đủ Mã, Tên và Thời hạn áp dụng!');
-    return;
-  }
-
-  const payload = {
-    ...form.value,
-    validFrom: new Date(dateRange.value[0]).toISOString(),
-    validTo: new Date(dateRange.value[1]).toISOString(),
-    applyFor: form.value.applyFor === 'ALL' ? 0 : form.value.applyFor === 'VEHICLE' ? 1 : 2,
-    channel: form.value.channel === 'ALL' ? 0 : form.value.channel === 'STORE' ? 1 : 2,
-    type: form.value.type === 'PUBLIC' ? 0 : 1,
-    discountType: form.value.discountType === 'PERCENT' ? 0 : 1,
-    assignedCustomerIds: form.value.type === 'PRIVATE' ? form.value.assignedCustomers : [],
-  };
-
-  try {
-    if (isEdit.value && voucherId.value) {
-      await updateVoucher(voucherId.value, payload);
-      ElMessage.success('Cập nhật voucher thành công!');
-    } else {
-      await createVoucher(payload);
-      ElMessage.success('Tạo voucher mới thành công!');
-    }
-    goBack();
-  } catch (error) {
-    ElMessage.error('Có lỗi xảy ra, vui lòng thử lại!');
-  }
-};
-
-onMounted(async () => {
-  searchLeads('');
-  const id = route.query.id;
-  if (id) {
-    isEdit.value = true;
-    voucherId.value = Number(id);
-    try {
-      const res: any = await getVoucherById(voucherId.value);
-      const data = res?.value ?? res?.data ?? res;
-      if (data) {
-        form.value = {
-          ...data,
-          applyFor: data.applyFor === 0 ? 'ALL' : data.applyFor === 1 ? 'VEHICLE' : 'PART',
-          channel: data.channel === 0 ? 'ALL' : data.channel === 1 ? 'STORE' : 'WEBSITE',
-          type: data.type === 0 ? 'PUBLIC' : 'PRIVATE',
-          discountType: data.discountType === 0 ? 'PERCENT' : 'AMOUNT',
-          assignedCustomers: data.assignedCustomerIds || [],
-        };
-        if (data.validFrom && data.validTo) {
-          dateRange.value = [data.validFrom, data.validTo];
-        }
-      }
-    } catch (e) {
-      ElMessage.error('Không thể lấy thông tin voucher');
-    }
-  }
-});
-</script>
 
 <style lang="scss" scoped>
 .voucher-save-page {

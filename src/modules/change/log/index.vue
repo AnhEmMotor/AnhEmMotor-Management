@@ -1,3 +1,9 @@
+<script setup lang="ts">
+import { upgradeLogList } from '@/mock/upgrade/changeLog';
+
+defineOptions({ name: 'ChangeLog' });
+</script>
+
 <template>
   <div class="resp-page mx-auto pt-5 mb-5">
     <h3 class="text-2xl font-medium text-g-900 mb-8">{{ $t('admin.t35') }}</h3>
@@ -37,9 +43,3 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { upgradeLogList } from '@/mock/upgrade/changeLog';
-
-defineOptions({ name: 'ChangeLog' });
-</script>

@@ -1,76 +1,8 @@
-<template>
-  <div class="art-table" :class="{ 'is-empty': isEmpty }" :style="containerHeight">
-    <ElTable ref="elTableRef" v-loading="!!loading" v-bind="mergedTableProps">
-      <template #default>
-        <template v-for="col in columns" :key="col.prop || col.type">
-          <ElTableColumn v-if="col.type === 'globalIndex'" v-bind="{ ...col }">
-            <template #default="{ $index }">
-              <span>{{ getGlobalIndex($index) }}</span>
-            </template>
-          </ElTableColumn>
-
-          <ElTableColumn v-else-if="col.type === 'expand'" v-bind="cleanColumnProps(col)">
-            <template #default="{ row }">
-              <component :is="col.formatter ? col.formatter(row) : null" />
-            </template>
-          </ElTableColumn>
-
-          <ElTableColumn v-else v-bind="cleanColumnProps(col)">
-            <template v-if="col.useHeaderSlot && col.prop" #header="headerScope">
-              <slot
-                :name="col.headerSlotName || `${col.prop}-header`"
-                v-bind="{ ...headerScope, prop: col.prop, label: col.label }"
-              >
-                {{ col.label }}
-              </slot>
-            </template>
-            <template v-if="col.useSlot && col.prop" #default="slotScope">
-              <slot
-                v-if="shouldRenderSlotScope(slotScope)"
-                :name="col.slotName || col.prop"
-                v-bind="{
-                  ...slotScope,
-                  prop: col.prop,
-                  value: col.prop ? slotScope.row[col.prop] : undefined,
-                }"
-              />
-            </template>
-          </ElTableColumn>
-        </template>
-
-        <slot v-if="$slots.default" />
-      </template>
-
-      <template #empty>
-        <div v-if="loading"></div>
-        <ElEmpty v-else :description="emptyText" :image-size="120" />
-      </template>
-    </ElTable>
-
-    <div
-      class="pagination custom-pagination"
-      v-if="showPagination"
-      :class="mergedPaginationOptions?.align"
-      ref="paginationRef"
-    >
-      <ElPagination
-        v-bind="mergedPaginationOptions"
-        :total="pagination?.total"
-        :disabled="loading"
-        :page-size="pagination?.size"
-        :current-page="pagination?.current"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
-      />
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, computed, nextTick, watchEffect, getCurrentInstance, useAttrs } from 'vue';
 import type { TableProps } from 'element-plus';
 import { storeToRefs } from 'pinia';
-import { ColumnOption } from '@/types';
+import type { ColumnOption } from '@/types';
 import { useTableStore } from '@/application/store/table';
 import { useCommon } from '@/common/composables/useCommon';
 import { useTableHeight } from '@/common/composables/useTableHeight';
@@ -325,6 +257,74 @@ defineExpose({
   elTableRef,
 });
 </script>
+
+<template>
+  <div class="art-table" :class="{ 'is-empty': isEmpty }" :style="containerHeight">
+    <ElTable ref="elTableRef" v-loading="!!loading" v-bind="mergedTableProps">
+      <template #default>
+        <template v-for="col in columns" :key="col.prop || col.type">
+          <ElTableColumn v-if="col.type === 'globalIndex'" v-bind="{ ...col }">
+            <template #default="{ $index }">
+              <span>{{ getGlobalIndex($index) }}</span>
+            </template>
+          </ElTableColumn>
+
+          <ElTableColumn v-else-if="col.type === 'expand'" v-bind="cleanColumnProps(col)">
+            <template #default="{ row }">
+              <component :is="col.formatter ? col.formatter(row) : null" />
+            </template>
+          </ElTableColumn>
+
+          <ElTableColumn v-else v-bind="cleanColumnProps(col)">
+            <template v-if="col.useHeaderSlot && col.prop" #header="headerScope">
+              <slot
+                :name="col.headerSlotName || `${col.prop}-header`"
+                v-bind="{ ...headerScope, prop: col.prop, label: col.label }"
+              >
+                {{ col.label }}
+              </slot>
+            </template>
+            <template v-if="col.useSlot && col.prop" #default="slotScope">
+              <slot
+                v-if="shouldRenderSlotScope(slotScope)"
+                :name="col.slotName || col.prop"
+                v-bind="{
+                  ...slotScope,
+                  prop: col.prop,
+                  value: col.prop ? slotScope.row[col.prop] : undefined,
+                }"
+              />
+            </template>
+          </ElTableColumn>
+        </template>
+
+        <slot v-if="$slots.default" />
+      </template>
+
+      <template #empty>
+        <div v-if="loading"></div>
+        <ElEmpty v-else :description="emptyText" :image-size="120" />
+      </template>
+    </ElTable>
+
+    <div
+      class="pagination custom-pagination"
+      v-if="showPagination"
+      :class="mergedPaginationOptions?.align"
+      ref="paginationRef"
+    >
+      <ElPagination
+        v-bind="mergedPaginationOptions"
+        :total="pagination?.total"
+        :disabled="loading"
+        :page-size="pagination?.size"
+        :current-page="pagination?.current"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
+    </div>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 @use './style';

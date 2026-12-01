@@ -1,4 +1,4 @@
-import { AppRouteRecordRaw } from '@/common/utils/router';
+import type { AppRouteRecordRaw } from '@/common/utils/router';
 
 export const staticRoutes: AppRouteRecordRaw[] = [
   {

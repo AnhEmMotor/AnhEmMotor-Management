@@ -1,3 +1,411 @@
+<script setup lang="ts">
+import { API_BASE_URL as VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT } from '@/config/endpoints';
+import { Permissions } from '@/domain/constants/permissions';
+import { ref, computed, watch } from 'vue';
+import {
+  Plus,
+  Picture,
+  Download,
+  Delete,
+  Search,
+  InfoFilled,
+  ArrowDown,
+  ArrowUp,
+  Edit,
+} from '@element-plus/icons-vue';
+import { useProductTable } from '@/modules/Warehouse/logic/product/list/hooks/useProductTable';
+import { FileApi } from '@/api/operations';
+import { formatImageUrl } from '@/common/utils/image';
+import { ElMessage, ElMessageBox } from 'element-plus';
+
+defineOptions({ name: 'ProductList' });
+
+const activeTab = ref('common');
+const activePricingPanels = ref<string[]>([]);
+const activeSpecGroup = ref<string | null>('part_specs');
+const toggleSpecGroup = (groupName: string) => {
+  if (activeSpecGroup.value === groupName) {
+    activeSpecGroup.value = null;
+  } else {
+    activeSpecGroup.value = groupName;
+  }
+};
+
+const activeVariantIndex = ref<number | null>(0);
+const toggleVariantAccordion = (index: number) => {
+  if (activeVariantIndex.value === index) {
+    activeVariantIndex.value = null;
+  } else {
+    activeVariantIndex.value = index;
+  }
+};
+
+const handleAddVariant = () => {
+  addVariant();
+  setTimeout(() => {
+    if (formData.value && formData.value.variants) {
+      activeVariantIndex.value = formData.value.variants.length - 1;
+      activePricingPanels.value = [String(formData.value.variants.length - 1)];
+    }
+  }, 50);
+};
+
+const syncPricingPanels = () => {
+  activePricingPanels.value = [];
+};
+
+const {
+  categoryTree,
+  brandSelectorVisible,
+  brandSelectorLoading,
+  brandSelectorQuery,
+  brandSelectorPage,
+  brandSelectorPageSize,
+  brandSelectorTotal,
+  brandSelectorItems,
+  openBrandSelector,
+  selectBrand,
+  handleSelectorSearch,
+  ensureBrandLoaded,
+  getBrandNameById,
+  fetchSelectorBrands,
+  data,
+  loading,
+  productStats,
+  pagination,
+  columns,
+  columnChecks,
+  handleSizeChange,
+  handleCurrentChange,
+  handleSearch,
+  handleReset,
+  refreshData,
+
+  dialogVisible,
+  dialogTitle,
+  formData,
+  submitting,
+  handleAdd,
+  handleEdit,
+  handleDelete,
+  submitForm,
+  addVariant,
+  removeVariant,
+  addColor,
+  removeColor,
+  addVariantOptionValue,
+  removeVariantOptionValue,
+  addVariantSupplierPrice,
+  removeVariantSupplierPrice,
+  addColorSupplierPrice,
+  removeColorSupplierPrice,
+  isSupplierUsedInRows,
+
+  vehicleSearch,
+  filteredVehicles,
+  getVehicleName,
+  addCompatibleVehicle,
+  removeCompatibleVehicle,
+  toggleTechnology,
+  isTechnologySelected,
+  availableTechnologies,
+  availablePredefinedOptions,
+  suppliersList,
+  loadingTechs,
+  technologyCategories,
+  createTechnology,
+  createTechnologyCategory,
+  updateTechnology,
+  deleteTechnology,
+
+  exportToExcel,
+} = useProductTable();
+
+const formatSupplierPrice = (value: number | string) =>
+  `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const parseSupplierPrice = (value: string) => value.replace(/\./g, '');
+
+const handleRemoveVariant = (index: number) => {
+  removeVariant(index);
+  syncPricingPanels();
+};
+
+const handleRemoveColor = (variant: any, index: number) => {
+  removeColor(variant, index);
+  syncPricingPanels();
+};
+
+const groupedTechnologies = computed(() => {
+  const groups: Record<string, any[]> = {};
+  availableTechnologies.value.forEach((tech: any) => {
+    const cat = tech.categoryName || 'CÔNG NGHỆ CHUNG';
+    if (!groups[cat]) {
+      groups[cat] = [];
+    }
+    groups[cat].push(tech);
+  });
+  return groups;
+});
+
+const newTechDialogVisible = ref(false);
+const newTechForm = ref({
+  name: '',
+  categoryId: undefined as number | undefined,
+  brandId: undefined as number | undefined,
+  defaultTitle: '',
+  defaultDescription: '',
+  defaultImageUrl: '',
+});
+const creatingTech = ref(false);
+
+const openNewTechDialog = () => {
+  newTechForm.value = {
+    name: '',
+    categoryId: undefined,
+    brandId: formData.value.brand_id ? Number(formData.value.brand_id) : undefined,
+    defaultTitle: '',
+    defaultDescription: '',
+    defaultImageUrl: '',
+  };
+  newTechDialogVisible.value = true;
+};
+
+const submitNewTech = async () => {
+  if (!newTechForm.value.name.trim()) {
+    ElMessage.warning('Vui lòng nhập tên công nghệ');
+    return;
+  }
+  creatingTech.value = true;
+  try {
+    await createTechnology({
+      name: newTechForm.value.name.trim(),
+      categoryId: newTechForm.value.categoryId,
+      brandId: newTechForm.value.brandId,
+      defaultTitle: newTechForm.value.defaultTitle.trim() || undefined,
+      defaultDescription: newTechForm.value.defaultDescription.trim() || undefined,
+      defaultImageUrl: newTechForm.value.defaultImageUrl.trim() || undefined,
+    });
+    newTechDialogVisible.value = false;
+  } catch (_err) {
+  } finally {
+    creatingTech.value = false;
+  }
+};
+
+const newTechCatDialogVisible = ref(false);
+const newTechCatForm = ref({
+  name: '',
+});
+const creatingTechCat = ref(false);
+
+const openNewTechCatDialog = () => {
+  newTechCatForm.value = {
+    name: '',
+  };
+  newTechCatDialogVisible.value = true;
+};
+
+const submitNewTechCat = async () => {
+  if (!newTechCatForm.value.name.trim()) {
+    ElMessage.warning('Vui lòng nhập tên nhóm công nghệ');
+    return;
+  }
+  creatingTechCat.value = true;
+  try {
+    const newCat = await createTechnologyCategory(newTechCatForm.value.name.trim());
+    newTechForm.value.categoryId = newCat.id;
+    newTechCatDialogVisible.value = false;
+  } catch (_err) {
+  } finally {
+    creatingTechCat.value = false;
+  }
+};
+
+const editTechDialogVisible = ref(false);
+const editTechForm = ref({
+  id: 0,
+  name: '',
+  categoryId: undefined as number | undefined,
+  brandId: undefined as number | undefined,
+  defaultTitle: '',
+  defaultDescription: '',
+  defaultImageUrl: '',
+});
+const updatingTech = ref(false);
+
+const openEditTechDialog = (tech: any) => {
+  editTechForm.value = {
+    id: tech.id,
+    name: tech.name,
+    categoryId: tech.categoryId || undefined,
+    brandId: tech.brandId || undefined,
+    defaultTitle: tech.defaultTitle || '',
+    defaultDescription: tech.defaultDescription || '',
+    defaultImageUrl: tech.defaultImageUrl || '',
+  };
+  if (editTechForm.value.brandId) {
+    ensureBrandLoaded(Number(editTechForm.value.brandId));
+  }
+  editTechDialogVisible.value = true;
+};
+
+const submitEditTech = async () => {
+  if (!editTechForm.value.name.trim()) {
+    ElMessage.warning('Vui lòng nhập tên công nghệ');
+    return;
+  }
+  updatingTech.value = true;
+  try {
+    await updateTechnology(editTechForm.value.id, {
+      id: editTechForm.value.id,
+      name: editTechForm.value.name.trim(),
+      categoryId: editTechForm.value.categoryId,
+      brandId: editTechForm.value.brandId,
+      defaultTitle: editTechForm.value.defaultTitle.trim() || undefined,
+      defaultDescription: editTechForm.value.defaultDescription.trim() || undefined,
+      defaultImageUrl: editTechForm.value.defaultImageUrl.trim() || undefined,
+    });
+    editTechDialogVisible.value = false;
+  } catch (_err) {
+  } finally {
+    updatingTech.value = false;
+  }
+};
+
+const handleDeleteTech = async (tech: any) => {
+  await ElMessageBox.confirm(
+    `Bạn có chắc chắn muốn xóa công nghệ "${tech.name}"? Hành động này không thể hoàn tác và sẽ xóa khỏi tất cả sản phẩm đang dùng.`,
+    'Xác nhận xóa',
+    {
+      confirmButtonText: 'Xóa',
+      cancelButtonText: 'Hủy',
+      type: 'warning',
+    }
+  );
+  await deleteTechnology(tech.id);
+};
+
+const handleColorImageUpload = async (options: any, colorObj: any) => {
+  try {
+    const res = await FileApi.uploadProductImage(options.file);
+    colorObj.image = res.publicUrl;
+    ElMessage.success('Tải ảnh biến thể lên thành công');
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Tải ảnh thất bại');
+  }
+};
+
+const handleVariantCoverUpload = async (options: any, variantObj: any) => {
+  try {
+    const res = await FileApi.uploadProductImage(options.file);
+    variantObj.cover_image_url = res.publicUrl;
+    ElMessage.success('Tải cover biến thể lên thành công');
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Tải ảnh thất bại');
+  }
+};
+
+const handleVariantGalleryUpload = async (options: any, variantObj: any) => {
+  try {
+    const res = await FileApi.uploadProductImage(options.file);
+    if (!variantObj.photo_collection) {
+      variantObj.photo_collection = [];
+    }
+    variantObj.photo_collection.push(res.publicUrl);
+    ElMessage.success('Tải ảnh chi tiết lên thành công');
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Tải ảnh thất bại');
+  }
+};
+
+const removeVariantGalleryImage = (variantObj: any, index: number) => {
+  if (variantObj.photo_collection) {
+    variantObj.photo_collection.splice(index, 1);
+  }
+};
+
+const handleHighlightImageUpload = async (options: any, highlightObj: any) => {
+  try {
+    const res = await FileApi.uploadProductImage(options.file);
+    highlightObj.custom_image_url = res.publicUrl;
+    ElMessage.success('Tải ảnh công nghệ tùy chỉnh lên thành công');
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Tải ảnh thất bại');
+  }
+};
+
+const searchItems = computed(() => [
+  {
+    key: 'name',
+    label: 'Tên sản phẩm',
+    type: 'input',
+    props: { placeholder: 'Tìm kiếm tên...' },
+  },
+  {
+    key: 'brand',
+    label: 'Thương hiệu',
+    type: 'input',
+    props: { placeholder: 'Nhập tên hãng...' },
+  },
+  {
+    key: 'category_id',
+    label: 'Thể loại',
+    type: 'treeselect',
+    props: {
+      data: categoryTree.value,
+      props: {
+        label: 'name',
+        children: 'children',
+      },
+      'node-key': 'id',
+      nodeKey: 'id',
+      placeholder: 'Chọn thể loại...',
+      clearable: true,
+      multiple: true,
+      'show-checkbox': true,
+      'collapse-tags': true,
+      'collapse-tags-tooltip': true,
+      checkStrictly: true,
+      'default-expand-all': true,
+      class: 'w-full',
+    },
+  },
+]);
+
+const getStatusType = (status: string) => {
+  switch (status) {
+    case 'InStock':
+      return 'success';
+    case 'LowStock':
+      return 'warning';
+    case 'OutOfStock':
+      return 'danger';
+    default:
+      return 'info';
+  }
+};
+
+const getStatusLabel = (status: string) => {
+  switch (status) {
+    case 'InStock':
+      return 'Còn hàng';
+    case 'LowStock':
+      return 'Sắp hết';
+    case 'OutOfStock':
+      return 'Hết hàng';
+    default:
+      return status;
+  }
+};
+
+watch(
+  () => formData.value.variants?.length,
+  () => {
+    syncPricingPanels();
+  }
+);
+</script>
+
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
     <div class="resp-stats-4 grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -2104,414 +2512,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { API_BASE_URL as VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT } from '@/config/endpoints';
-import { Permissions } from '@/domain/constants/permissions';
-import { ref, computed, watch } from 'vue';
-import {
-  Plus,
-  Picture,
-  Download,
-  Delete,
-  Search,
-  InfoFilled,
-  ArrowDown,
-  ArrowUp,
-  Edit,
-} from '@element-plus/icons-vue';
-import { useProductTable } from '@/modules/Warehouse/logic/product/list/hooks/useProductTable';
-import { FileApi } from '@/api/operations';
-import { formatImageUrl } from '@/common/utils/image';
-import { ElMessage, ElMessageBox } from 'element-plus';
-
-defineOptions({ name: 'ProductList' });
-
-const activeTab = ref('common');
-const activePricingPanels = ref<string[]>([]);
-const activeSpecGroup = ref<string | null>('part_specs');
-const toggleSpecGroup = (groupName: string) => {
-  if (activeSpecGroup.value === groupName) {
-    activeSpecGroup.value = null;
-  } else {
-    activeSpecGroup.value = groupName;
-  }
-};
-
-const activeVariantIndex = ref<number | null>(0);
-const toggleVariantAccordion = (index: number) => {
-  if (activeVariantIndex.value === index) {
-    activeVariantIndex.value = null;
-  } else {
-    activeVariantIndex.value = index;
-  }
-};
-
-const handleAddVariant = () => {
-  addVariant();
-  setTimeout(() => {
-    if (formData.value && formData.value.variants) {
-      activeVariantIndex.value = formData.value.variants.length - 1;
-      activePricingPanels.value = [String(formData.value.variants.length - 1)];
-    }
-  }, 50);
-};
-
-const syncPricingPanels = () => {
-  activePricingPanels.value = [];
-};
-
-const {
-  categoryTree,
-  brandSelectorVisible,
-  brandSelectorLoading,
-  brandSelectorQuery,
-  brandSelectorPage,
-  brandSelectorPageSize,
-  brandSelectorTotal,
-  brandSelectorItems,
-  openBrandSelector,
-  selectBrand,
-  handleSelectorSearch,
-  ensureBrandLoaded,
-  getBrandNameById,
-  fetchSelectorBrands,
-  data,
-  loading,
-  productStats,
-  pagination,
-  columns,
-  columnChecks,
-  handleSizeChange,
-  handleCurrentChange,
-  handleSearch,
-  handleReset,
-  refreshData,
-
-  dialogVisible,
-  dialogTitle,
-  formData,
-  submitting,
-  handleAdd,
-  handleEdit,
-  handleDelete,
-  submitForm,
-  addVariant,
-  removeVariant,
-  addColor,
-  removeColor,
-  addVariantOptionValue,
-  removeVariantOptionValue,
-  addVariantSupplierPrice,
-  removeVariantSupplierPrice,
-  addColorSupplierPrice,
-  removeColorSupplierPrice,
-  isSupplierUsedInRows,
-
-  vehicleSearch,
-  filteredVehicles,
-  getVehicleName,
-  addCompatibleVehicle,
-  removeCompatibleVehicle,
-  toggleTechnology,
-  isTechnologySelected,
-  availableTechnologies,
-  availablePredefinedOptions,
-  suppliersList,
-  loadingTechs,
-  technologyCategories,
-  createTechnology,
-  createTechnologyCategory,
-  updateTechnology,
-  deleteTechnology,
-
-  exportToExcel,
-} = useProductTable();
-
-const formatSupplierPrice = (value: number | string) =>
-  `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-const parseSupplierPrice = (value: string) => value.replace(/\./g, '');
-
-const handleRemoveVariant = (index: number) => {
-  removeVariant(index);
-  syncPricingPanels();
-};
-
-const handleRemoveColor = (variant: any, index: number) => {
-  removeColor(variant, index);
-  syncPricingPanels();
-};
-
-const groupedTechnologies = computed(() => {
-  const groups: Record<string, any[]> = {};
-  availableTechnologies.value.forEach((tech: any) => {
-    const cat = tech.categoryName || 'CÔNG NGHỆ CHUNG';
-    if (!groups[cat]) {
-      groups[cat] = [];
-    }
-    groups[cat].push(tech);
-  });
-  return groups;
-});
-
-const newTechDialogVisible = ref(false);
-const newTechForm = ref({
-  name: '',
-  categoryId: undefined as number | undefined,
-  brandId: undefined as number | undefined,
-  defaultTitle: '',
-  defaultDescription: '',
-  defaultImageUrl: '',
-});
-const creatingTech = ref(false);
-
-const openNewTechDialog = () => {
-  newTechForm.value = {
-    name: '',
-    categoryId: undefined,
-    brandId: formData.value.brand_id ? Number(formData.value.brand_id) : undefined,
-    defaultTitle: '',
-    defaultDescription: '',
-    defaultImageUrl: '',
-  };
-  newTechDialogVisible.value = true;
-};
-
-const submitNewTech = async () => {
-  if (!newTechForm.value.name.trim()) {
-    ElMessage.warning('Vui lòng nhập tên công nghệ');
-    return;
-  }
-  creatingTech.value = true;
-  try {
-    await createTechnology({
-      name: newTechForm.value.name.trim(),
-      categoryId: newTechForm.value.categoryId,
-      brandId: newTechForm.value.brandId,
-      defaultTitle: newTechForm.value.defaultTitle.trim() || undefined,
-      defaultDescription: newTechForm.value.defaultDescription.trim() || undefined,
-      defaultImageUrl: newTechForm.value.defaultImageUrl.trim() || undefined,
-    });
-    newTechDialogVisible.value = false;
-  } catch (_err) {
-  } finally {
-    creatingTech.value = false;
-  }
-};
-
-const newTechCatDialogVisible = ref(false);
-const newTechCatForm = ref({
-  name: '',
-});
-const creatingTechCat = ref(false);
-
-const openNewTechCatDialog = () => {
-  newTechCatForm.value = {
-    name: '',
-  };
-  newTechCatDialogVisible.value = true;
-};
-
-const submitNewTechCat = async () => {
-  if (!newTechCatForm.value.name.trim()) {
-    ElMessage.warning('Vui lòng nhập tên nhóm công nghệ');
-    return;
-  }
-  creatingTechCat.value = true;
-  try {
-    const newCat = await createTechnologyCategory(newTechCatForm.value.name.trim());
-    newTechForm.value.categoryId = newCat.id;
-    newTechCatDialogVisible.value = false;
-  } catch (_err) {
-  } finally {
-    creatingTechCat.value = false;
-  }
-};
-
-const editTechDialogVisible = ref(false);
-const editTechForm = ref({
-  id: 0,
-  name: '',
-  categoryId: undefined as number | undefined,
-  brandId: undefined as number | undefined,
-  defaultTitle: '',
-  defaultDescription: '',
-  defaultImageUrl: '',
-});
-const updatingTech = ref(false);
-
-const openEditTechDialog = (tech: any) => {
-  editTechForm.value = {
-    id: tech.id,
-    name: tech.name,
-    categoryId: tech.categoryId || undefined,
-    brandId: tech.brandId || undefined,
-    defaultTitle: tech.defaultTitle || '',
-    defaultDescription: tech.defaultDescription || '',
-    defaultImageUrl: tech.defaultImageUrl || '',
-  };
-  if (editTechForm.value.brandId) {
-    ensureBrandLoaded(Number(editTechForm.value.brandId));
-  }
-  editTechDialogVisible.value = true;
-};
-
-const submitEditTech = async () => {
-  if (!editTechForm.value.name.trim()) {
-    ElMessage.warning('Vui lòng nhập tên công nghệ');
-    return;
-  }
-  updatingTech.value = true;
-  try {
-    await updateTechnology(editTechForm.value.id, {
-      id: editTechForm.value.id,
-      name: editTechForm.value.name.trim(),
-      categoryId: editTechForm.value.categoryId,
-      brandId: editTechForm.value.brandId,
-      defaultTitle: editTechForm.value.defaultTitle.trim() || undefined,
-      defaultDescription: editTechForm.value.defaultDescription.trim() || undefined,
-      defaultImageUrl: editTechForm.value.defaultImageUrl.trim() || undefined,
-    });
-    editTechDialogVisible.value = false;
-  } catch (_err) {
-  } finally {
-    updatingTech.value = false;
-  }
-};
-
-const handleDeleteTech = async (tech: any) => {
-  await ElMessageBox.confirm(
-    `Bạn có chắc chắn muốn xóa công nghệ "${tech.name}"? Hành động này không thể hoàn tác và sẽ xóa khỏi tất cả sản phẩm đang dùng.`,
-    'Xác nhận xóa',
-    {
-      confirmButtonText: 'Xóa',
-      cancelButtonText: 'Hủy',
-      type: 'warning',
-    }
-  );
-  await deleteTechnology(tech.id);
-};
-
-const handleColorImageUpload = async (options: any, colorObj: any) => {
-  try {
-    const res = await FileApi.uploadProductImage(options.file);
-    colorObj.image = res.publicUrl;
-    ElMessage.success('Tải ảnh biến thể lên thành công');
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Tải ảnh thất bại');
-  }
-};
-
-const handleVariantCoverUpload = async (options: any, variantObj: any) => {
-  try {
-    const res = await FileApi.uploadProductImage(options.file);
-    variantObj.cover_image_url = res.publicUrl;
-    ElMessage.success('Tải cover biến thể lên thành công');
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Tải ảnh thất bại');
-  }
-};
-
-const handleVariantGalleryUpload = async (options: any, variantObj: any) => {
-  try {
-    const res = await FileApi.uploadProductImage(options.file);
-    if (!variantObj.photo_collection) {
-      variantObj.photo_collection = [];
-    }
-    variantObj.photo_collection.push(res.publicUrl);
-    ElMessage.success('Tải ảnh chi tiết lên thành công');
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Tải ảnh thất bại');
-  }
-};
-
-const removeVariantGalleryImage = (variantObj: any, index: number) => {
-  if (variantObj.photo_collection) {
-    variantObj.photo_collection.splice(index, 1);
-  }
-};
-
-const handleHighlightImageUpload = async (options: any, highlightObj: any) => {
-  try {
-    const res = await FileApi.uploadProductImage(options.file);
-    highlightObj.custom_image_url = res.publicUrl;
-    ElMessage.success('Tải ảnh công nghệ tùy chỉnh lên thành công');
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Tải ảnh thất bại');
-  }
-};
-
-const searchItems = computed(() => [
-  {
-    key: 'name',
-    label: 'Tên sản phẩm',
-    type: 'input',
-    props: { placeholder: 'Tìm kiếm tên...' },
-  },
-  {
-    key: 'brand',
-    label: 'Thương hiệu',
-    type: 'input',
-    props: { placeholder: 'Nhập tên hãng...' },
-  },
-  {
-    key: 'category_id',
-    label: 'Thể loại',
-    type: 'treeselect',
-    props: {
-      data: categoryTree.value,
-      props: {
-        label: 'name',
-        children: 'children',
-      },
-      'node-key': 'id',
-      nodeKey: 'id',
-      placeholder: 'Chọn thể loại...',
-      clearable: true,
-      multiple: true,
-      'show-checkbox': true,
-      'collapse-tags': true,
-      'collapse-tags-tooltip': true,
-      checkStrictly: true,
-      'default-expand-all': true,
-      class: 'w-full',
-    },
-  },
-]);
-
-const getStatusType = (status: string) => {
-  switch (status) {
-    case 'InStock':
-      return 'success';
-    case 'LowStock':
-      return 'warning';
-    case 'OutOfStock':
-      return 'danger';
-    default:
-      return 'info';
-  }
-};
-
-const getStatusLabel = (status: string) => {
-  switch (status) {
-    case 'InStock':
-      return 'Còn hàng';
-    case 'LowStock':
-      return 'Sắp hết';
-    case 'OutOfStock':
-      return 'Hết hàng';
-    default:
-      return status;
-  }
-};
-
-watch(
-  () => formData.value.variants?.length,
-  () => {
-    syncPricingPanels();
-  }
-);
-</script>
 
 <style scoped>
 .art-table-card {

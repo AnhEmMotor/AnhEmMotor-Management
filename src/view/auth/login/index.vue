@@ -1,3 +1,140 @@
+<script setup lang="ts">
+import { Permissions } from '@/domain/constants/permissions';
+import { reactive, ref, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import { authService } from '@/common/auth';
+import { useUserStore } from '@/application/store/user';
+import { UserFilled, User, Lock } from '@element-plus/icons-vue';
+import LoadingOverlay from '@/view/common/loading-overlay/index.vue';
+import { useOAuth } from '@/hooks/useOAuth';
+import { GoogleLogin } from 'vue3-google-login';
+
+const REMEMBERED_USER_KEY = 'remembered_username';
+
+const router = useRouter();
+const userStore = useUserStore();
+const { initOAuth, loginWithFacebookSDK, authConfig } = useOAuth();
+
+const form = reactive({
+  usernameOrEmail: '',
+  password: '',
+  rememberMe: false,
+});
+
+const isLoading = ref(false);
+const isSuccessTransition = ref(false);
+const errorMessage = ref('');
+
+const handleLogin = async () => {
+  if (isLoading.value) return;
+  if (!form.usernameOrEmail || !form.password) {
+    errorMessage.value = 'Vui lòng nhập đầy đủ thông tin';
+    return;
+  }
+
+  isLoading.value = true;
+  errorMessage.value = '';
+
+  try {
+    const result = await authService.login({
+      usernameOrEmail: form.usernameOrEmail,
+      password: form.password,
+    });
+
+    if (result.isAuthenticated && result.token) {
+      if (form.rememberMe) {
+        localStorage.setItem(REMEMBERED_USER_KEY, form.usernameOrEmail);
+      }
+      userStore.setLoginStatus(true);
+      if (result.userInfo) {
+        userStore.setUserInfo(result.userInfo);
+      }
+
+      isSuccessTransition.value = true;
+
+      setTimeout(() => {
+        router.push('/workspace');
+      }, 1500);
+    } else {
+      errorMessage.value = 'Đăng nhập thất bại. Kiểm tra lại thông tin.';
+      isLoading.value = false;
+    }
+  } catch (error: any) {
+    errorMessage.value = error.message || 'Tên đăng nhập hoặc mật khẩu không đúng';
+    isLoading.value = false;
+  }
+};
+
+const handleGoogleSuccess = async (response: any) => {
+  if (isLoading.value) return;
+  if (!response.credential) {
+    errorMessage.value = 'Google login failed: No id_token provided.';
+    return;
+  }
+  try {
+    const idToken = response.credential;
+    isLoading.value = true;
+    errorMessage.value = '';
+
+    const result = await authService.loginWithGoogle({ idToken });
+    if (result.isAuthenticated && result.token) {
+      userStore.setLoginStatus(true);
+      if (result.userInfo) {
+        userStore.setUserInfo(result.userInfo);
+      }
+      isSuccessTransition.value = true;
+      setTimeout(() => {
+        router.push('/workspace');
+      }, 1500);
+    } else {
+      errorMessage.value = 'Đăng nhập Google thất bại.';
+    }
+  } catch (error: any) {
+    errorMessage.value = error.message || 'Đăng nhập Google thất bại';
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+onMounted(() => {
+  const saved = localStorage.getItem(REMEMBERED_USER_KEY);
+  if (saved) {
+    form.usernameOrEmail = saved;
+    form.rememberMe = true;
+  }
+  initOAuth();
+});
+
+const onRememberChange = (val: boolean) => {
+  if (!val) localStorage.removeItem(REMEMBERED_USER_KEY);
+};
+
+const handleFacebookLogin = async () => {
+  try {
+    const accessToken = await loginWithFacebookSDK();
+    isLoading.value = true;
+    errorMessage.value = '';
+    const result = await authService.loginWithFacebook({ accessToken });
+    if (result.isAuthenticated && result.token) {
+      userStore.setLoginStatus(true);
+      if (result.userInfo) {
+        userStore.setUserInfo(result.userInfo);
+      }
+      isSuccessTransition.value = true;
+      setTimeout(() => {
+        router.push('/workspace');
+      }, 1500);
+    } else {
+      errorMessage.value = 'Đăng nhập Facebook thất bại.';
+    }
+  } catch (error: any) {
+    errorMessage.value = error.message || 'Đăng nhập Facebook thất bại';
+  } finally {
+    isLoading.value = false;
+  }
+};
+</script>
+
 <template>
   <div class="login-page">
     <video autoplay loop muted playsinline class="login-video-bg">
@@ -165,141 +302,6 @@
     <LoadingOverlay :visible="isSuccessTransition" text="Đang khởi tạo không gian làm việc" />
   </div>
 </template>
-
-<script setup lang="ts">
-import { Permissions } from '@/domain/constants/permissions';
-import { reactive, ref, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import { authService } from '@/common/auth';
-import { useUserStore } from '@/application/store/user';
-import { UserFilled, User, Lock } from '@element-plus/icons-vue';
-import LoadingOverlay from '@/view/common/loading-overlay/index.vue';
-import { useOAuth } from '@/hooks/useOAuth';
-import { GoogleLogin } from 'vue3-google-login';
-
-const REMEMBERED_USER_KEY = 'remembered_username';
-
-const router = useRouter();
-const userStore = useUserStore();
-const { initOAuth, loginWithFacebookSDK, authConfig } = useOAuth();
-
-const form = reactive({
-  usernameOrEmail: '',
-  password: '',
-  rememberMe: false,
-});
-
-const isLoading = ref(false);
-const isSuccessTransition = ref(false);
-const errorMessage = ref('');
-
-const handleLogin = async () => {
-  if (!form.usernameOrEmail || !form.password) {
-    errorMessage.value = 'Vui lòng nhập đầy đủ thông tin';
-    return;
-  }
-
-  isLoading.value = true;
-  errorMessage.value = '';
-
-  try {
-    const result = await authService.login({
-      usernameOrEmail: form.usernameOrEmail,
-      password: form.password,
-    });
-
-    if (result.isAuthenticated && result.token) {
-      if (form.rememberMe) {
-        localStorage.setItem(REMEMBERED_USER_KEY, form.usernameOrEmail);
-      }
-      userStore.setLoginStatus(true);
-      if (result.userInfo) {
-        userStore.setUserInfo(result.userInfo);
-      }
-
-      isSuccessTransition.value = true;
-
-      setTimeout(() => {
-        router.push('/workspace');
-      }, 1500);
-    } else {
-      errorMessage.value = 'Đăng nhập thất bại. Kiểm tra lại thông tin.';
-      isLoading.value = false;
-    }
-  } catch (error: any) {
-    errorMessage.value = error.message || 'Tên đăng nhập hoặc mật khẩu không đúng';
-    isLoading.value = false;
-  }
-};
-
-const handleGoogleSuccess = async (response: any) => {
-  if (!response.credential) {
-    errorMessage.value = 'Google login failed: No id_token provided.';
-    return;
-  }
-  try {
-    const idToken = response.credential;
-    isLoading.value = true;
-    errorMessage.value = '';
-
-    const result = await authService.loginWithGoogle({ idToken });
-    if (result.isAuthenticated && result.token) {
-      userStore.setLoginStatus(true);
-      if (result.userInfo) {
-        userStore.setUserInfo(result.userInfo);
-      }
-      isSuccessTransition.value = true;
-      setTimeout(() => {
-        router.push('/workspace');
-      }, 1500);
-    } else {
-      errorMessage.value = 'Đăng nhập Google thất bại.';
-    }
-  } catch (error: any) {
-    errorMessage.value = error.message || 'Đăng nhập Google thất bại';
-  } finally {
-    isLoading.value = false;
-  }
-};
-
-onMounted(() => {
-  const saved = localStorage.getItem(REMEMBERED_USER_KEY);
-  if (saved) {
-    form.usernameOrEmail = saved;
-    form.rememberMe = true;
-  }
-  initOAuth();
-});
-
-const onRememberChange = (val: boolean) => {
-  if (!val) localStorage.removeItem(REMEMBERED_USER_KEY);
-};
-
-const handleFacebookLogin = async () => {
-  try {
-    const accessToken = await loginWithFacebookSDK();
-    isLoading.value = true;
-    errorMessage.value = '';
-    const result = await authService.loginWithFacebook({ accessToken });
-    if (result.isAuthenticated && result.token) {
-      userStore.setLoginStatus(true);
-      if (result.userInfo) {
-        userStore.setUserInfo(result.userInfo);
-      }
-      isSuccessTransition.value = true;
-      setTimeout(() => {
-        router.push('/workspace');
-      }, 1500);
-    } else {
-      errorMessage.value = 'Đăng nhập Facebook thất bại.';
-    }
-  } catch (error: any) {
-    errorMessage.value = error.message || 'Đăng nhập Facebook thất bại';
-  } finally {
-    isLoading.value = false;
-  }
-};
-</script>
 
 <style lang="scss" scoped>
 .login-page {

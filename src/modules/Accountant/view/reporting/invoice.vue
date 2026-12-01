@@ -1,3 +1,302 @@
+<script setup lang="ts">
+import { formatDateOnly } from '@/common/utils/date';
+
+import { ref, computed, onMounted, onUnmounted } from 'vue';
+import * as echarts from 'echarts';
+import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue';
+import ReportPageHeader from './ReportPageHeader.vue';
+import ReportPeriodSwitcher from './ReportPeriodSwitcher.vue';
+import { statisticsApi } from '@/api/operations';
+import { exportReportWorkbook } from '@/utils/report-excel';
+
+const currentPeriod = ref<'today' | 'month' | 'year' | 'custom'>('month');
+const periodStart = ref(
+  formatDateOnly(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
+);
+const periodEnd = ref(formatDateOnly(new Date()));
+const searchQuery = ref('');
+const drawerVisible = ref(false);
+const selectedInvoice = ref<any>(null);
+
+const trendChartRef = ref<HTMLElement | null>(null);
+const productChartRef = ref<HTMLElement | null>(null);
+const paymentChartRef = ref<HTMLElement | null>(null);
+
+let trendChart: echarts.ECharts | null = null;
+let productChart: echarts.ECharts | null = null;
+let paymentChart: echarts.ECharts | null = null;
+
+const chartTextColor = '#aeb0bd';
+const chartAxisLineColor = 'rgba(255, 255, 255, 0.16)';
+const chartGridLineColor = 'rgba(255, 255, 255, 0.1)';
+
+const summaryData = ref({
+  totalInvoiced: 0,
+  collectedCash: 0,
+  pendingTransit: 0,
+  canceledAmount: 0,
+});
+
+const trendData = ref<any[]>([]);
+const productData = ref<any[]>([]);
+const paymentData = ref<any[]>([]);
+const invoicesData = ref<any[]>([]);
+const isLoading = ref(false);
+
+const filteredInvoices = computed(() => {
+  if (!searchQuery.value) return invoicesData.value;
+  const q = searchQuery.value.toLowerCase();
+  return invoicesData.value.filter(
+    (i) => i.id.toLowerCase().includes(q) || i.details?.customerName?.toLowerCase().includes(q)
+  );
+});
+
+const currentPage = ref(1);
+const pageSize = ref(10);
+
+const paginatedInvoices = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value;
+  const end = start + pageSize.value;
+  return filteredInvoices.value.slice(start, end);
+});
+
+function exportInvoiceExcel() {
+  exportReportWorkbook({
+    fileName: `Thong_ke_hoa_don_${periodStart.value}_${periodEnd.value}`,
+    sheets: [
+      {
+        name: 'Tổng quan',
+        rows: [
+          {
+            'Từ ngày': periodStart.value,
+            'Đến ngày': periodEnd.value,
+            'Tổng giá trị hóa đơn': summaryData.value.totalInvoiced,
+            'Đã thu đủ': summaryData.value.collectedCash,
+            'Đang chờ đối soát': summaryData.value.pendingTransit,
+            'Giá trị đã hủy': summaryData.value.canceledAmount,
+          },
+        ],
+      },
+      {
+        name: 'Danh sách hóa đơn',
+        rows: filteredInvoices.value.map((item) => ({
+          'Mã hóa đơn': item.id,
+          Ngày: item.date,
+          Kênh: item.channel,
+          'Dòng sản phẩm': item.category,
+          'Phương thức thanh toán': item.paymentMethod,
+          'Số tiền': item.amount,
+          'Trạng thái': item.status,
+          'Khách hàng': item.details?.customerName,
+          CCCD: item.details?.cccd,
+          'Sản phẩm': item.details?.productName,
+          VIN: item.details?.vin,
+          'Số máy': item.details?.engineNo,
+          'Đơn vị vận chuyển': item.details?.shippingProvider,
+          'Mã vận đơn': item.details?.trackingCode,
+        })),
+      },
+      {
+        name: 'Xu hướng doanh thu',
+        rows: trendData.value.map((item) => ({
+          Ngày: item.day,
+          'Doanh thu tại quầy': item.offlineRev,
+          'Doanh thu online': item.onlineRev,
+        })),
+      },
+      {
+        name: 'Theo dòng sản phẩm',
+        rows: productData.value.map((item) => ({
+          'Dòng sản phẩm': item.name,
+          'Giá trị': item.value,
+        })),
+      },
+      {
+        name: 'Phương thức thanh toán',
+        rows: paymentData.value.map((item) => ({
+          'Phương thức': item.name,
+          'Tỷ lệ': item.value,
+        })),
+      },
+    ],
+  });
+}
+
+function openDetail(row: any) {
+  selectedInvoice.value = row;
+  drawerVisible.value = true;
+}
+
+async function onPeriodChange() {
+  isLoading.value = true;
+  try {
+    const res = await statisticsApi.getInvoiceOverview(periodStart.value, periodEnd.value);
+    summaryData.value = res.kpi;
+    trendData.value = res.trendData;
+    productData.value = res.productData;
+    paymentData.value = res.paymentData;
+    invoicesData.value = res.invoicesData;
+    renderCharts();
+  } catch (error) {
+    console.error('Failed to load invoice overview', error);
+  } finally {
+    isLoading.value = false;
+  }
+}
+
+function renderCharts() {
+  if (trendChartRef.value) {
+    if (!trendChart) trendChart = echarts.init(trendChartRef.value);
+    trendChart.setOption({
+      backgroundColor: 'transparent',
+      textStyle: { color: chartTextColor, fontSize: 13 },
+      tooltip: { trigger: 'axis' },
+      legend: { top: 0, textStyle: { color: chartTextColor } },
+      grid: {
+        left: '3%',
+        right: '4%',
+        bottom: '5%',
+        top: '15%',
+        containLabel: true,
+      },
+      xAxis: {
+        type: 'category',
+        data: trendData.value.map((d) => d.day),
+        axisLabel: { color: chartTextColor, fontSize: 13 },
+        axisLine: { lineStyle: { color: chartAxisLineColor } },
+      },
+      yAxis: {
+        type: 'value',
+        axisLabel: { color: chartTextColor, fontSize: 13 },
+        splitLine: { lineStyle: { color: chartGridLineColor } },
+      },
+      series: [
+        {
+          name: 'Offline (Tại quầy)',
+          type: 'line',
+          smooth: true,
+          data: trendData.value.map((d) => d.offlineRev),
+          itemStyle: { color: '#22c55e' },
+          lineStyle: { color: '#22c55e', width: 3 },
+        },
+        {
+          name: 'Online (Web/App)',
+          type: 'line',
+          smooth: true,
+          data: trendData.value.map((d) => d.onlineRev),
+          itemStyle: { color: '#3b82f6' },
+          lineStyle: { color: '#3b82f6', width: 3 },
+        },
+      ],
+    });
+  }
+
+  if (productChartRef.value) {
+    if (!productChart) productChart = echarts.init(productChartRef.value);
+    productChart.setOption({
+      backgroundColor: 'transparent',
+      textStyle: { color: chartTextColor, fontSize: 13 },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      grid: { left: '3%', right: '10%', bottom: '3%', containLabel: true },
+      xAxis: {
+        type: 'value',
+        axisLabel: {
+          color: chartTextColor,
+          fontSize: 13,
+          formatter: (value: number) => formatShortCurrency(value),
+        },
+        splitLine: { lineStyle: { color: chartGridLineColor } },
+      },
+      yAxis: {
+        type: 'category',
+        data: productData.value.map((r) => r.name),
+        axisLabel: { color: chartTextColor, fontSize: 13 },
+        axisLine: { lineStyle: { color: chartAxisLineColor } },
+      },
+      series: [
+        {
+          type: 'bar',
+          data: productData.value.map((r) => r.value),
+          itemStyle: { color: '#e84a4a', borderRadius: [0, 4, 4, 0] },
+          barWidth: '40%',
+        },
+      ],
+    });
+  }
+
+  if (paymentChartRef.value) {
+    if (!paymentChart) paymentChart = echarts.init(paymentChartRef.value);
+    paymentChart.setOption({
+      backgroundColor: 'transparent',
+      color: ['#e84a4a', '#3b82f6', '#22c55e', '#f97316', '#a855f7'],
+      textStyle: { color: chartTextColor, fontSize: 13 },
+      tooltip: { trigger: 'item', formatter: '{b}: {c}%' },
+      legend: { bottom: 0, textStyle: { color: chartTextColor } },
+      series: [
+        {
+          type: 'pie',
+          radius: ['40%', '60%'],
+          center: ['50%', '45%'],
+          data: paymentData.value.map((d) => ({
+            name: d.name,
+            value: d.value,
+          })),
+          label: {
+            show: false,
+            formatter: '{b}: {c}%',
+            color: chartTextColor,
+            fontSize: 14,
+          },
+        },
+      ],
+    });
+  }
+}
+
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(value);
+}
+
+function formatShortCurrency(value: number) {
+  if (value >= 1000000000) {
+    return (value / 1000000000).toFixed(2).replace(/\.00$/, '') + ' Tỷ đ';
+  }
+  if (value >= 1000000) {
+    return (value / 1000000).toFixed(0) + ' Triệu đ';
+  }
+  return formatCurrency(value);
+}
+
+function getStatusType(status: string) {
+  if (status.includes('Đã thu đủ')) return 'success';
+  if (status.includes('Chờ đối soát')) return 'warning';
+  if (status.includes('Đã hủy')) return 'danger';
+  if (status.includes('Lỗi')) return 'info';
+  return 'primary';
+}
+
+function handleResize() {
+  trendChart?.resize();
+  productChart?.resize();
+  paymentChart?.resize();
+}
+
+onMounted(() => {
+  onPeriodChange();
+  window.addEventListener('resize', handleResize);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize);
+  trendChart?.dispose();
+  productChart?.dispose();
+  paymentChart?.dispose();
+});
+</script>
+
 <template>
   <div class="resp-page reporting-page">
     <ReportPageHeader
@@ -240,303 +539,6 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
-import * as echarts from 'echarts';
-import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue';
-import ReportPageHeader from './ReportPageHeader.vue';
-import ReportPeriodSwitcher from './ReportPeriodSwitcher.vue';
-import { statisticsApi } from '@/api/operations';
-import { exportReportWorkbook } from '@/utils/report-excel';
-
-const currentPeriod = ref<'today' | 'month' | 'year' | 'custom'>('month');
-const periodStart = ref(
-  new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0]
-);
-const periodEnd = ref(new Date().toISOString().split('T')[0]);
-const searchQuery = ref('');
-const drawerVisible = ref(false);
-const selectedInvoice = ref<any>(null);
-
-const trendChartRef = ref<HTMLElement | null>(null);
-const productChartRef = ref<HTMLElement | null>(null);
-const paymentChartRef = ref<HTMLElement | null>(null);
-
-let trendChart: echarts.ECharts | null = null;
-let productChart: echarts.ECharts | null = null;
-let paymentChart: echarts.ECharts | null = null;
-
-const chartTextColor = '#aeb0bd';
-const chartAxisLineColor = 'rgba(255, 255, 255, 0.16)';
-const chartGridLineColor = 'rgba(255, 255, 255, 0.1)';
-
-const summaryData = ref({
-  totalInvoiced: 0,
-  collectedCash: 0,
-  pendingTransit: 0,
-  canceledAmount: 0,
-});
-
-const trendData = ref<any[]>([]);
-const productData = ref<any[]>([]);
-const paymentData = ref<any[]>([]);
-const invoicesData = ref<any[]>([]);
-const isLoading = ref(false);
-
-const filteredInvoices = computed(() => {
-  if (!searchQuery.value) return invoicesData.value;
-  const q = searchQuery.value.toLowerCase();
-  return invoicesData.value.filter(
-    (i) => i.id.toLowerCase().includes(q) || i.details?.customerName?.toLowerCase().includes(q)
-  );
-});
-
-const currentPage = ref(1);
-const pageSize = ref(10);
-
-const paginatedInvoices = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value;
-  const end = start + pageSize.value;
-  return filteredInvoices.value.slice(start, end);
-});
-
-function exportInvoiceExcel() {
-  exportReportWorkbook({
-    fileName: `Thong_ke_hoa_don_${periodStart.value}_${periodEnd.value}`,
-    sheets: [
-      {
-        name: 'Tổng quan',
-        rows: [
-          {
-            'Từ ngày': periodStart.value,
-            'Đến ngày': periodEnd.value,
-            'Tổng giá trị hóa đơn': summaryData.value.totalInvoiced,
-            'Đã thu đủ': summaryData.value.collectedCash,
-            'Đang chờ đối soát': summaryData.value.pendingTransit,
-            'Giá trị đã hủy': summaryData.value.canceledAmount,
-          },
-        ],
-      },
-      {
-        name: 'Danh sách hóa đơn',
-        rows: filteredInvoices.value.map((item) => ({
-          'Mã hóa đơn': item.id,
-          Ngày: item.date,
-          Kênh: item.channel,
-          'Dòng sản phẩm': item.category,
-          'Phương thức thanh toán': item.paymentMethod,
-          'Số tiền': item.amount,
-          'Trạng thái': item.status,
-          'Khách hàng': item.details?.customerName,
-          CCCD: item.details?.cccd,
-          'Sản phẩm': item.details?.productName,
-          VIN: item.details?.vin,
-          'Số máy': item.details?.engineNo,
-          'Đơn vị vận chuyển': item.details?.shippingProvider,
-          'Mã vận đơn': item.details?.trackingCode,
-        })),
-      },
-      {
-        name: 'Xu hướng doanh thu',
-        rows: trendData.value.map((item) => ({
-          Ngày: item.day,
-          'Doanh thu tại quầy': item.offlineRev,
-          'Doanh thu online': item.onlineRev,
-        })),
-      },
-      {
-        name: 'Theo dòng sản phẩm',
-        rows: productData.value.map((item) => ({
-          'Dòng sản phẩm': item.name,
-          'Giá trị': item.value,
-        })),
-      },
-      {
-        name: 'Phương thức thanh toán',
-        rows: paymentData.value.map((item) => ({
-          'Phương thức': item.name,
-          'Tỷ lệ': item.value,
-        })),
-      },
-    ],
-  });
-}
-
-function openDetail(row: any) {
-  selectedInvoice.value = row;
-  drawerVisible.value = true;
-}
-
-async function onPeriodChange() {
-  isLoading.value = true;
-  try {
-    const res = await statisticsApi.getInvoiceOverview(periodStart.value, periodEnd.value);
-    summaryData.value = res.kpi;
-    trendData.value = res.trendData;
-    productData.value = res.productData;
-    paymentData.value = res.paymentData;
-    invoicesData.value = res.invoicesData;
-    renderCharts();
-  } catch (error) {
-    console.error('Failed to load invoice overview', error);
-  } finally {
-    isLoading.value = false;
-  }
-}
-
-function renderCharts() {
-  if (trendChartRef.value) {
-    if (!trendChart) trendChart = echarts.init(trendChartRef.value);
-    trendChart.setOption({
-      backgroundColor: 'transparent',
-      textStyle: { color: chartTextColor, fontSize: 13 },
-      tooltip: { trigger: 'axis' },
-      legend: { top: 0, textStyle: { color: chartTextColor } },
-      grid: {
-        left: '3%',
-        right: '4%',
-        bottom: '5%',
-        top: '15%',
-        containLabel: true,
-      },
-      xAxis: {
-        type: 'category',
-        data: trendData.value.map((d) => d.day),
-        axisLabel: { color: chartTextColor, fontSize: 13 },
-        axisLine: { lineStyle: { color: chartAxisLineColor } },
-      },
-      yAxis: {
-        type: 'value',
-        axisLabel: { color: chartTextColor, fontSize: 13 },
-        splitLine: { lineStyle: { color: chartGridLineColor } },
-      },
-      series: [
-        {
-          name: 'Offline (Tại quầy)',
-          type: 'line',
-          smooth: true,
-          data: trendData.value.map((d) => d.offlineRev),
-          itemStyle: { color: '#22c55e' }, 
-          lineStyle: { color: '#22c55e', width: 3 },
-        },
-        {
-          name: 'Online (Web/App)',
-          type: 'line',
-          smooth: true,
-          data: trendData.value.map((d) => d.onlineRev),
-          itemStyle: { color: '#3b82f6' }, 
-          lineStyle: { color: '#3b82f6', width: 3 },
-        },
-      ],
-    });
-  }
-
-  if (productChartRef.value) {
-    if (!productChart) productChart = echarts.init(productChartRef.value);
-    productChart.setOption({
-      backgroundColor: 'transparent',
-      textStyle: { color: chartTextColor, fontSize: 13 },
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-      grid: { left: '3%', right: '10%', bottom: '3%', containLabel: true },
-      xAxis: {
-        type: 'value',
-        axisLabel: {
-          color: chartTextColor,
-          fontSize: 13,
-          formatter: (value: number) => formatShortCurrency(value),
-        },
-        splitLine: { lineStyle: { color: chartGridLineColor } },
-      },
-      yAxis: {
-        type: 'category',
-        data: productData.value.map((r) => r.name),
-        axisLabel: { color: chartTextColor, fontSize: 13 },
-        axisLine: { lineStyle: { color: chartAxisLineColor } },
-      },
-      series: [
-        {
-          type: 'bar',
-          data: productData.value.map((r) => r.value),
-          itemStyle: { color: '#e84a4a', borderRadius: [0, 4, 4, 0] },
-          barWidth: '40%',
-        },
-      ],
-    });
-  }
-
-  if (paymentChartRef.value) {
-    if (!paymentChart) paymentChart = echarts.init(paymentChartRef.value);
-    paymentChart.setOption({
-      backgroundColor: 'transparent',
-      color: ['#e84a4a', '#3b82f6', '#22c55e', '#f97316', '#a855f7'],
-      textStyle: { color: chartTextColor, fontSize: 13 },
-      tooltip: { trigger: 'item', formatter: '{b}: {c}%' },
-      legend: { bottom: 0, textStyle: { color: chartTextColor } },
-      series: [
-        {
-          type: 'pie',
-          radius: ['40%', '60%'],
-          center: ['50%', '45%'],
-          data: paymentData.value.map((d) => ({
-            name: d.name,
-            value: d.value,
-          })),
-          label: {
-            show: false,
-            formatter: '{b}: {c}%',
-            color: chartTextColor,
-            fontSize: 14,
-          },
-        },
-      ],
-    });
-  }
-}
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(value);
-}
-
-function formatShortCurrency(value: number) {
-  if (value >= 1000000000) {
-    return (value / 1000000000).toFixed(2).replace(/\.00$/, '') + ' Tỷ đ';
-  }
-  if (value >= 1000000) {
-    return (value / 1000000).toFixed(0) + ' Triệu đ';
-  }
-  return formatCurrency(value);
-}
-
-function getStatusType(status: string) {
-  if (status.includes('Đã thu đủ')) return 'success';
-  if (status.includes('Chờ đối soát')) return 'warning';
-  if (status.includes('Đã hủy')) return 'danger';
-  if (status.includes('Lỗi')) return 'info';
-  return 'primary';
-}
-
-function handleResize() {
-  trendChart?.resize();
-  productChart?.resize();
-  paymentChart?.resize();
-}
-
-onMounted(() => {
-  onPeriodChange();
-  window.addEventListener('resize', handleResize);
-});
-
-onUnmounted(() => {
-  window.removeEventListener('resize', handleResize);
-  trendChart?.dispose();
-  productChart?.dispose();
-  paymentChart?.dispose();
-});
-</script>
 
 <style scoped>
 @reference '@styles/core/tailwind.css';

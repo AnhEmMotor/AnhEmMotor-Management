@@ -1,3 +1,125 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue';
+import { Close, DocumentAdd, Printer, Refresh } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
+
+import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue';
+
+import { useRouter } from 'vue-router';
+
+import { useVehiclePortfolioHistory } from '@/modules/Factory/logic/service/workshop/history/useVehiclePortfolioHistory';
+
+defineOptions({ name: 'ServiceWorkshopVehiclePortfolioHistory' });
+
+const router = useRouter();
+
+const query = ref('');
+
+const {
+  loading,
+  error,
+  queryType,
+  vehicle,
+  timeline,
+  pagination,
+  latestOrder,
+  alerts,
+  handleReset,
+  handleSearch,
+} = useVehiclePortfolioHistory();
+
+function formatDate(date: string | undefined) {
+  if (!date) return '-';
+  try {
+    return new Date(date).toLocaleDateString('vi-VN');
+  } catch {
+    return date;
+  }
+}
+
+function formatDateTime(date: string | undefined) {
+  if (!date) return '-';
+  try {
+    return new Date(date).toLocaleString('vi-VN');
+  } catch {
+    return date;
+  }
+}
+
+function statusTagType(status: (typeof timeline.value)[number]['status']) {
+  switch (status) {
+    case 'Completed':
+      return 'success';
+    case 'Cancelled':
+      return 'danger';
+    case 'InProgress':
+      return 'warning';
+    case 'QcPending':
+      return 'info';
+    default:
+      return 'primary';
+  }
+}
+
+function formatCurrency(value: number) {
+  const v = Number(value || 0);
+  try {
+    return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(v) + 'đ';
+  } catch {
+    return `${Math.round(v)}đ`;
+  }
+}
+
+function formatRepairOrderTicket(item: any) {
+  return `RO-${String(item.id).padStart(4, '0')}`;
+}
+
+async function handleSearchClick() {
+  await handleSearch({
+    query: query.value,
+    queryType: queryType.value,
+    page: pagination.value.current,
+    pageSize: pagination.value.size,
+  }).catch((e) => {
+    ElMessage.error(e?.message || 'Tra cứu thất bại');
+  });
+}
+
+function handleResetClick() {
+  query.value = '';
+  handleReset();
+}
+
+function handlePageChange(page: number) {
+  pagination.value.current = page;
+  handleSearchClick();
+}
+
+function handlePrint() {
+  ElMessage.success('Đang chuẩn bị in hồ sơ (stub UI)');
+}
+
+function handleCreateRepairOrder() {
+  const plate = vehicle.value?.licensePlate;
+  const vin = vehicle.value?.vinNumber;
+  const phone = vehicle.value?.phoneNumber;
+
+  ElMessage.success('Tạo phiếu tiếp nhận nhanh (stub): điều hướng tới Repair Orders');
+
+  router.push({
+    name: 'WorkshopRepair',
+    query: {
+      source: 'vehicle-portfolio',
+      licensePlate: plate || '',
+      vinNumber: vin || '',
+      customerPhone: phone || '',
+    },
+  });
+}
+
+onMounted(() => {});
+</script>
+
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
     <div class="flex items-start justify-between gap-4 flex-wrap">
@@ -315,125 +437,3 @@
     </ElCard>
   </div>
 </template>
-
-<script setup lang="ts">
-import { onMounted, ref } from 'vue';
-import { Close, DocumentAdd, Printer, Refresh } from '@element-plus/icons-vue';
-import { ElMessage } from 'element-plus';
-
-import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue';
-
-import { useRouter } from 'vue-router';
-
-import { useVehiclePortfolioHistory } from '@/modules/Factory/logic/service/workshop/history/useVehiclePortfolioHistory';
-
-defineOptions({ name: 'ServiceWorkshopVehiclePortfolioHistory' });
-
-const router = useRouter();
-
-const query = ref('');
-
-const {
-  loading,
-  error,
-  queryType,
-  vehicle,
-  timeline,
-  pagination,
-  latestOrder,
-  alerts,
-  handleReset,
-  handleSearch,
-} = useVehiclePortfolioHistory();
-
-function formatDate(date: string | undefined) {
-  if (!date) return '-';
-  try {
-    return new Date(date).toLocaleDateString('vi-VN');
-  } catch {
-    return date;
-  }
-}
-
-function formatDateTime(date: string | undefined) {
-  if (!date) return '-';
-  try {
-    return new Date(date).toLocaleString('vi-VN');
-  } catch {
-    return date;
-  }
-}
-
-function statusTagType(status: (typeof timeline.value)[number]['status']) {
-  switch (status) {
-    case 'Completed':
-      return 'success';
-    case 'Cancelled':
-      return 'danger';
-    case 'InProgress':
-      return 'warning';
-    case 'QcPending':
-      return 'info';
-    default:
-      return 'primary';
-  }
-}
-
-function formatCurrency(value: number) {
-  const v = Number(value || 0);
-  try {
-    return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(v) + 'đ';
-  } catch {
-    return `${Math.round(v)}đ`;
-  }
-}
-
-function formatRepairOrderTicket(item: any) {
-  return `RO-${String(item.id).padStart(4, '0')}`;
-}
-
-async function handleSearchClick() {
-  await handleSearch({
-    query: query.value,
-    queryType: queryType.value,
-    page: pagination.value.current,
-    pageSize: pagination.value.size,
-  }).catch((e) => {
-    ElMessage.error(e?.message || 'Tra cứu thất bại');
-  });
-}
-
-function handleResetClick() {
-  query.value = '';
-  handleReset();
-}
-
-function handlePageChange(page: number) {
-  pagination.value.current = page;
-  handleSearchClick();
-}
-
-function handlePrint() {
-  ElMessage.success('Đang chuẩn bị in hồ sơ (stub UI)');
-}
-
-function handleCreateRepairOrder() {
-  const plate = vehicle.value?.licensePlate;
-  const vin = vehicle.value?.vinNumber;
-  const phone = vehicle.value?.phoneNumber;
-
-  ElMessage.success('Tạo phiếu tiếp nhận nhanh (stub): điều hướng tới Repair Orders');
-
-  router.push({
-    name: 'WorkshopRepair',
-    query: {
-      source: 'vehicle-portfolio',
-      licensePlate: plate || '',
-      vinNumber: vin || '',
-      customerPhone: phone || '',
-    },
-  });
-}
-
-onMounted(() => {});
-</script>

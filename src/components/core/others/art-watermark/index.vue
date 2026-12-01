@@ -1,21 +1,3 @@
-<template>
-  <div
-    v-if="watermarkVisible"
-    class="fixed left-0 top-0 h-screen w-screen pointer-events-none"
-    :style="{ zIndex: zIndex }"
-  >
-    <ElWatermark
-      :content="content"
-      :font="{ fontSize: fontSize, color: fontColor }"
-      :rotate="rotate"
-      :gap="[gapX, gapY]"
-      :offset="[offsetX, offsetY]"
-    >
-      <div style="height: 100vh"></div>
-    </ElWatermark>
-  </div>
-</template>
-
 <script setup lang="ts">
 import AppConfig from '@/config';
 import { useSettingStore } from '@/application/store/setting';
@@ -60,3 +42,21 @@ withDefaults(defineProps<WatermarkProps>(), {
   zIndex: 3100,
 });
 </script>
+
+<template>
+  <div
+    v-if="watermarkVisible"
+    class="fixed left-0 top-0 h-screen w-screen pointer-events-none"
+    :style="{ zIndex: zIndex }"
+  >
+    <ElWatermark
+      :content="content"
+      :font="{ fontSize: fontSize, color: fontColor }"
+      :rotate="rotate"
+      :gap="[gapX, gapY]"
+      :offset="[offsetX, offsetY]"
+    >
+      <div style="height: 100vh"></div>
+    </ElWatermark>
+  </div>
+</template>

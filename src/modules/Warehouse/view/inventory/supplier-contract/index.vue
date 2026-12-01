@@ -1,3 +1,102 @@
+<script setup lang="ts">
+import {
+  Plus,
+  RefreshRight,
+  RefreshLeft,
+  Search,
+  Document,
+  Timer,
+  Warning,
+  CircleCheck,
+  Edit,
+  Delete,
+  View,
+} from '@element-plus/icons-vue';
+import { useRouter } from 'vue-router';
+import { useSupplierContractTable } from '@/views/inventory/supplier-contract/hooks/useSupplierContractTable';
+import type { SupplierContractStatus } from '@/domain/supplier/contract.types';
+
+defineOptions({ name: 'InventorySupplierContract' });
+
+const router = useRouter();
+
+const {
+  data,
+  loading,
+  pagination,
+  handleSizeChange,
+  handleCurrentChange,
+  handleSearch,
+  stats,
+  suppliers,
+  searchForm,
+
+  restoreDialogVisible,
+  deletedContractsData,
+  deletedContractsLoading,
+  selectedDeletedContracts,
+  handleDeletedSelectionChange,
+  openRestoreDialog,
+  handleRestoreMany,
+
+  dialogVisible,
+  dialogTitle,
+  formData,
+  submitting,
+  handleAdd,
+  handleEdit,
+  handleDelete,
+  submitForm,
+} = useSupplierContractTable();
+
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
+const debouncedSearch = () => {
+  if (searchTimer) clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    handleSearch(searchForm.value);
+  }, 400);
+};
+
+const handlePreview = (row: any) => {
+  router.push({ name: 'WarehouseSupplierContractPreview', params: { id: row.id } });
+};
+
+const formatDate = (val: string | null | undefined) => {
+  if (!val) return '-';
+  return new Date(val).toLocaleDateString('vi-VN');
+};
+
+const formatDateTime = (val: string | null | undefined) => {
+  if (!val) return '-';
+  return new Date(val).toLocaleString('vi-VN');
+};
+
+const getStatusTag = (status: SupplierContractStatus) => {
+  const map: Record<SupplierContractStatus, 'primary' | 'success' | 'warning' | 'info' | 'danger'> =
+    {
+      Draft: 'info',
+      PendingApproval: 'warning',
+      Active: 'success',
+      Expired: 'danger',
+      Terminated: 'danger',
+      Completed: 'primary',
+    };
+  return map[status] || 'info';
+};
+
+const getStatusName = (status: SupplierContractStatus) => {
+  const map: Record<SupplierContractStatus, string> = {
+    Draft: 'Bản nháp',
+    PendingApproval: 'Chờ duyệt',
+    Active: 'Đang hiệu lực',
+    Expired: 'Đã hết hạn',
+    Terminated: 'Đã chấm dứt',
+    Completed: 'Đã hoàn thành',
+  };
+  return map[status] || status;
+};
+</script>
+
 <template>
   <div class="resp-page contract-supplier-container">
     <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -56,11 +155,7 @@
         <div class="card-header flex justify-between items-center">
           <span class="font-bold text-lg">Hợp đồng nhà cung cấp</span>
           <div class="flex gap-2">
-            <el-button
-              type="info"
-              :icon="RefreshLeft"
-              @click="openRestoreDialog"
-            >
+            <el-button type="info" :icon="RefreshLeft" @click="openRestoreDialog">
               Khôi phục
             </el-button>
             <el-button
@@ -108,14 +203,13 @@
             class="w-full"
             @change="handleSearch(searchForm)"
           >
-            <el-option 
-              v-for="sup in suppliers" 
-              :key="sup.id" 
-              :label="sup.name" 
-              :value="sup.id" 
-            />
+            <el-option v-for="sup in suppliers" :key="sup.id" :label="sup.name" :value="sup.id" />
           </el-select>
-          <el-button type="primary" :icon="Search" class="w-full md:w-auto" @click="handleSearch(searchForm)"
+          <el-button
+            type="primary"
+            :icon="Search"
+            class="w-full md:w-auto"
+            @click="handleSearch(searchForm)"
             >Tìm kiếm</el-button
           >
         </div>
@@ -130,7 +224,11 @@
           </el-table-column>
           <el-table-column label="Nhà cung cấp" min-width="220">
             <template #default="{ row }">
-              {{ row.supplierName || suppliers.find(s => s.id === row.supplierId)?.name || 'Chưa xác định' }}
+              {{
+                row.supplierName ||
+                suppliers.find((s) => s.id === row.supplierId)?.name ||
+                'Chưa xác định'
+              }}
             </template>
           </el-table-column>
           <el-table-column prop="contractValue" label="Giá trị (VNĐ)" min-width="150" align="right">
@@ -224,19 +322,14 @@
             class="w-full"
             filterable
           >
-            <el-option 
-              v-for="sup in suppliers" 
-              :key="sup.id" 
-              :label="sup.name" 
-              :value="sup.id" 
-            />
+            <el-option v-for="sup in suppliers" :key="sup.id" :label="sup.name" :value="sup.id" />
           </el-select>
         </el-form-item>
         <el-form-item label="Số hợp đồng" required>
           <el-input v-model="formData.contractNumber" placeholder="Nhập số hợp đồng" />
         </el-form-item>
 
-                <el-row :gutter="20">
+        <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="Ngày hiệu lực" required>
               <el-date-picker
@@ -263,12 +356,12 @@
           </el-col>
         </el-row>
 
-                <el-row :gutter="20">
+        <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="Giá trị hợp đồng">
-              <el-input-number 
-                v-model="formData.contractValue" 
-                :min="0" 
+              <el-input-number
+                v-model="formData.contractValue"
+                :min="0"
                 :step="1000000"
                 class="!w-full"
               />
@@ -288,20 +381,18 @@
           </el-col>
         </el-row>
 
-                <el-form-item label="Điều khoản">
+        <el-form-item label="Điều khoản">
           <el-input v-model="formData.terms" type="textarea" :rows="2" />
         </el-form-item>
 
-                <el-form-item label="Ghi chú">
+        <el-form-item label="Ghi chú">
           <el-input v-model="formData.note" type="textarea" :rows="2" />
         </el-form-item>
       </el-form>
       <template #footer>
         <div class="flex justify-end gap-2">
           <el-button @click="dialogVisible = false">Hủy</el-button>
-          <el-button type="primary" :loading="submitting" @click="submitForm">
-            Xác nhận
-          </el-button>
+          <el-button type="primary" :loading="submitting" @click="submitForm"> Xác nhận </el-button>
         </div>
       </template>
     </el-dialog>
@@ -321,7 +412,12 @@
       >
         <el-table-column type="selection" width="50" align="center" />
         <el-table-column prop="contractNumber" label="Số hợp đồng" width="150" />
-        <el-table-column prop="supplierName" label="Nhà cung cấp" min-width="150" show-overflow-tooltip />
+        <el-table-column
+          prop="supplierName"
+          label="Nhà cung cấp"
+          min-width="150"
+          show-overflow-tooltip
+        />
         <el-table-column prop="deletedAt" label="Thời gian xóa" width="160">
           <template #default="{ row }">
             {{ formatDateTime(row.deletedAt) }}
@@ -347,104 +443,6 @@
     </el-dialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import {
-  Plus,
-  RefreshRight,
-  RefreshLeft,
-  Search,
-  Document,
-  Timer,
-  Warning,
-  CircleCheck,
-  Edit,
-  Delete,
-  View,
-} from '@element-plus/icons-vue';
-import { useRouter } from 'vue-router';
-import { useSupplierContractTable } from '@/views/inventory/supplier-contract/hooks/useSupplierContractTable';
-import type { SupplierContractStatus } from '@/domain/supplier/contract.types';
-
-defineOptions({ name: 'InventorySupplierContract' });
-
-const router = useRouter();
-
-const {
-  data,
-  loading,
-  pagination,
-  handleSizeChange,
-  handleCurrentChange,
-  handleSearch,
-  stats,
-  suppliers,
-  searchForm,
-
-    restoreDialogVisible,
-  deletedContractsData,
-  deletedContractsLoading,
-  selectedDeletedContracts,
-  handleDeletedSelectionChange,
-  openRestoreDialog,
-  handleRestoreMany,
-
-  dialogVisible,
-  dialogTitle,
-  formData,
-  submitting,
-  handleAdd,
-  handleEdit,
-  handleDelete,
-  submitForm,
-} = useSupplierContractTable();
-
-let searchTimer: ReturnType<typeof setTimeout> | null = null;
-const debouncedSearch = () => {
-  if (searchTimer) clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => {
-    handleSearch(searchForm.value);
-  }, 400);
-};
-
-const handlePreview = (row: any) => {
-  router.push({ name: 'WarehouseSupplierContractPreview', params: { id: row.id } });
-};
-
-const formatDate = (val: string | null | undefined) => {
-  if (!val) return '-';
-  return new Date(val).toLocaleDateString('vi-VN');
-};
-
-const formatDateTime = (val: string | null | undefined) => {
-  if (!val) return '-';
-  return new Date(val).toLocaleString('vi-VN');
-};
-
-const getStatusTag = (status: SupplierContractStatus) => {
-  const map: Record<SupplierContractStatus, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    Draft: 'info',
-    PendingApproval: 'warning',
-    Active: 'success',
-    Expired: 'danger',
-    Terminated: 'danger',
-    Completed: 'primary',
-  };
-  return map[status] || 'info';
-};
-
-const getStatusName = (status: SupplierContractStatus) => {
-  const map: Record<SupplierContractStatus, string> = {
-    Draft: 'Bản nháp',
-    PendingApproval: 'Chờ duyệt',
-    Active: 'Đang hiệu lực',
-    Expired: 'Đã hết hạn',
-    Terminated: 'Đã chấm dứt',
-    Completed: 'Đã hoàn thành',
-  };
-  return map[status] || status;
-};
-</script>
 
 <style scoped lang="scss">
 .contract-supplier-container {

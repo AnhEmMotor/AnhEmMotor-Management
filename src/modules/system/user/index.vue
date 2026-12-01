@@ -1,47 +1,5 @@
-<template>
-  <div class="resp-page user-page art-full-height animate__animated animate__fadeIn">
-    <UserSearch v-model="searchForm" @search="handleSearch" @reset="resetSearchParams"></UserSearch>
-
-    <ElCard class="art-table-card">
-      <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="refreshData">
-        <template #left>
-          <ElSpace wrap>
-            <ElButton
-              v-auth="Permissions.Admin.UserManagement.Create"
-              type="primary"
-              @click="showDialog('add')"
-              v-ripple
-            >
-              Thêm người dùng mới
-            </ElButton>
-          </ElSpace>
-        </template>
-      </ArtTableHeader>
-
-      <ArtTable
-        :loading="loading"
-        :data="data"
-        :columns="columns"
-        :pagination="pagination"
-        @pagination:size-change="handleSizeChange"
-        @pagination:current-change="handleCurrentChange"
-      >
-      </ArtTable>
-
-      <UserDialog
-        v-model:visible="dialogVisible"
-        :type="dialogType"
-        :user-data="currentUserData"
-        @submit="refreshData"
-      />
-
-      <UserPasswordDialog v-model="passwordDialogVisible" :user-data="currentUserData" />
-    </ElCard>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ButtonMoreItem } from '@/components/core/forms/art-button-more/index.vue';
+import type { ButtonMoreItem } from '@/components/core/forms/art-button-more/index.vue';
 import { useTable } from '@/common/composables/useTable';
 import {
   fetchGetUserList,
@@ -360,14 +318,12 @@ const toggleUserStatus = (row: any) => {
         refreshData();
       } catch (error: any) {
         ElMessage.error(
-          error?.response?.data?.message ||
-            error?.message ||
-            "Thay đổi trạng thái thất bại",
+          error?.response?.data?.message || error?.message || 'Thay đổi trạng thái thất bại'
         );
       }
     })
     .catch((err) => {
-      if (err !== "cancel" && err !== "close") {
+      if (err !== 'cancel' && err !== 'close') {
         console.error(err);
       }
     });
@@ -386,23 +342,63 @@ const deleteUser = (row: any): void => {
     .then(async () => {
       try {
         await fetchDeleteUser(row.id);
-        ElMessage.success("Xóa tài khoản người dùng thành công!");
+        ElMessage.success('Xóa tài khoản người dùng thành công!');
         refreshData();
       } catch (error: any) {
         ElMessage.error(
-          error?.response?.data?.message ||
-            error?.message ||
-            "Xóa tài khoản thất bại",
+          error?.response?.data?.message || error?.message || 'Xóa tài khoản thất bại'
         );
       }
     })
     .catch((err) => {
-      if (err !== "cancel" && err !== "close") {
+      if (err !== 'cancel' && err !== 'close') {
         console.error(err);
       }
     });
 };
 </script>
+
+<template>
+  <div class="resp-page user-page art-full-height animate__animated animate__fadeIn">
+    <UserSearch v-model="searchForm" @search="handleSearch" @reset="resetSearchParams"></UserSearch>
+
+    <ElCard class="art-table-card">
+      <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="refreshData">
+        <template #left>
+          <ElSpace wrap>
+            <ElButton
+              v-auth="Permissions.Admin.UserManagement.Create"
+              type="primary"
+              @click="showDialog('add')"
+              v-ripple
+            >
+              Thêm người dùng mới
+            </ElButton>
+          </ElSpace>
+        </template>
+      </ArtTableHeader>
+
+      <ArtTable
+        :loading="loading"
+        :data="data"
+        :columns="columns"
+        :pagination="pagination"
+        @pagination:size-change="handleSizeChange"
+        @pagination:current-change="handleCurrentChange"
+      >
+      </ArtTable>
+
+      <UserDialog
+        v-model:visible="dialogVisible"
+        :type="dialogType"
+        :user-data="currentUserData"
+        @submit="refreshData"
+      />
+
+      <UserPasswordDialog v-model="passwordDialogVisible" :user-data="currentUserData" />
+    </ElCard>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .user-page {

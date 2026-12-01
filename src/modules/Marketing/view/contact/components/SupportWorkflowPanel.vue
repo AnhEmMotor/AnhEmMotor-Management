@@ -1,89 +1,3 @@
-<template>
-  <section class="support-workflow" aria-label="Quy trình hỗ trợ khách hàng">
-    <div class="support-workflow__heading">
-      <div>
-        <p class="support-workflow__eyebrow">Quy trình hỗ trợ</p>
-        <h3>{{ currentStepLabel }}</h3>
-      </div>
-      <ElTag v-if="request.assignedUserName" type="danger" effect="plain" round>
-        {{ request.assignedUserName }}
-      </ElTag>
-      <ElTag v-else type="info" effect="plain" round>Chưa phân công</ElTag>
-    </div>
-
-    <div class="support-workflow__track" role="list">
-      <div
-        v-for="(step, index) in steps"
-        :key="step.status"
-        class="support-workflow__step"
-        :class="{
-          'is-complete': index < currentStepIndex,
-          'is-current': index === currentStepIndex,
-        }"
-        role="listitem"
-      >
-        <div class="support-workflow__marker">
-          <ArtSvgIcon :icon="index < currentStepIndex ? 'ri:check-line' : step.icon" />
-        </div>
-        <div class="support-workflow__copy">
-          <strong>{{ step.label }}</strong>
-          <span>{{ stepTime(step.status) }}</span>
-        </div>
-      </div>
-    </div>
-
-    <div v-if="request.status === 'Closed'" class="rating-history">
-      <div class="rating-history__heading">
-        <div>
-          <p class="support-workflow__eyebrow">Đánh giá hai chiều</p>
-          <h4>Lịch sử đánh giá</h4>
-        </div>
-        <ElTag type="warning" effect="plain" round> {{ ratingHistory.length }} lượt </ElTag>
-      </div>
-
-      <div v-if="ratingHistory.length" class="rating-history__list">
-        <article v-for="entry in ratingHistory" :key="entry.key" class="rating-history__item">
-          <div class="rating-history__identity">
-            <span class="rating-history__icon">
-              <ArtSvgIcon :icon="entry.icon" />
-            </span>
-            <div>
-              <strong>{{ entry.label }}</strong>
-              <span>{{ formatTime(entry.ratedAt) }}</span>
-            </div>
-          </div>
-          <div class="rating-history__score">
-            <ElRate :model-value="entry.rating" disabled />
-            <b>{{ entry.rating }}/5 sao</b>
-          </div>
-        </article>
-      </div>
-      <p v-else class="rating-history__empty">Chưa có lượt đánh giá nào.</p>
-
-      <div
-        v-if="canRateCustomer && request.employeeRatingOfCustomer == null"
-        class="rating-history__action"
-      >
-        <div>
-          <strong>Nhân viên đánh giá khách hàng</strong>
-          <span>Chọn số sao theo mức độ hợp tác trong quá trình hỗ trợ.</span>
-        </div>
-        <div class="rating-history__action-controls">
-          <ElRate v-model="employeeRating" :disabled="submitting" />
-          <ElButton
-            type="primary"
-            :loading="submitting"
-            :disabled="employeeRating === 0"
-            @click="submitEmployeeRating"
-          >
-            Lưu số sao
-          </ElButton>
-        </div>
-      </div>
-    </div>
-  </section>
-</template>
-
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { Contact } from '@/types';
@@ -187,6 +101,92 @@ const submitEmployeeRating = () => {
   });
 };
 </script>
+
+<template>
+  <section class="support-workflow" aria-label="Quy trình hỗ trợ khách hàng">
+    <div class="support-workflow__heading">
+      <div>
+        <p class="support-workflow__eyebrow">Quy trình hỗ trợ</p>
+        <h3>{{ currentStepLabel }}</h3>
+      </div>
+      <ElTag v-if="request.assignedUserName" type="danger" effect="plain" round>
+        {{ request.assignedUserName }}
+      </ElTag>
+      <ElTag v-else type="info" effect="plain" round>Chưa phân công</ElTag>
+    </div>
+
+    <div class="support-workflow__track" role="list">
+      <div
+        v-for="(step, index) in steps"
+        :key="step.status"
+        class="support-workflow__step"
+        :class="{
+          'is-complete': index < currentStepIndex,
+          'is-current': index === currentStepIndex,
+        }"
+        role="listitem"
+      >
+        <div class="support-workflow__marker">
+          <ArtSvgIcon :icon="index < currentStepIndex ? 'ri:check-line' : step.icon" />
+        </div>
+        <div class="support-workflow__copy">
+          <strong>{{ step.label }}</strong>
+          <span>{{ stepTime(step.status) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="request.status === 'Closed'" class="rating-history">
+      <div class="rating-history__heading">
+        <div>
+          <p class="support-workflow__eyebrow">Đánh giá hai chiều</p>
+          <h4>Lịch sử đánh giá</h4>
+        </div>
+        <ElTag type="warning" effect="plain" round> {{ ratingHistory.length }} lượt </ElTag>
+      </div>
+
+      <div v-if="ratingHistory.length" class="rating-history__list">
+        <article v-for="entry in ratingHistory" :key="entry.key" class="rating-history__item">
+          <div class="rating-history__identity">
+            <span class="rating-history__icon">
+              <ArtSvgIcon :icon="entry.icon" />
+            </span>
+            <div>
+              <strong>{{ entry.label }}</strong>
+              <span>{{ formatTime(entry.ratedAt) }}</span>
+            </div>
+          </div>
+          <div class="rating-history__score">
+            <ElRate :model-value="entry.rating" disabled />
+            <b>{{ entry.rating }}/5 sao</b>
+          </div>
+        </article>
+      </div>
+      <p v-else class="rating-history__empty">Chưa có lượt đánh giá nào.</p>
+
+      <div
+        v-if="canRateCustomer && request.employeeRatingOfCustomer == null"
+        class="rating-history__action"
+      >
+        <div>
+          <strong>Nhân viên đánh giá khách hàng</strong>
+          <span>Chọn số sao theo mức độ hợp tác trong quá trình hỗ trợ.</span>
+        </div>
+        <div class="rating-history__action-controls">
+          <ElRate v-model="employeeRating" :disabled="submitting" />
+          <ElButton
+            type="primary"
+            :loading="submitting"
+            :disabled="employeeRating === 0"
+            @click="submitEmployeeRating"
+          >
+            Lưu số sao
+          </ElButton>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>
 
 <style scoped lang="scss">
 .support-workflow {

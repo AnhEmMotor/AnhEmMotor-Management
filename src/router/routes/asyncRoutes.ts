@@ -1,4 +1,4 @@
-import { AppRouteRecord } from '@/types/router';
+import type { AppRouteRecord } from '@/types/router';
 import { routeModules } from '../modules';
 
 export const asyncRoutes: AppRouteRecord[] = routeModules;

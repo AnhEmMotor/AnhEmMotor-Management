@@ -1,57 +1,3 @@
-<template>
-  <div class="layout-content" :class="{ 'overflow-auto': isFullPage }" :style="containerStyle">
-    <div id="app-content-header">
-      <ArtFestivalTextScroll v-if="!isFullPage" />
-
-      <div
-        v-if="isOpenRouteInfo === 'true'"
-        class="px-2 py-1.5 mb-3 text-sm text-g-500 bg-g-200 border-full-d rounded-md"
-      >
-        router meta：{{ route.meta }}
-      </div>
-    </div>
-
-    <RouterView v-if="isRefresh" v-slot="{ Component, route }" :style="contentStyle">
-      <Transition :name="showTransitionMask ? '' : actualTransition" mode="default" appear>
-        <KeepAlive :max="10" :exclude="keepAliveExclude">
-          <component
-            class="art-page-view"
-            :is="Component"
-            :key="route.path"
-            v-if="route.meta.keepAlive"
-          />
-        </KeepAlive>
-      </Transition>
-
-      <Transition :name="showTransitionMask ? '' : actualTransition" mode="default" appear>
-        <component
-          class="art-page-view"
-          :is="Component"
-          :key="route.path"
-          v-if="!route.meta.keepAlive"
-        />
-      </Transition>
-    </RouterView>
-
-    <div
-      class="flex items-center justify-center py-6 mt-4 text-sm text-gray-500 dark:text-gray-400 gap-2"
-    >
-      <span>&copy; 2026 CÔNG NGHỆ ĐƯỢC PHÁT TRIỂN BỞI ANHEM TEAM - </span>
-      <img
-        src="@/assets/images/common/logo.webp"
-        alt="AnhEm Motor Logo"
-        class="h-8 object-contain ml-1"
-      />
-    </div>
-
-    <Teleport to="body">
-      <div
-        v-show="showTransitionMask"
-        class="fixed top-0 left-0 z-[2000] w-screen h-screen pointer-events-none bg-box"
-      />
-    </Teleport>
-  </div>
-</template>
 <script setup lang="ts">
 import type { CSSProperties } from 'vue';
 import { useRoute } from 'vue-router';
@@ -129,3 +75,58 @@ onMounted(() => {
   });
 });
 </script>
+
+<template>
+  <div class="layout-content" :class="{ 'overflow-auto': isFullPage }" :style="containerStyle">
+    <div id="app-content-header">
+      <ArtFestivalTextScroll v-if="!isFullPage" />
+
+      <div
+        v-if="isOpenRouteInfo === 'true'"
+        class="px-2 py-1.5 mb-3 text-sm text-g-500 bg-g-200 border-full-d rounded-md"
+      >
+        router meta：{{ route.meta }}
+      </div>
+    </div>
+
+    <RouterView v-if="isRefresh" v-slot="{ Component, route }" :style="contentStyle">
+      <Transition :name="showTransitionMask ? '' : actualTransition" mode="default" appear>
+        <KeepAlive :max="10" :exclude="keepAliveExclude">
+          <component
+            class="art-page-view"
+            :is="Component"
+            :key="route.path"
+            v-if="route.meta.keepAlive"
+          />
+        </KeepAlive>
+      </Transition>
+
+      <Transition :name="showTransitionMask ? '' : actualTransition" mode="default" appear>
+        <component
+          class="art-page-view"
+          :is="Component"
+          :key="route.path"
+          v-if="!route.meta.keepAlive"
+        />
+      </Transition>
+    </RouterView>
+
+    <div
+      class="flex items-center justify-center py-6 mt-4 text-sm text-gray-500 dark:text-gray-400 gap-2"
+    >
+      <span>&copy; 2026 CÔNG NGHỆ ĐƯỢC PHÁT TRIỂN BỞI ANHEM TEAM - </span>
+      <img
+        src="@/assets/images/common/logo.webp"
+        alt="AnhEm Motor Logo"
+        class="h-8 object-contain ml-1"
+      />
+    </div>
+
+    <Teleport to="body">
+      <div
+        v-show="showTransitionMask"
+        class="fixed top-0 left-0 z-[2000] w-screen h-screen pointer-events-none bg-box"
+      />
+    </Teleport>
+  </div>
+</template>

@@ -1,14 +1,5 @@
-<template>
-  <div class="article-detail page-content">
-    <div class="max-w-200 m-auto mt-15">
-      <h1 class="text-3xl font-semibold">{{ articleTitle }}</h1>
-      <div class="markdown-body mt-12.5" v-highlight v-html="articleHtml"></div>
-    </div>
-    <ArtBackToTop />
-  </div>
-</template>
-
 <script setup lang="ts">
+import { sanitizeHtml } from '@/common/utils/html';
 import '@/assets/styles/core/md.scss';
 import '@/assets/styles/custom/one-dark-pro.scss';
 import { useCommon } from '@/common/composables/useCommon';
@@ -54,6 +45,16 @@ onMounted(() => {
   getArticleDetail();
 });
 </script>
+
+<template>
+  <div class="article-detail page-content">
+    <div class="max-w-200 m-auto mt-15">
+      <h1 class="text-3xl font-semibold">{{ articleTitle }}</h1>
+      <div class="markdown-body mt-12.5" v-highlight v-html="sanitizeHtml(articleHtml)"></div>
+    </div>
+    <ArtBackToTop />
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .article-detail {

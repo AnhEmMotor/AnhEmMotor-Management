@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '@/config/endpoints';
+import { queryClient } from '@/plugins/query';
 import { defineStore } from 'pinia';
 import { ref, computed, watch } from 'vue';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
@@ -6,7 +7,7 @@ import { LanguageEnum } from '@/common/enums/appEnum';
 import { router } from '@/router';
 import { useSettingStore } from './setting';
 import { useWorktabStore } from './worktab';
-import { AppRouteRecord } from '@/types/router';
+import type { AppRouteRecord } from '@/types/router';
 import { setPageTitle } from '@/common/utils/router';
 import { resetRouterState } from '@/router/guards/beforeEach';
 import { useMenuStore } from './menu';
@@ -83,6 +84,10 @@ export const useUserStore = defineStore(
     };
 
     const logOut = () => {
+      closeSSE();
+      queryClient.clear();
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('user');
       const currentUserId = info.value.userId;
       if (currentUserId) {
         localStorage.setItem(StorageConfig.LAST_USER_ID_KEY, String(currentUserId));
@@ -155,7 +160,7 @@ export const useUserStore = defineStore(
     };
 
     let abortController: AbortController | null = null;
-    let retryTimeout: any = null;
+    let retryTimeout: ReturnType<typeof setTimeout> | null = null;
     let retryDelay = 1000;
     const sseStatus = ref<'disconnected' | 'connecting' | 'connected' | 'error'>('disconnected');
 

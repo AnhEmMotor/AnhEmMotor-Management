@@ -1,188 +1,3 @@
-<template>
-  <div class="resp-page contract-sales-container">
-    <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <el-card shadow="hover" class="kpi-card">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-sm text-gray-500">Hợp đồng mới</div>
-            <div class="text-2xl font-bold text-orange-500">
-              {{ statistics.draftCount }}
-            </div>
-            <div class="text-xs text-gray-400 mt-1">Cần hoàn thiện thông tin</div>
-          </div>
-          <el-icon class="text-4xl text-orange-200"><Document /></el-icon>
-        </div>
-      </el-card>
-      <el-card shadow="hover" class="kpi-card">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-sm text-gray-500">Chờ Admin duyệt</div>
-            <div class="text-2xl font-bold text-amber-500">
-              {{ statistics.pendingApprovalCount }}
-            </div>
-            <div class="text-xs text-gray-400 mt-1">Hợp đồng nhân viên đã gửi</div>
-          </div>
-          <el-icon class="text-4xl text-amber-200"><Timer /></el-icon>
-        </div>
-      </el-card>
-      <el-card shadow="hover" class="kpi-card">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-sm text-gray-500">Trễ hạn bàn giao</div>
-            <div class="text-2xl font-bold text-red-500">
-              {{ statistics.overdueCount }}
-            </div>
-            <div class="text-xs text-gray-400 mt-1">Cảnh báo nhắc Sale</div>
-          </div>
-          <el-icon class="text-4xl text-red-200"><Warning /></el-icon>
-        </div>
-      </el-card>
-      <el-card shadow="hover" class="kpi-card">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-sm text-gray-500">Đã ký</div>
-            <div class="text-2xl font-bold text-blue-500">
-              {{ statistics.signedCount }}
-            </div>
-            <div class="text-xs text-gray-400 mt-1">Chờ bàn giao xe</div>
-          </div>
-          <el-icon class="text-4xl text-blue-200"><Money /></el-icon>
-        </div>
-      </el-card>
-    </div>
-
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header flex justify-between items-center">
-          <span class="font-bold text-lg">{{ $t('menus.contract.sales') }}</span>
-        </div>
-      </template>
-      <div>
-        <div
-          class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-4 max-md:flex-wrap max-md:gap-2 items-center"
-        >
-          <el-input
-            v-model="searchQuery"
-            placeholder="Số hợp đồng, Tên KH, Số CCCD, Số khung/máy"
-            clearable
-            :prefix-icon="Search"
-            class="w-full"
-            @input="debouncedSearch"
-          />
-          <el-select
-            v-model="statusFilter"
-            placeholder="Trạng thái"
-            clearable
-            class="w-full"
-            @change="fetchData"
-          >
-            <el-option label="Nháp" value="Draft" />
-            <el-option label="Từ chối" value="Rejected" />
-            <el-option label="Chờ Admin duyệt" value="PendingApproval" />
-            <el-option label="Đã duyệt" value="Approved" />
-            <el-option label="Đã ký" value="Signed" />
-            <el-option label="Hoàn tất" value="Fulfilled" />
-          </el-select>
-          <el-input
-            v-model="vehicleFilter"
-            placeholder="Dòng xe"
-            clearable
-            class="w-full"
-            @keyup.enter="fetchData"
-          />
-          <el-button type="primary" :icon="Search" class="w-full md:w-auto" @click="fetchData"
-            >Tìm kiếm</el-button
-          >
-        </div>
-
-        <el-table
-          :data="tableData"
-          border
-          class="resp-table"
-          style="width: 100%"
-          v-loading="loading"
-        >
-          <el-table-column prop="contractNumber" label="Số Hợp Đồng" width="160" />
-          <el-table-column label="Mã Hóa Đơn" width="160">
-            <template #default="scope">
-              <el-tag
-                v-if="scope.row.invoiceNumber"
-                type="primary"
-                size="small"
-                class="font-semibold"
-              >
-                {{ scope.row.invoiceNumber }}
-              </el-tag>
-              <span v-else-if="scope.row.invoiceId" class="font-semibold text-primary">
-                #{{ scope.row.invoiceId }}
-              </span>
-              <span v-else class="text-gray-400">-</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="customerName" label="Khách Hàng" min-width="160" />
-          <el-table-column prop="vehicle" label="Xe Giao Dịch" min-width="180" />
-
-          <el-table-column label="Hạn Bàn Giao" width="170">
-            <template #default="scope">
-              <div class="delivery-deadline flex flex-col items-start gap-1">
-                <span
-                  :class="{
-                    'text-red-500 font-bold': isOverdue(scope.row.deliveryDeadline),
-                  }"
-                >
-                  {{ formatDate(scope.row.deliveryDeadline) }}
-                </span>
-                <el-tag
-                  size="small"
-                  :type="getDeadlineTagType(scope.row.deliveryDeadline)"
-                  effect="plain"
-                  class="delivery-deadline__hint"
-                >
-                  {{ getDeliveryDeadlineHint(scope.row.deliveryDeadline) }}
-                </el-tag>
-              </div>
-            </template>
-          </el-table-column>
-
-          <el-table-column prop="status" label="Trạng Thái HĐ" width="130" align="center">
-            <template #default="scope">
-              <el-tag :type="getStatusType(scope.row.status)" effect="dark">
-                {{ getStatusLabel(scope.row.status) }}
-              </el-tag>
-            </template>
-          </el-table-column>
-
-          <el-table-column label="Thao Tác" width="140" align="center" fixed="right">
-            <template #default="scope">
-              <el-button
-                type="primary"
-                link
-                :icon="View"
-                @click="goToPreview(scope.row.id)"
-                v-auth="Permissions.Admin.ContractManagement.View"
-              >
-                Mở hợp đồng
-              </el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-
-        <div class="mt-4 flex justify-end">
-          <el-pagination
-            v-model:current-page="pagination.current"
-            v-model:page-size="pagination.size"
-            :total="pagination.total"
-            :page-sizes="[10, 20, 50]"
-            layout="total, sizes, prev, pager, next"
-            @current-change="fetchData"
-            @size-change="fetchData"
-          />
-        </div>
-      </div>
-    </el-card>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { Permissions } from '@/domain/constants/permissions';
 import { ref, reactive, onMounted } from 'vue';
@@ -399,6 +214,191 @@ const goToPreview = (id?: string) => {
   }
 };
 </script>
+
+<template>
+  <div class="resp-page contract-sales-container">
+    <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <el-card shadow="hover" class="kpi-card">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-sm text-gray-500">Hợp đồng mới</div>
+            <div class="text-2xl font-bold text-orange-500">
+              {{ statistics.draftCount }}
+            </div>
+            <div class="text-xs text-gray-400 mt-1">Cần hoàn thiện thông tin</div>
+          </div>
+          <el-icon class="text-4xl text-orange-200"><Document /></el-icon>
+        </div>
+      </el-card>
+      <el-card shadow="hover" class="kpi-card">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-sm text-gray-500">Chờ Admin duyệt</div>
+            <div class="text-2xl font-bold text-amber-500">
+              {{ statistics.pendingApprovalCount }}
+            </div>
+            <div class="text-xs text-gray-400 mt-1">Hợp đồng nhân viên đã gửi</div>
+          </div>
+          <el-icon class="text-4xl text-amber-200"><Timer /></el-icon>
+        </div>
+      </el-card>
+      <el-card shadow="hover" class="kpi-card">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-sm text-gray-500">Trễ hạn bàn giao</div>
+            <div class="text-2xl font-bold text-red-500">
+              {{ statistics.overdueCount }}
+            </div>
+            <div class="text-xs text-gray-400 mt-1">Cảnh báo nhắc Sale</div>
+          </div>
+          <el-icon class="text-4xl text-red-200"><Warning /></el-icon>
+        </div>
+      </el-card>
+      <el-card shadow="hover" class="kpi-card">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-sm text-gray-500">Đã ký</div>
+            <div class="text-2xl font-bold text-blue-500">
+              {{ statistics.signedCount }}
+            </div>
+            <div class="text-xs text-gray-400 mt-1">Chờ bàn giao xe</div>
+          </div>
+          <el-icon class="text-4xl text-blue-200"><Money /></el-icon>
+        </div>
+      </el-card>
+    </div>
+
+    <el-card shadow="never">
+      <template #header>
+        <div class="card-header flex justify-between items-center">
+          <span class="font-bold text-lg">{{ $t('menus.contract.sales') }}</span>
+        </div>
+      </template>
+      <div>
+        <div
+          class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-4 max-md:flex-wrap max-md:gap-2 items-center"
+        >
+          <el-input
+            v-model="searchQuery"
+            placeholder="Số hợp đồng, Tên KH, Số CCCD, Số khung/máy"
+            clearable
+            :prefix-icon="Search"
+            class="w-full"
+            @input="debouncedSearch"
+          />
+          <el-select
+            v-model="statusFilter"
+            placeholder="Trạng thái"
+            clearable
+            class="w-full"
+            @change="fetchData"
+          >
+            <el-option label="Nháp" value="Draft" />
+            <el-option label="Từ chối" value="Rejected" />
+            <el-option label="Chờ Admin duyệt" value="PendingApproval" />
+            <el-option label="Đã duyệt" value="Approved" />
+            <el-option label="Đã ký" value="Signed" />
+            <el-option label="Hoàn tất" value="Fulfilled" />
+          </el-select>
+          <el-input
+            v-model="vehicleFilter"
+            placeholder="Dòng xe"
+            clearable
+            class="w-full"
+            @keyup.enter="fetchData"
+          />
+          <el-button type="primary" :icon="Search" class="w-full md:w-auto" @click="fetchData"
+            >Tìm kiếm</el-button
+          >
+        </div>
+
+        <el-table
+          :data="tableData"
+          border
+          class="resp-table"
+          style="width: 100%"
+          v-loading="loading"
+        >
+          <el-table-column prop="contractNumber" label="Số Hợp Đồng" width="160" />
+          <el-table-column label="Mã Hóa Đơn" width="160">
+            <template #default="scope">
+              <el-tag
+                v-if="scope.row.invoiceNumber"
+                type="primary"
+                size="small"
+                class="font-semibold"
+              >
+                {{ scope.row.invoiceNumber }}
+              </el-tag>
+              <span v-else-if="scope.row.invoiceId" class="font-semibold text-primary">
+                #{{ scope.row.invoiceId }}
+              </span>
+              <span v-else class="text-gray-400">-</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="customerName" label="Khách Hàng" min-width="160" />
+          <el-table-column prop="vehicle" label="Xe Giao Dịch" min-width="180" />
+
+          <el-table-column label="Hạn Bàn Giao" width="170">
+            <template #default="scope">
+              <div class="delivery-deadline flex flex-col items-start gap-1">
+                <span
+                  :class="{
+                    'text-red-500 font-bold': isOverdue(scope.row.deliveryDeadline),
+                  }"
+                >
+                  {{ formatDate(scope.row.deliveryDeadline) }}
+                </span>
+                <el-tag
+                  size="small"
+                  :type="getDeadlineTagType(scope.row.deliveryDeadline)"
+                  effect="plain"
+                  class="delivery-deadline__hint"
+                >
+                  {{ getDeliveryDeadlineHint(scope.row.deliveryDeadline) }}
+                </el-tag>
+              </div>
+            </template>
+          </el-table-column>
+
+          <el-table-column prop="status" label="Trạng Thái HĐ" width="130" align="center">
+            <template #default="scope">
+              <el-tag :type="getStatusType(scope.row.status)" effect="dark">
+                {{ getStatusLabel(scope.row.status) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="Thao Tác" width="140" align="center" fixed="right">
+            <template #default="scope">
+              <el-button
+                type="primary"
+                link
+                :icon="View"
+                @click="goToPreview(scope.row.id)"
+                v-auth="Permissions.Admin.ContractManagement.View"
+              >
+                Mở hợp đồng
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+
+        <div class="mt-4 flex justify-end">
+          <el-pagination
+            v-model:current-page="pagination.current"
+            v-model:page-size="pagination.size"
+            :total="pagination.total"
+            :page-sizes="[10, 20, 50]"
+            layout="total, sizes, prev, pager, next"
+            @current-change="fetchData"
+            @size-change="fetchData"
+          />
+        </div>
+      </div>
+    </el-card>
+  </div>
+</template>
 
 <style scoped lang="scss">
 .contract-sales-container {

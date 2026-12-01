@@ -1,10 +1,3 @@
-<template>
-  <canvas
-    ref="canvasRef"
-    class="fixed top-0 left-0 z-[9999] w-full h-full pointer-events-none"
-  ></canvas>
-</template>
-
 <script setup lang="ts">
 import { useEventListener } from '@vueuse/core';
 import { mittBus } from '@/common/utils/sys';
@@ -413,3 +406,10 @@ onUnmounted(() => {
   mittBus.off('triggerFireworks', handleFireworkTrigger);
 });
 </script>
+
+<template>
+  <canvas
+    ref="canvasRef"
+    class="fixed top-0 left-0 z-[9999] w-full h-full pointer-events-none"
+  ></canvas>
+</template>

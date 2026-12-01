@@ -1,98 +1,3 @@
-<template>
-  <el-dialog v-model="visible" :title="dialogTitle" width="620px" :close-on-click-modal="false">
-    <div v-if="returnRequest" class="mb-4">
-      <el-descriptions :column="1" border>
-        <el-descriptions-item label="Mã Yêu Cầu">#{{ returnRequest.id }}</el-descriptions-item>
-        <el-descriptions-item label="Mã Đơn Hàng">{{
-          returnRequest.orderCode
-        }}</el-descriptions-item>
-        <el-descriptions-item label="Khách hàng">{{
-          returnRequest.customerName
-        }}</el-descriptions-item>
-        <el-descriptions-item label="Lý do trả hàng">{{
-          returnRequest.reason
-        }}</el-descriptions-item>
-        <el-descriptions-item label="Trạng thái">
-          <el-tag :type="getStatusType(returnRequest.status)" size="large">
-            {{ getStatusLabel(returnRequest.status) }}
-          </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item v-if="returnRequest.rejectionReason" label="Lý do từ chối">
-          <span class="text-red-500">{{ returnRequest.rejectionReason }}</span>
-        </el-descriptions-item>
-        <el-descriptions-item v-if="returnRequest.note" label="Ghi chú">
-          {{ returnRequest.note }}
-        </el-descriptions-item>
-      </el-descriptions>
-    </div>
-
-    <template v-if="isActionable">
-      <el-divider content-position="left">{{ decisionSectionTitle }}</el-divider>
-      <el-form :model="form" label-width="130px">
-        <el-form-item :label="decisionFieldLabel">
-          <el-radio-group v-model="form.decision">
-            <div v-if="mode === 'classification'" class="flex flex-col gap-2">
-              <el-radio label="manufacturer">
-                <span class="text-green-600 font-medium">Lỗi do nhà sản xuất</span>
-              </el-radio>
-              <el-radio label="customer">
-                <span class="text-red-500 font-medium">Lỗi do khách hàng</span>
-              </el-radio>
-            </div>
-            <div v-else class="flex flex-col gap-2">
-              <el-radio label="approve">
-                <span class="text-green-600 font-medium">Duyệt — Chuyển hàng vào kho</span>
-              </el-radio>
-              <el-radio label="reject">
-                <span class="text-red-500 font-medium">Từ chối yêu cầu trả hàng</span>
-              </el-radio>
-            </div>
-          </el-radio-group>
-        </el-form-item>
-
-        <el-form-item
-          :label="noteLabel"
-          :required="mode === 'approval' && form.decision === 'reject'"
-        >
-          <el-input v-model="form.note" type="textarea" :placeholder="notePlaceholder" :rows="3" />
-        </el-form-item>
-      </el-form>
-    </template>
-
-    <el-alert
-      v-else-if="returnRequest?.status?.toLowerCase() === 'completed'"
-      title="Yêu cầu này đã được duyệt và hàng đã lưu kho. Không thể thay đổi."
-      type="success"
-      :closable="false"
-      show-icon
-      class="mt-2"
-    />
-    <el-alert
-      v-else-if="returnRequest?.status?.toLowerCase() === 'rejected'"
-      title="Yêu cầu này đã bị từ chối. Khách hàng buộc phải nhận lại hàng. Không thể thay đổi."
-      type="error"
-      :closable="false"
-      show-icon
-      class="mt-2"
-    />
-
-    <template #footer>
-      <div class="dialog-footer flex gap-2 justify-end">
-        <el-button @click="visible = false">{{ isActionable ? 'Hủy' : 'Đóng' }}</el-button>
-        <template v-if="isActionable">
-          <el-button
-            :type="mode === 'approval' && form.decision === 'reject' ? 'danger' : 'success'"
-            :loading="loading"
-            @click="submitForm"
-          >
-            {{ submitButtonText }}
-          </el-button>
-        </template>
-      </div>
-    </template>
-  </el-dialog>
-</template>
-
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
 import { ElMessage } from 'element-plus';
@@ -258,3 +163,98 @@ const buildClassificationNote = () => {
   return existingNote ? `${classification}\n${existingNote}` : classification;
 };
 </script>
+
+<template>
+  <el-dialog v-model="visible" :title="dialogTitle" width="620px" :close-on-click-modal="false">
+    <div v-if="returnRequest" class="mb-4">
+      <el-descriptions :column="1" border>
+        <el-descriptions-item label="Mã Yêu Cầu">#{{ returnRequest.id }}</el-descriptions-item>
+        <el-descriptions-item label="Mã Đơn Hàng">{{
+          returnRequest.orderCode
+        }}</el-descriptions-item>
+        <el-descriptions-item label="Khách hàng">{{
+          returnRequest.customerName
+        }}</el-descriptions-item>
+        <el-descriptions-item label="Lý do trả hàng">{{
+          returnRequest.reason
+        }}</el-descriptions-item>
+        <el-descriptions-item label="Trạng thái">
+          <el-tag :type="getStatusType(returnRequest.status)" size="large">
+            {{ getStatusLabel(returnRequest.status) }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item v-if="returnRequest.rejectionReason" label="Lý do từ chối">
+          <span class="text-red-500">{{ returnRequest.rejectionReason }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item v-if="returnRequest.note" label="Ghi chú">
+          {{ returnRequest.note }}
+        </el-descriptions-item>
+      </el-descriptions>
+    </div>
+
+    <template v-if="isActionable">
+      <el-divider content-position="left">{{ decisionSectionTitle }}</el-divider>
+      <el-form :model="form" label-width="130px">
+        <el-form-item :label="decisionFieldLabel">
+          <el-radio-group v-model="form.decision">
+            <div v-if="mode === 'classification'" class="flex flex-col gap-2">
+              <el-radio label="manufacturer">
+                <span class="text-green-600 font-medium">Lỗi do nhà sản xuất</span>
+              </el-radio>
+              <el-radio label="customer">
+                <span class="text-red-500 font-medium">Lỗi do khách hàng</span>
+              </el-radio>
+            </div>
+            <div v-else class="flex flex-col gap-2">
+              <el-radio label="approve">
+                <span class="text-green-600 font-medium">Duyệt — Chuyển hàng vào kho</span>
+              </el-radio>
+              <el-radio label="reject">
+                <span class="text-red-500 font-medium">Từ chối yêu cầu trả hàng</span>
+              </el-radio>
+            </div>
+          </el-radio-group>
+        </el-form-item>
+
+        <el-form-item
+          :label="noteLabel"
+          :required="mode === 'approval' && form.decision === 'reject'"
+        >
+          <el-input v-model="form.note" type="textarea" :placeholder="notePlaceholder" :rows="3" />
+        </el-form-item>
+      </el-form>
+    </template>
+
+    <el-alert
+      v-else-if="returnRequest?.status?.toLowerCase() === 'completed'"
+      title="Yêu cầu này đã được duyệt và hàng đã lưu kho. Không thể thay đổi."
+      type="success"
+      :closable="false"
+      show-icon
+      class="mt-2"
+    />
+    <el-alert
+      v-else-if="returnRequest?.status?.toLowerCase() === 'rejected'"
+      title="Yêu cầu này đã bị từ chối. Khách hàng buộc phải nhận lại hàng. Không thể thay đổi."
+      type="error"
+      :closable="false"
+      show-icon
+      class="mt-2"
+    />
+
+    <template #footer>
+      <div class="dialog-footer flex gap-2 justify-end">
+        <el-button @click="visible = false">{{ isActionable ? 'Hủy' : 'Đóng' }}</el-button>
+        <template v-if="isActionable">
+          <el-button
+            :type="mode === 'approval' && form.decision === 'reject' ? 'danger' : 'success'"
+            :loading="loading"
+            @click="submitForm"
+          >
+            {{ submitButtonText }}
+          </el-button>
+        </template>
+      </div>
+    </template>
+  </el-dialog>
+</template>

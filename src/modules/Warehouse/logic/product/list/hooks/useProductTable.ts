@@ -1,3 +1,4 @@
+import { formatDateOnly } from '@/common/utils/date';
 import { ref, watch, computed, reactive } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
 import { TechnologyApi } from '@/api/product';
@@ -1140,10 +1141,7 @@ export function useProductTable() {
       const url = window.URL.createObjectURL(new Blob([resBlob]));
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute(
-        'download',
-        `Danh_sach_san_pham_${new Date().toISOString().slice(0, 10)}.xlsx`
-      );
+      link.setAttribute('download', `Danh_sach_san_pham_${formatDateOnly(new Date())}.xlsx`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

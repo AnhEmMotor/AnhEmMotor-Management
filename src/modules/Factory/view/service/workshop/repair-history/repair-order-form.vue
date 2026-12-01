@@ -1,3 +1,222 @@
+<script setup lang="ts">
+import { Permissions } from '@/domain/constants/permissions';
+import { ref, reactive, watch, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus';
+import { useVoucher } from '@/common/composables/useVoucher';
+import type { AppliedVoucherInfo } from '@/domain/voucher/voucher.types';
+import type { Vehicle } from '@/api/vehicle';
+import { VehicleApi } from '@/api/vehicle';
+import { RepairOrderApi } from '@/api/sales';
+import { VoucherApi } from '@/api/voucher.api';
+import type { VoucherItem } from '@/domain/voucher/voucher.types';
+import type { CreateRepairOrderPayload } from '@/api/sales/repair-order.api';
+
+defineOptions({ name: 'CustomerWorkshopCreate' });
+
+const router = useRouter();
+const searchPhone = ref('');
+const searching = ref(false);
+const searched = ref(false);
+const vehicles = ref<Vehicle[]>([]);
+const selectedVehicle = ref<Vehicle | null>(null);
+const submitting = ref(false);
+const availableVouchers = ref<VoucherItem[]>([]);
+
+const loadVouchers = async () => {
+  try {
+    const res = await VoucherApi.getList({
+      current: 1,
+      size: 100,
+      Filters: 'IsActive==true',
+    });
+    availableVouchers.value = res.items || [];
+  } catch (err) {
+    console.error('Lỗi khi tải danh sách voucher:', err);
+  }
+};
+
+onMounted(() => {
+  loadVouchers();
+});
+
+const form = reactive({
+  customerName: '',
+  customerPhone: '',
+  mileage: 0,
+  description: '',
+  notes: '',
+});
+
+const voucherDiscount = ref(0);
+const voucherCode = ref('');
+const voucherApplying = ref(false);
+const appliedVoucher = ref<AppliedVoucherInfo | null>(null);
+const voucherError = ref('');
+
+const formatCurrency = (value?: number): string => {
+  if (value == null) return '0 đ';
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(value);
+};
+
+const formatDate = (dateStr: string): string => {
+  if (!dateStr) return '-';
+  return new Date(dateStr).toLocaleDateString('vi-VN');
+};
+
+const searchCustomer = async () => {
+  const phone = searchPhone.value.trim();
+  if (!phone) {
+    ElMessage.warning('Vui lòng nhập số điện thoại');
+    return;
+  }
+
+  searching.value = true;
+  searched.value = true;
+  vehicles.value = [];
+  selectedVehicle.value = null;
+
+  try {
+    const res = await VehicleApi.getList({
+      current: 1,
+      size: 50,
+      Filters: `PhoneNumber==${phone}`,
+    });
+
+    vehicles.value = res.items || [];
+
+    if (vehicles.value.length === 1) {
+      selectVehicle(vehicles.value[0]);
+    }
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Lỗi khi tra cứu khách hàng');
+  } finally {
+    searching.value = false;
+  }
+};
+
+const selectVehicle = (vehicle: Vehicle) => {
+  selectedVehicle.value = vehicle;
+  form.customerName = vehicle.fullName;
+  form.customerPhone = vehicle.phoneNumber;
+};
+
+const handleSubmit = async () => {
+  if (!form.customerName.trim()) {
+    ElMessage.warning('Vui lòng nhập họ và tên khách hàng');
+    return;
+  }
+  if (!form.customerPhone.trim()) {
+    ElMessage.warning('Vui lòng nhập số điện thoại');
+    return;
+  }
+  if (!form.description.trim()) {
+    ElMessage.warning('Vui lòng nhập mô tả lỗi/yêu cầu sửa chữa');
+    return;
+  }
+
+  submitting.value = true;
+  try {
+    const payload: CreateRepairOrderPayload = {
+      vehicleId: selectedVehicle.value?.id || undefined,
+      customerName: form.customerName.trim(),
+      customerPhone: form.customerPhone.trim(),
+      mileage: form.mileage,
+      description: form.description.trim(),
+      notes: form.notes.trim() || undefined,
+    };
+
+    if (appliedVoucher.value) {
+      payload.voucherId = appliedVoucher.value.voucherId;
+      payload.discountAmount = appliedVoucher.value.discountAmount;
+    }
+
+    const res = await RepairOrderApi.create(payload);
+    ElMessage.success('Tạo phiếu tiếp nhận xe thành công!');
+
+    const newId = res;
+    router.push(`/factory/workshop/repair-history/repair/${newId}`);
+  } catch (err: any) {
+    ElMessage.error(err.message || 'Lỗi khi khởi tạo phiếu sửa chữa');
+  } finally {
+    submitting.value = false;
+  }
+};
+
+const goBack = () => {
+  router.push('/factory/workshop/repair-history');
+};
+
+const {
+  voucherCode: vcCode,
+  appliedVoucher: vcApplied,
+  applying: vcApplying,
+  errorMsg: vcError,
+  discountAmount: vcDiscount,
+  handleApply: vcApply,
+  handleRemove: vcRemove,
+} = useVoucher(
+  () => 0,
+  () => undefined,
+  true
+);
+
+watch(voucherCode, (val: string) => {
+  vcCode.value = val;
+});
+watch(appliedVoucher, (val) => {
+  vcApplied.value = val;
+});
+watch(voucherApplying, (val) => {
+  vcApplying.value = val;
+});
+watch(voucherError, (val) => {
+  vcError.value = val;
+});
+
+const applyVoucher = async () => {
+  voucherError.value = '';
+  const code = voucherCode.value?.trim().toUpperCase() || '';
+  if (!code) {
+    if (appliedVoucher.value) {
+      await removeVoucher();
+    }
+    return;
+  }
+  voucherApplying.value = true;
+  try {
+    await vcApply();
+    voucherCode.value = vcCode.value;
+    appliedVoucher.value = vcApplied.value;
+    voucherDiscount.value = vcDiscount.value;
+    ElMessage.success('Đã áp dụng voucher ' + (appliedVoucher.value?.code || ''));
+  } catch (err: any) {
+    voucherError.value = err?.message || 'Không thể áp dụng voucher';
+  } finally {
+    voucherApplying.value = false;
+  }
+};
+
+const removeVoucher = async () => {
+  if (!appliedVoucher.value) return;
+  voucherApplying.value = true;
+  try {
+    await vcRemove();
+    appliedVoucher.value = null;
+    voucherDiscount.value = 0;
+    voucherCode.value = '';
+    voucherError.value = '';
+  } catch (err: any) {
+    voucherError.value = err?.message || 'Không thể bỏ voucher';
+  } finally {
+    voucherApplying.value = false;
+  }
+};
+</script>
+
 <template>
   <div
     class="resp-page repair-order-form-page flex flex-col min-h-screen bg-[#F8FAFC] font-inter text-[#0F172A]"
@@ -306,224 +525,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { Permissions } from '@/domain/constants/permissions';
-import { ref, reactive, watch, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import { ElMessage } from 'element-plus';
-import { useVoucher } from '@/common/composables/useVoucher';
-import type { AppliedVoucherInfo } from '@/domain/voucher/voucher.types';
-import { VehicleApi, Vehicle } from '@/api/vehicle';
-import { RepairOrderApi } from '@/api/sales';
-import { VoucherApi } from '@/api/voucher.api';
-import type { VoucherItem } from '@/domain/voucher/voucher.types';
-import type { CreateRepairOrderPayload } from '@/api/sales/repair-order.api';
-
-defineOptions({ name: 'CustomerWorkshopCreate' });
-
-const router = useRouter();
-const searchPhone = ref('');
-const searching = ref(false);
-const searched = ref(false);
-const vehicles = ref<Vehicle[]>([]);
-const selectedVehicle = ref<Vehicle | null>(null);
-const submitting = ref(false);
-const availableVouchers = ref<VoucherItem[]>([]);
-
-const loadVouchers = async () => {
-  try {
-    const res = await VoucherApi.getList({
-      current: 1,
-      size: 100,
-      Filters: 'IsActive==true'
-    });
-    availableVouchers.value = res.items || [];
-  } catch (err) {
-    console.error('Lỗi khi tải danh sách voucher:', err);
-  }
-};
-
-onMounted(() => {
-  loadVouchers();
-});
-
-const form = reactive({
-  customerName: '',
-  customerPhone: '',
-  mileage: 0,
-  description: '',
-  notes: '',
-});
-
-const voucherDiscount = ref(0);
-const voucherCode = ref('');
-const voucherApplying = ref(false);
-const appliedVoucher = ref<AppliedVoucherInfo | null>(null);
-const voucherError = ref('');
-
-const formatCurrency = (value?: number): string => {
-  if (value == null) return '0 đ';
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(value);
-};
-
-const formatDate = (dateStr: string): string => {
-  if (!dateStr) return '-';
-  return new Date(dateStr).toLocaleDateString('vi-VN');
-};
-
-const searchCustomer = async () => {
-  const phone = searchPhone.value.trim();
-  if (!phone) {
-    ElMessage.warning('Vui lòng nhập số điện thoại');
-    return;
-  }
-
-  searching.value = true;
-  searched.value = true;
-  vehicles.value = [];
-  selectedVehicle.value = null;
-
-  try {
-    const res = await VehicleApi.getList({
-      current: 1,
-      size: 50,
-      Filters: `PhoneNumber==${phone}`,
-    });
-
-    vehicles.value = res.items || [];
-
-    if (vehicles.value.length === 1) {
-      selectVehicle(vehicles.value[0]);
-    }
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Lỗi khi tra cứu khách hàng');
-  } finally {
-    searching.value = false;
-  }
-};
-
-const selectVehicle = (vehicle: Vehicle) => {
-  selectedVehicle.value = vehicle;
-  form.customerName = vehicle.fullName;
-  form.customerPhone = vehicle.phoneNumber;
-};
-
-const handleSubmit = async () => {
-  if (!form.customerName.trim()) {
-    ElMessage.warning('Vui lòng nhập họ và tên khách hàng');
-    return;
-  }
-  if (!form.customerPhone.trim()) {
-    ElMessage.warning('Vui lòng nhập số điện thoại');
-    return;
-  }
-  if (!form.description.trim()) {
-    ElMessage.warning('Vui lòng nhập mô tả lỗi/yêu cầu sửa chữa');
-    return;
-  }
-
-  submitting.value = true;
-  try {
-    const payload: CreateRepairOrderPayload = {
-      vehicleId: selectedVehicle.value?.id || undefined,
-      customerName: form.customerName.trim(),
-      customerPhone: form.customerPhone.trim(),
-      mileage: form.mileage,
-      description: form.description.trim(),
-      notes: form.notes.trim() || undefined,
-    };
-
-    if (appliedVoucher.value) {
-      payload.voucherId = appliedVoucher.value.voucherId;
-      payload.discountAmount = appliedVoucher.value.discountAmount;
-    }
-
-    const res = await RepairOrderApi.create(payload);
-    ElMessage.success('Tạo phiếu tiếp nhận xe thành công!');
-
-    const newId = res;
-    router.push(`/factory/workshop/repair-history/repair/${newId}`);
-  } catch (err: any) {
-    ElMessage.error(err.message || 'Lỗi khi khởi tạo phiếu sửa chữa');
-  } finally {
-    submitting.value = false;
-  }
-};
-
-const goBack = () => {
-  router.push('/factory/workshop/repair-history');
-};
-
-const {
-  voucherCode: vcCode,
-  appliedVoucher: vcApplied,
-  applying: vcApplying,
-  errorMsg: vcError,
-  discountAmount: vcDiscount,
-  handleApply: vcApply,
-  handleRemove: vcRemove,
-} = useVoucher(
-  () => 0,
-  () => undefined,
-  true
-);
-
-watch(voucherCode, (val: string) => {
-  vcCode.value = val;
-});
-watch(appliedVoucher, (val) => {
-  vcApplied.value = val;
-});
-watch(voucherApplying, (val) => {
-  vcApplying.value = val;
-});
-watch(voucherError, (val) => {
-  vcError.value = val;
-});
-
-const applyVoucher = async () => {
-  voucherError.value = '';
-  const code = voucherCode.value?.trim().toUpperCase() || '';
-  if (!code) {
-    if (appliedVoucher.value) {
-      await removeVoucher();
-    }
-    return;
-  }
-  voucherApplying.value = true;
-  try {
-    await vcApply();
-    voucherCode.value = vcCode.value;
-    appliedVoucher.value = vcApplied.value;
-    voucherDiscount.value = vcDiscount.value;
-    ElMessage.success('Đã áp dụng voucher ' + (appliedVoucher.value?.code || ''));
-  } catch (err: any) {
-    voucherError.value = err?.message || 'Không thể áp dụng voucher';
-  } finally {
-    voucherApplying.value = false;
-  }
-};
-
-const removeVoucher = async () => {
-  if (!appliedVoucher.value) return;
-  voucherApplying.value = true;
-  try {
-    await vcRemove();
-    appliedVoucher.value = null;
-    voucherDiscount.value = 0;
-    voucherCode.value = '';
-    voucherError.value = '';
-  } catch (err: any) {
-    voucherError.value = err?.message || 'Không thể bỏ voucher';
-  } finally {
-    voucherApplying.value = false;
-  }
-};
-</script>
 
 <style lang="scss" scoped>
 .repair-order-form-page {

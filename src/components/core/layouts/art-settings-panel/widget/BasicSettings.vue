@@ -1,16 +1,3 @@
-<template>
-  <div>
-    <SectionTitle :title="$t('setting.basics.title')" class="mt-10" />
-    <SettingItem
-      v-for="config in basicSettingsConfig"
-      :key="config.key"
-      :config="config"
-      :model-value="getSettingValue(config.key)"
-      @change="handleSettingChange(config.handler, $event)"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
 import SectionTitle from './SectionTitle.vue';
 import SettingItem from './SettingItem.vue';
@@ -71,3 +58,16 @@ const handleSettingChange = (handlerName: string, value: any) => {
   }
 };
 </script>
+
+<template>
+  <div>
+    <SectionTitle :title="$t('setting.basics.title')" class="mt-10" />
+    <SettingItem
+      v-for="config in basicSettingsConfig"
+      :key="config.key"
+      :config="config"
+      :model-value="getSettingValue(config.key)"
+      @change="handleSettingChange(config.handler, $event)"
+    />
+  </div>
+</template>

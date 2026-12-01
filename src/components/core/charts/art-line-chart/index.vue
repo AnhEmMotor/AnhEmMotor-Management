@@ -1,12 +1,3 @@
-<template>
-  <div
-    ref="chartRef"
-    class="relative w-[calc(100%+10px)]"
-    :style="{ height: props.height }"
-    v-loading="props.loading"
-  ></div>
-</template>
-
 <script setup lang="ts">
 import { graphic, type EChartsOption } from '@/plugins/echarts';
 import { getCssVar, hexToRgba } from '@/common/utils/ui';
@@ -337,3 +328,12 @@ onBeforeUnmount(() => {
   clearAnimationTimers();
 });
 </script>
+
+<template>
+  <div
+    ref="chartRef"
+    class="relative w-[calc(100%+10px)]"
+    :style="{ height: props.height }"
+    v-loading="props.loading"
+  ></div>
+</template>

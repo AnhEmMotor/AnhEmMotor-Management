@@ -1,3 +1,105 @@
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { Plus, Edit, Delete } from '@element-plus/icons-vue';
+import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue';
+import ArtSearchBar from '@/components/core/forms/art-search-bar/index.vue';
+import ArtTableHeader from '@/components/core/tables/art-table-header/index.vue';
+import ArtTable from '@/components/core/tables/art-table/index.vue';
+import { useSupplierContractTable } from './hooks/useSupplierContractTable';
+import { SupplierContractApi } from '@/api/supplier/supplier-contract.api';
+import type { FormInstance, FormRules } from 'element-plus';
+
+defineOptions({ name: 'WarehouseContract' });
+
+const {
+  data,
+  loading,
+  stats,
+  pagination,
+  searchForm,
+  searchItems,
+  columns,
+  columnChecks,
+  handleSelectionChange,
+  handleSearch,
+  handleReset,
+  handleSizeChange,
+  handleCurrentChange,
+  refreshData,
+  dialogVisible,
+  dialogTitle,
+  formData,
+  submitting,
+  handleAdd,
+  handleEdit,
+  handleDelete,
+  submitForm,
+} = useSupplierContractTable();
+
+const suppliers = ref<any[]>([]);
+
+const formRef = ref<FormInstance>();
+const rules = ref<FormRules>({
+  supplierId: [
+    {
+      required: true,
+      message: 'Vui lòng chọn nhà cung cấp',
+      trigger: 'change',
+    },
+  ],
+  contractNumber: [{ required: true, message: 'Vui lòng nhập số hợp đồng', trigger: 'blur' }],
+  effectiveDate: [
+    {
+      required: true,
+      message: 'Vui lòng chọn ngày hiệu lực',
+      trigger: 'change',
+    },
+  ],
+});
+
+const getStatusName = (status: string) => {
+  const map: Record<string, string> = {
+    Draft: 'Bản nháp',
+    PendingApproval: 'Chờ duyệt',
+    Active: 'Đang hiệu lực',
+    Expired: 'Hết hạn',
+    Terminated: 'Đã chấm dứt',
+    Completed: 'Hoàn thành',
+  };
+  return map[status] || status;
+};
+
+const getStatusTag = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
+  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
+    Draft: 'info',
+    PendingApproval: 'warning',
+    Active: 'success',
+    Expired: 'danger',
+    Terminated: 'danger',
+    Completed: 'success',
+  };
+  return map[status] || 'info';
+};
+
+const submit = async () => {
+  if (!formRef.value) return;
+  await formRef.value.validate((valid) => {
+    if (valid) {
+      submitForm();
+    }
+  });
+};
+
+onMounted(async () => {
+  try {
+    const res = await SupplierContractApi.getSuppliersForSelect();
+    suppliers.value = res || [];
+  } catch (err) {
+    console.error('Lỗi lấy danh sách nhà cung cấp:', err);
+  }
+});
+</script>
+
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
     <div class="resp-stats-4 grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -162,105 +264,3 @@
     </ElDialog>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { Plus, Edit, Delete } from '@element-plus/icons-vue';
-import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue';
-import ArtSearchBar from '@/components/core/forms/art-search-bar/index.vue';
-import ArtTableHeader from '@/components/core/tables/art-table-header/index.vue';
-import ArtTable from '@/components/core/tables/art-table/index.vue';
-import { useSupplierContractTable } from './hooks/useSupplierContractTable';
-import { SupplierContractApi } from '@/api/supplier/supplier-contract.api';
-import type { FormInstance, FormRules } from 'element-plus';
-
-defineOptions({ name: 'WarehouseContract' });
-
-const {
-  data,
-  loading,
-  stats,
-  pagination,
-  searchForm,
-  searchItems,
-  columns,
-  columnChecks,
-  handleSelectionChange,
-  handleSearch,
-  handleReset,
-  handleSizeChange,
-  handleCurrentChange,
-  refreshData,
-  dialogVisible,
-  dialogTitle,
-  formData,
-  submitting,
-  handleAdd,
-  handleEdit,
-  handleDelete,
-  submitForm,
-} = useSupplierContractTable();
-
-const suppliers = ref<any[]>([]);
-
-const formRef = ref<FormInstance>();
-const rules = ref<FormRules>({
-  supplierId: [
-    {
-      required: true,
-      message: 'Vui lòng chọn nhà cung cấp',
-      trigger: 'change',
-    },
-  ],
-  contractNumber: [{ required: true, message: 'Vui lòng nhập số hợp đồng', trigger: 'blur' }],
-  effectiveDate: [
-    {
-      required: true,
-      message: 'Vui lòng chọn ngày hiệu lực',
-      trigger: 'change',
-    },
-  ],
-});
-
-const getStatusName = (status: string) => {
-  const map: Record<string, string> = {
-    Draft: 'Bản nháp',
-    PendingApproval: 'Chờ duyệt',
-    Active: 'Đang hiệu lực',
-    Expired: 'Hết hạn',
-    Terminated: 'Đã chấm dứt',
-    Completed: 'Hoàn thành',
-  };
-  return map[status] || status;
-};
-
-const getStatusTag = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
-  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    Draft: 'info',
-    PendingApproval: 'warning',
-    Active: 'success',
-    Expired: 'danger',
-    Terminated: 'danger',
-    Completed: 'success',
-  };
-  return map[status] || 'info';
-};
-
-const submit = async () => {
-  if (!formRef.value) return;
-  await formRef.value.validate((valid) => {
-    if (valid) {
-      submitForm();
-    }
-  });
-};
-
-onMounted(async () => {
-  try {
-    const res = await SupplierContractApi.getSuppliersForSelect();
-    suppliers.value = res || [];
-  } catch (err) {
-    console.error('Lỗi lấy danh sách nhà cung cấp:', err);
-  }
-});
-</script>

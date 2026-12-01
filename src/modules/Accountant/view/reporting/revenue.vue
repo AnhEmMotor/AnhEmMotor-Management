@@ -1,117 +1,3 @@
-﻿<template>
-  <div class="resp-page reporting-page">
-    <ReportPageHeader
-      title="Báo cáo bán hàng"
-      description="Phân tích doanh thu, lợi nhuận, sản phẩm bán chạy và phương thức thanh toán."
-      icon="ri:funds-line"
-    >
-      <template #actions>
-        <div class="reporting-actions">
-          <ReportPeriodSwitcher
-            v-model="currentPeriod"
-            v-model:start-date="periodStart"
-            v-model:end-date="periodEnd"
-            @update:modelValue="onPeriodChange"
-          />
-          <ElButton type="primary" :disabled="loading" @click="exportRevenueExcel">
-            <ArtSvgIcon icon="ri:file-excel-2-line" />
-            Xuất Excel
-          </ElButton>
-        </div>
-      </template>
-    </ReportPageHeader>
-
-    <div class="reporting-kpi-grid">
-      <ArtStatsCard
-        title="Doanh thu hôm nay"
-        :count="formatCurrency(data.summary.todayRevenue)"
-        :description="`${data.summary.revenueChangePercentage >= 0 ? 'Tăng' : 'Giảm'} ${Math.abs(data.summary.revenueChangePercentage).toFixed(1)}%`"
-        icon="ri:money-dollar-circle-line"
-        :icon-style="
-          data.summary.revenueChangePercentage < 0 ? 'bg-report-red-dark' : 'bg-report-red'
-        "
-      />
-      <ArtStatsCard
-        title="Doanh thu tháng"
-        :count="formatCurrency(data.summary.monthlyRevenue)"
-        :description="`Lợi nhuận: ${formatCurrency(data.summary.monthlyProfit)}`"
-        icon="ri:calendar-check-line"
-        icon-style="bg-report-red-light"
-      />
-      <ArtStatsCard
-        title="7 ngày qua"
-        :count="formatCurrency(data.summary.total7dRevenue)"
-        :description="`Lợi nhuận: ${formatCurrency(data.summary.total7dProfit)}`"
-        icon="ri:line-chart-line"
-        icon-style="bg-report-red-dark"
-      />
-      <ArtStatsCard
-        title="Ngày tốt nhất"
-        :count="formatCurrency(data.summary.bestDayRevenue)"
-        :description="data.summary.bestDayDate || 'Chưa có ngày nổi bật'"
-        icon="ri:award-line"
-        icon-style="bg-report-gray"
-      />
-    </div>
-
-    <ElCard class="reporting-card mt-4">
-      <template #header>Xu hướng doanh thu &amp; lợi nhuận</template>
-      <div ref="trendChartRef" class="reporting-chart"></div>
-    </ElCard>
-
-    <div class="reporting-section-grid two-columns mt-4">
-      <ElCard class="reporting-card">
-        <template #header>Top sản phẩm theo doanh thu</template>
-        <div ref="topProductChartRef" class="reporting-chart"></div>
-      </ElCard>
-      <ElCard class="reporting-card">
-        <template #header>Phương thức thanh toán</template>
-        <div ref="paymentChartRef" class="reporting-chart"></div>
-      </ElCard>
-    </div>
-
-    <ElCard class="reporting-card mt-4">
-      <template #header>Bảng doanh thu theo ngày</template>
-      <ElTable
-        :data="data.dailyTableData"
-        class="reporting-table"
-        empty-text="Chưa có dữ liệu"
-        @expand-change="onExpandChange"
-      >
-        <ElTableColumn type="expand">
-          <template #default="{ row }">
-            <div v-if="detailMap[row.reportDay]?.loading" class="reporting-table__expand-loading">
-              Đang tải chi tiết...
-            </div>
-            <ElTable
-              v-else-if="detailMap[row.reportDay]?.items"
-              :data="detailMap[row.reportDay]!.items"
-              class="reporting-table reporting-table--compact"
-              empty-text="Không có chi tiết"
-              :show-header="true"
-            >
-              <ElTableColumn prop="productName" label="Sản phẩm" min-width="220" />
-              <ElTableColumn prop="employeeName" label="Nhân viên bán" min-width="160" />
-              <ElTableColumn prop="quantity" label="Số lượng" min-width="100" align="right" />
-              <ElTableColumn prop="revenue" label="Doanh thu" min-width="160" align="right">
-                <template #default="{ row }">{{ formatCurrency(row.revenue) }}</template>
-              </ElTableColumn>
-            </ElTable>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="reportDay" label="Ngày" min-width="140" />
-        <ElTableColumn prop="totalRevenue" label="Doanh thu" min-width="160" align="right">
-          <template #default="{ row }">{{ formatCurrency(row.totalRevenue) }}</template>
-        </ElTableColumn>
-        <ElTableColumn prop="totalProfit" label="Lợi nhuận" min-width="160" align="right">
-          <template #default="{ row }">{{ formatCurrency(row.totalProfit) }}</template>
-        </ElTableColumn>
-        <ElTableColumn prop="orderCount" label="Số đơn" min-width="110" align="right" />
-      </ElTable>
-    </ElCard>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 import * as echarts from 'echarts';
@@ -315,3 +201,117 @@ onUnmounted(() => {
   paymentChart?.dispose();
 });
 </script>
+
+<template>
+  <div class="resp-page reporting-page">
+    <ReportPageHeader
+      title="Báo cáo bán hàng"
+      description="Phân tích doanh thu, lợi nhuận, sản phẩm bán chạy và phương thức thanh toán."
+      icon="ri:funds-line"
+    >
+      <template #actions>
+        <div class="reporting-actions">
+          <ReportPeriodSwitcher
+            v-model="currentPeriod"
+            v-model:start-date="periodStart"
+            v-model:end-date="periodEnd"
+            @update:modelValue="onPeriodChange"
+          />
+          <ElButton type="primary" :disabled="loading" @click="exportRevenueExcel">
+            <ArtSvgIcon icon="ri:file-excel-2-line" />
+            Xuất Excel
+          </ElButton>
+        </div>
+      </template>
+    </ReportPageHeader>
+
+    <div class="reporting-kpi-grid">
+      <ArtStatsCard
+        title="Doanh thu hôm nay"
+        :count="formatCurrency(data.summary.todayRevenue)"
+        :description="`${data.summary.revenueChangePercentage >= 0 ? 'Tăng' : 'Giảm'} ${Math.abs(data.summary.revenueChangePercentage).toFixed(1)}%`"
+        icon="ri:money-dollar-circle-line"
+        :icon-style="
+          data.summary.revenueChangePercentage < 0 ? 'bg-report-red-dark' : 'bg-report-red'
+        "
+      />
+      <ArtStatsCard
+        title="Doanh thu tháng"
+        :count="formatCurrency(data.summary.monthlyRevenue)"
+        :description="`Lợi nhuận: ${formatCurrency(data.summary.monthlyProfit)}`"
+        icon="ri:calendar-check-line"
+        icon-style="bg-report-red-light"
+      />
+      <ArtStatsCard
+        title="7 ngày qua"
+        :count="formatCurrency(data.summary.total7dRevenue)"
+        :description="`Lợi nhuận: ${formatCurrency(data.summary.total7dProfit)}`"
+        icon="ri:line-chart-line"
+        icon-style="bg-report-red-dark"
+      />
+      <ArtStatsCard
+        title="Ngày tốt nhất"
+        :count="formatCurrency(data.summary.bestDayRevenue)"
+        :description="data.summary.bestDayDate || 'Chưa có ngày nổi bật'"
+        icon="ri:award-line"
+        icon-style="bg-report-gray"
+      />
+    </div>
+
+    <ElCard class="reporting-card mt-4">
+      <template #header>Xu hướng doanh thu &amp; lợi nhuận</template>
+      <div ref="trendChartRef" class="reporting-chart"></div>
+    </ElCard>
+
+    <div class="reporting-section-grid two-columns mt-4">
+      <ElCard class="reporting-card">
+        <template #header>Top sản phẩm theo doanh thu</template>
+        <div ref="topProductChartRef" class="reporting-chart"></div>
+      </ElCard>
+      <ElCard class="reporting-card">
+        <template #header>Phương thức thanh toán</template>
+        <div ref="paymentChartRef" class="reporting-chart"></div>
+      </ElCard>
+    </div>
+
+    <ElCard class="reporting-card mt-4">
+      <template #header>Bảng doanh thu theo ngày</template>
+      <ElTable
+        :data="data.dailyTableData"
+        class="reporting-table"
+        empty-text="Chưa có dữ liệu"
+        @expand-change="onExpandChange"
+      >
+        <ElTableColumn type="expand">
+          <template #default="{ row }">
+            <div v-if="detailMap[row.reportDay]?.loading" class="reporting-table__expand-loading">
+              Đang tải chi tiết...
+            </div>
+            <ElTable
+              v-else-if="detailMap[row.reportDay]?.items"
+              :data="detailMap[row.reportDay]!.items"
+              class="reporting-table reporting-table--compact"
+              empty-text="Không có chi tiết"
+              :show-header="true"
+            >
+              <ElTableColumn prop="productName" label="Sản phẩm" min-width="220" />
+              <ElTableColumn prop="employeeName" label="Nhân viên bán" min-width="160" />
+              <ElTableColumn prop="quantity" label="Số lượng" min-width="100" align="right" />
+              <ElTableColumn prop="revenue" label="Doanh thu" min-width="160" align="right">
+                <template #default="{ row }">{{ formatCurrency(row.revenue) }}</template>
+              </ElTableColumn>
+            </ElTable>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="reportDay" label="Ngày" min-width="140" />
+        <ElTableColumn prop="totalRevenue" label="Doanh thu" min-width="160" align="right">
+          <template #default="{ row }">{{ formatCurrency(row.totalRevenue) }}</template>
+        </ElTableColumn>
+        <ElTableColumn prop="totalProfit" label="Lợi nhuận" min-width="160" align="right">
+          <template #default="{ row }">{{ formatCurrency(row.totalProfit) }}</template>
+        </ElTableColumn>
+        <ElTableColumn prop="orderCount" label="Số đơn" min-width="110" align="right" />
+      </ElTable>
+    </ElCard>
+  </div>
+</template>

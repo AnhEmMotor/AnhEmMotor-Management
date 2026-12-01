@@ -1,3 +1,49 @@
+<script setup lang="ts">
+import ArtCountTo from '@/components/core/text-effect/art-count-to/index.vue';
+
+defineOptions({ name: 'TemplateCountTo' });
+
+const controlTarget = ref(0);
+const countToRef = ref();
+const easingTarget = ref(0);
+
+const easingTypes = [
+  { name: 'Linear', type: 'linear' },
+  { name: 'Ease Out Cubic', type: 'easeOutCubic' },
+  { name: 'Ease Out Expo', type: 'easeOutExpo' },
+  { name: 'Ease Out Sine', type: 'easeOutSine' },
+  { name: 'Ease In Out', type: 'easeInOutCubic' },
+  { name: 'Ease In Quad', type: 'easeInQuad' },
+] as const;
+
+const startCount = () => {
+  const newTarget = 5000;
+  controlTarget.value = newTarget;
+  countToRef.value?.start(newTarget);
+};
+
+const pauseCount = () => {
+  countToRef.value?.pause();
+};
+
+const resetCount = () => {
+  countToRef.value?.reset();
+  controlTarget.value = 0;
+};
+
+const triggerEasing = () => {
+  easingTarget.value = easingTarget.value === 0 ? 1000 : 0;
+};
+
+const handleAnimationStarted = (value: number) => {};
+
+const handleAnimationFinished = (value: number) => {};
+
+const handleAnimationPaused = (value: number) => {};
+
+const handleAnimationReset = () => {};
+</script>
+
 <template>
   <div class="resp-page page-content mb-5">
     <div class="mb-15 text-center">
@@ -69,60 +115,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import ArtCountTo from '@/components/core/text-effect/art-count-to/index.vue';
-
-defineOptions({ name: 'TemplateCountTo' });
-
-const controlTarget = ref(0);
-const countToRef = ref();
-const easingTarget = ref(0);
-
-const easingTypes = [
-  { name: 'Linear', type: 'linear' },
-  { name: 'Ease Out Cubic', type: 'easeOutCubic' },
-  { name: 'Ease Out Expo', type: 'easeOutExpo' },
-  { name: 'Ease Out Sine', type: 'easeOutSine' },
-  { name: 'Ease In Out', type: 'easeInOutCubic' },
-  { name: 'Ease In Quad', type: 'easeInQuad' },
-] as const;
-
-const startCount = () => {
-  const newTarget = 5000;
-  controlTarget.value = newTarget;
-  countToRef.value?.start(newTarget);
-};
-
-const pauseCount = () => {
-  countToRef.value?.pause();
-};
-
-const resetCount = () => {
-  countToRef.value?.reset();
-  controlTarget.value = 0;
-};
-
-const triggerEasing = () => {
-  easingTarget.value = easingTarget.value === 0 ? 1000 : 0;
-};
-
-const handleAnimationStarted = (value: number) => {
-  console.log('HoatAnhBắt đầu，mụctiêugiá trị:', value);
-};
-
-const handleAnimationFinished = (value: number) => {
-  console.log('HoatAnhhoànthành，nhấtcuốigiá trị:', value);
-};
-
-const handleAnimationPaused = (value: number) => {
-  console.log('HoatAnhTamDung，khitrướcgiá trị:', value);
-};
-
-const handleAnimationReset = () => {
-  console.log('HoatAnhĐãĐặt lại');
-};
-</script>
 
 <style scoped>
 @reference '@styles/core/tailwind.css';

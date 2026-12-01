@@ -1,3 +1,18 @@
+<script setup lang="ts">
+import { SuccessFilled, WarningFilled, Download } from '@element-plus/icons-vue';
+
+defineProps<{
+  modelValue: boolean;
+  resultData: any;
+  title?: string;
+  downloadTemplateText?: string;
+}>();
+
+defineEmits(['update:modelValue', 'download-template']);
+
+const apiUrl = import.meta.env.VITE_APP_BASE_API || '';
+</script>
+
 <template>
   <ElDialog
     :model-value="modelValue"
@@ -54,18 +69,3 @@
     </template>
   </ElDialog>
 </template>
-
-<script setup lang="ts">
-import { SuccessFilled, WarningFilled, Download } from '@element-plus/icons-vue';
-
-defineProps<{
-  modelValue: boolean;
-  resultData: any;
-  title?: string;
-  downloadTemplateText?: string;
-}>();
-
-defineEmits(['update:modelValue', 'download-template']);
-
-const apiUrl = import.meta.env.VITE_APP_BASE_API || '';
-</script>

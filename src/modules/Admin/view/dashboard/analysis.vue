@@ -1,134 +1,6 @@
-<template>
-  <div>
-    <div class="user">
-      <div class="resp-page admin-dashboard">
-        <div class="art-card">
-          <div class="mb-6 flex justify-between items-center flex-wrap gap-4">
-            <h2 class="text-2xl font-bold text-gray-800 dark:text-gray-100">🛒 Kênh Doanh thu</h2>
-            <div class="flex flex-wrap items-center gap-3">
-              <span class="text-sm text-gray-500">
-                <b>{{ formatDate(dateRange[0] ?? '') }}</b> đến
-                <b>{{ formatDate(dateRange[dateRange.length - 1] ?? '') }}</b>
-              </span>
-              <ElRadioGroup v-model="timeRange" size="small" @change="load">
-                <ElRadioButton value="Week">Tuần</ElRadioButton>
-                <ElRadioButton value="1Month">Tháng</ElRadioButton>
-                <ElRadioButton value="Year">Năm</ElRadioButton>
-              </ElRadioGroup>
-              <ElDatePicker
-                v-model="dateRange"
-                type="daterange"
-                range-separator=" đến "
-                start-placeholder="Từ ngày"
-                end-placeholder="Đến ngày"
-                size="small"
-                value-format="YYYY-MM-DD"
-                :disabled-date="isFuture"
-                @change="load"
-                style="width: 240px"
-              />
-              <ElButton size="small" @click="reset">Mặc định</ElButton>
-            </div>
-          </div>
-
-          <CardList :time-filter="timeRange" :date-range="dateRange" />
-
-          <ElRow :gutter="20" class="my-5">
-            <ElCol :xs="24" :sm="24" :md="12">
-              <div class="art-card p-5">
-                <h3 class="font-bold text-gray-800 dark:text-gray-100 mb-4">
-                  Truy cập & doanh thu theo thời gian
-                </h3>
-                <div ref="lineChartRef" class="h-64 w-full"></div>
-                <div
-                  v-if="chartLoading"
-                  class="h-64 flex items-center justify-center text-gray-400"
-                >
-                  Đang tải...
-                </div>
-              </div>
-            </ElCol>
-            <ElCol :xs="24" :sm="24" :md="12">
-              <div class="art-card p-5">
-                <h3 class="font-bold text-gray-800 dark:text-gray-100 mb-4">Doanh thu theo kênh</h3>
-                <div ref="barChartRef" class="h-64 w-full"></div>
-                <div
-                  v-if="chartLoading"
-                  class="h-64 flex items-center justify-center text-gray-400"
-                >
-                  Đang tải...
-                </div>
-              </div>
-            </ElCol>
-          </ElRow>
-
-          <div class="art-card !mt-0">
-            <h3 class="font-bold text-gray-800 dark:text-gray-100 mb-4">Chi tiết theo kênh</h3>
-            <ElTable :data="paginatedTableData" stripe class="w-full">
-              <ElTableColumn prop="name" label="Kênh" min-width="150" />
-              <ElTableColumn prop="visits" label="Lượt truy cập" min-width="130" align="right" />
-              <ElTableColumn prop="orders" label="Số đơn" min-width="110" align="right" />
-              <ElTableColumn
-                prop="conversionRate"
-                label="Tỉ lệ chuyển đổi"
-                min-width="140"
-                align="right"
-              >
-                <template #default="scope">
-                  <span class="font-medium text-gray-700">{{
-                    formatPercent(scope.row.conversionRate)
-                  }}</span>
-                </template>
-              </ElTableColumn>
-              <ElTableColumn prop="amount" label="Doanh thu" min-width="150" align="right">
-                <template #default="scope">
-                  <span class="font-bold text-blue-600">{{
-                    formatCurrency(scope.row.amount)
-                  }}</span>
-                </template>
-              </ElTableColumn>
-              <ElTableColumn
-                prop="changePercent"
-                label="Xu hướng (Tăng trưởng)"
-                min-width="180"
-                align="right"
-              >
-                <template #default="scope">
-                  <ElTag
-                    :type="scope.row.changePercent >= 0 ? 'success' : 'danger'"
-                    effect="light"
-                    round
-                    size="small"
-                  >
-                    <i
-                      :class="
-                        scope.row.changePercent >= 0 ? 'ri-arrow-up-line' : 'ri-arrow-down-line'
-                      "
-                    ></i>
-                    {{ Math.abs(scope.row.changePercent).toFixed(1) }}%
-                  </ElTag>
-                </template>
-              </ElTableColumn>
-            </ElTable>
-
-            <div class="flex justify-end mt-4">
-              <ElPagination
-                v-model:current-page="currentPage"
-                v-model:page-size="pageSize"
-                :page-sizes="[10, 20, 50]"
-                :total="tableData.length"
-                layout="total, sizes, prev, pager, next, jumper"
-                background
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
+import { formatDateOnly } from '@/common/utils/date';
+
 import { ref, reactive, onMounted, onUnmounted } from 'vue';
 import * as echarts from 'echarts';
 import {
@@ -190,8 +62,8 @@ const isFuture = (date: Date) => {
 
 function defaultRange() {
   const now = new Date();
-  const to = now.toISOString().slice(0, 10);
-  const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+  const to = formatDateOnly(now);
+  const from = formatDateOnly(new Date(now.getFullYear(), now.getMonth(), 1));
   dateRange.value = [from, to];
   return { from, to };
 }
@@ -349,8 +221,7 @@ async function loadCharts() {
         },
       ],
     });
-  } catch {
-  }
+  } catch {}
 }
 
 async function loadTable() {
@@ -397,6 +268,136 @@ onUnmounted(() => {
   if (lineResize) window.removeEventListener('resize', lineResize);
 });
 </script>
+
+<template>
+  <div>
+    <div class="user">
+      <div class="resp-page admin-dashboard">
+        <div class="art-card">
+          <div class="mb-6 flex justify-between items-center flex-wrap gap-4">
+            <h2 class="text-2xl font-bold text-gray-800 dark:text-gray-100">🛒 Kênh Doanh thu</h2>
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="text-sm text-gray-500">
+                <b>{{ formatDate(dateRange[0] ?? '') }}</b> đến
+                <b>{{ formatDate(dateRange[dateRange.length - 1] ?? '') }}</b>
+              </span>
+              <ElRadioGroup v-model="timeRange" size="small" @change="load">
+                <ElRadioButton value="Week">Tuần</ElRadioButton>
+                <ElRadioButton value="1Month">Tháng</ElRadioButton>
+                <ElRadioButton value="Year">Năm</ElRadioButton>
+              </ElRadioGroup>
+              <ElDatePicker
+                v-model="dateRange"
+                type="daterange"
+                range-separator=" đến "
+                start-placeholder="Từ ngày"
+                end-placeholder="Đến ngày"
+                size="small"
+                value-format="YYYY-MM-DD"
+                :disabled-date="isFuture"
+                @change="load"
+                style="width: 240px"
+              />
+              <ElButton size="small" @click="reset">Mặc định</ElButton>
+            </div>
+          </div>
+
+          <CardList :time-filter="timeRange" :date-range="dateRange" />
+
+          <ElRow :gutter="20" class="my-5">
+            <ElCol :xs="24" :sm="24" :md="12">
+              <div class="art-card p-5">
+                <h3 class="font-bold text-gray-800 dark:text-gray-100 mb-4">
+                  Truy cập & doanh thu theo thời gian
+                </h3>
+                <div ref="lineChartRef" class="h-64 w-full"></div>
+                <div
+                  v-if="chartLoading"
+                  class="h-64 flex items-center justify-center text-gray-400"
+                >
+                  Đang tải...
+                </div>
+              </div>
+            </ElCol>
+            <ElCol :xs="24" :sm="24" :md="12">
+              <div class="art-card p-5">
+                <h3 class="font-bold text-gray-800 dark:text-gray-100 mb-4">Doanh thu theo kênh</h3>
+                <div ref="barChartRef" class="h-64 w-full"></div>
+                <div
+                  v-if="chartLoading"
+                  class="h-64 flex items-center justify-center text-gray-400"
+                >
+                  Đang tải...
+                </div>
+              </div>
+            </ElCol>
+          </ElRow>
+
+          <div class="art-card !mt-0">
+            <h3 class="font-bold text-gray-800 dark:text-gray-100 mb-4">Chi tiết theo kênh</h3>
+            <ElTable :data="paginatedTableData" stripe class="w-full">
+              <ElTableColumn prop="name" label="Kênh" min-width="150" />
+              <ElTableColumn prop="visits" label="Lượt truy cập" min-width="130" align="right" />
+              <ElTableColumn prop="orders" label="Số đơn" min-width="110" align="right" />
+              <ElTableColumn
+                prop="conversionRate"
+                label="Tỉ lệ chuyển đổi"
+                min-width="140"
+                align="right"
+              >
+                <template #default="scope">
+                  <span class="font-medium text-gray-700">{{
+                    formatPercent(scope.row.conversionRate)
+                  }}</span>
+                </template>
+              </ElTableColumn>
+              <ElTableColumn prop="amount" label="Doanh thu" min-width="150" align="right">
+                <template #default="scope">
+                  <span class="font-bold text-blue-600">{{
+                    formatCurrency(scope.row.amount)
+                  }}</span>
+                </template>
+              </ElTableColumn>
+              <ElTableColumn
+                prop="changePercent"
+                label="Xu hướng (Tăng trưởng)"
+                min-width="180"
+                align="right"
+              >
+                <template #default="scope">
+                  <ElTag
+                    :type="scope.row.changePercent >= 0 ? 'success' : 'danger'"
+                    effect="light"
+                    round
+                    size="small"
+                  >
+                    <i
+                      :class="
+                        scope.row.changePercent >= 0 ? 'ri-arrow-up-line' : 'ri-arrow-down-line'
+                      "
+                    ></i>
+                    {{ Math.abs(scope.row.changePercent).toFixed(1) }}%
+                  </ElTag>
+                </template>
+              </ElTableColumn>
+            </ElTable>
+
+            <div class="flex justify-end mt-4">
+              <ElPagination
+                v-model:current-page="currentPage"
+                v-model:page-size="pageSize"
+                :page-sizes="[10, 20, 50]"
+                :total="tableData.length"
+                layout="total, sizes, prev, pager, next, jumper"
+                background
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .admin-dashboard {

@@ -1,12 +1,3 @@
-<template>
-  <span
-    class="text-g-900 tabular-nums"
-    :class="isRunning ? 'transition-opacity duration-300 ease-in-out' : ''"
-  >
-    {{ formattedValue }}
-  </span>
-</template>
-
 <script setup lang="ts">
 import { computed, watch, nextTick, onUnmounted, shallowRef } from 'vue';
 import { useTransition, TransitionPresets } from '@vueuse/core';
@@ -291,3 +282,12 @@ defineExpose<CountToExpose>({
   },
 });
 </script>
+
+<template>
+  <span
+    class="text-g-900 tabular-nums"
+    :class="isRunning ? 'transition-opacity duration-300 ease-in-out' : ''"
+  >
+    {{ formattedValue }}
+  </span>
+</template>

@@ -1,16 +1,3 @@
-<template>
-  <ArtSearchBar
-    ref="searchBarRef"
-    v-model="formData"
-    :items="formItems"
-    :rules="rules"
-    :isExpand="true"
-    @reset="handleReset"
-    @search="handleSearch"
-  >
-  </ArtSearchBar>
-</template>
-
 <script setup lang="ts">
 type UserSearchFormParams = {
   userName?: string;
@@ -113,3 +100,16 @@ async function handleSearch(params: UserSearchFormParams) {
   emit('search', params);
 }
 </script>
+
+<template>
+  <ArtSearchBar
+    ref="searchBarRef"
+    v-model="formData"
+    :items="formItems"
+    :rules="rules"
+    :isExpand="true"
+    @reset="handleReset"
+    @search="handleSearch"
+  >
+  </ArtSearchBar>
+</template>

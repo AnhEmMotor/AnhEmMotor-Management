@@ -49,6 +49,9 @@ importers:
       dayjs:
         specifier: ^1.11.21
         version: 1.11.21
+      dompurify:
+        specifier: 3.4.14
+        version: 3.4.14
       driver.js:
         specifier: ^1.5.0
         version: 1.6.0
@@ -6884,11 +6887,7 @@ packages:
       core-js: '>=3.12.1'
 
   xlsx@https://cdn.sheetjs.com/xlsx-latest/xlsx-latest.tgz:
-    resolution:
-      {
-        integrity: sha512-oLDq3jw7AcLqKWH2AhCpVTZl8mf6X2YReP+Neh0SJUzV/BdZYjth94tG5toiMB1PPrYtxOCfaoUCkvtuH+3AJA==,
-        tarball: https://cdn.sheetjs.com/xlsx-latest/xlsx-latest.tgz,
-      }
+    resolution: { tarball: https://cdn.sheetjs.com/xlsx-latest/xlsx-latest.tgz }
     version: 0.20.3
     engines: { node: '>=0.8' }
     hasBin: true

@@ -1,18 +1,3 @@
-<template>
-  <ElConfigProvider
-    size="default"
-    :locale="locales[language]"
-    :z-index="3000"
-    :card="{
-      shadow: 'never',
-    }"
-  >
-    <RouterView></RouterView>
-    <VueQueryDevtools buttonPosition="bottom-left" />
-    <ChatFloatingButton v-if="!hideChatFloatingButton" />
-  </ElConfigProvider>
-</template>
-
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
@@ -49,6 +34,21 @@ onMounted(() => {
   systemUpgrade();
 });
 </script>
+
+<template>
+  <ElConfigProvider
+    size="default"
+    :locale="locales[language]"
+    :z-index="3000"
+    :card="{
+      shadow: 'never',
+    }"
+  >
+    <RouterView></RouterView>
+    <VueQueryDevtools buttonPosition="bottom-left" />
+    <ChatFloatingButton v-if="!hideChatFloatingButton" />
+  </ElConfigProvider>
+</template>
 
 <style lang="scss">
 html.dark {

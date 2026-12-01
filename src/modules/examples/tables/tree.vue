@@ -1,57 +1,3 @@
-<template>
-  <div class="art-full-height">
-    <div class="box-border flex gap-4 h-full max-md:block max-md:gap-0 max-md:h-auto">
-      <div class="flex-shrink-0 w-58 h-full max-md:w-full max-md:h-auto max-md:mb-5">
-        <ElCard class="tree-card art-card-xs flex flex-col h-full mt-0">
-          <template #header>
-            <b>{{ $t('admin.t106') }}</b>
-          </template>
-          <ElScrollbar>
-            <ElTree
-              :data="treeData"
-              :props="treeProps"
-              node-key="id"
-              default-expand-all
-              highlight-current
-              @node-click="handleNodeClick"
-            />
-          </ElScrollbar>
-        </ElCard>
-      </div>
-
-      <div class="flex flex-col flex-grow min-w-0">
-        <UserSearch v-model="defaultFilter" />
-
-        <ElCard class="flex flex-col flex-1 min-h-0 art-table-card">
-          <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="refreshData">
-            <template #left>
-              <ElSpace wrap>
-                <ElButton @click="showButtons = !showButtons" v-ripple type="primary" plain
-                  >{{ showButtons ? 'Thu gọn' : 'Mở rộng' }}tổ</ElButton
-                >
-                <ElButton v-show="showButtons" v-ripple v-for="value in 12" :key="value"
-                  >Bảngtừthíchứng</ElButton
-                >
-              </ElSpace>
-            </template>
-          </ArtTableHeader>
-
-          <ArtTable
-            rowKey="id"
-            :loading="loading"
-            :data="data"
-            :columns="columns"
-            :pagination="pagination"
-            @pagination:size-change="handleSizeChange"
-            @pagination:current-change="handleCurrentChange"
-          >
-          </ArtTable>
-        </ElCard>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { useTable } from '@/common/composables/useTable';
 import { fetchGetUserList } from '@/api/auth';
@@ -169,9 +115,7 @@ const treeProps = {
   label: 'label',
 };
 
-const handleNodeClick = (data: any) => {
-  console.log('vịtrongtiếtđiểm:', data);
-};
+const handleNodeClick = (data: any) => {};
 
 const defaultFilter = ref<Api.SystemManage.UserSearchParams>({
   userName: undefined,
@@ -227,6 +171,60 @@ const {
   },
 });
 </script>
+
+<template>
+  <div class="art-full-height">
+    <div class="box-border flex gap-4 h-full max-md:block max-md:gap-0 max-md:h-auto">
+      <div class="flex-shrink-0 w-58 h-full max-md:w-full max-md:h-auto max-md:mb-5">
+        <ElCard class="tree-card art-card-xs flex flex-col h-full mt-0">
+          <template #header>
+            <b>{{ $t('admin.t106') }}</b>
+          </template>
+          <ElScrollbar>
+            <ElTree
+              :data="treeData"
+              :props="treeProps"
+              node-key="id"
+              default-expand-all
+              highlight-current
+              @node-click="handleNodeClick"
+            />
+          </ElScrollbar>
+        </ElCard>
+      </div>
+
+      <div class="flex flex-col flex-grow min-w-0">
+        <UserSearch v-model="defaultFilter" />
+
+        <ElCard class="flex flex-col flex-1 min-h-0 art-table-card">
+          <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="refreshData">
+            <template #left>
+              <ElSpace wrap>
+                <ElButton @click="showButtons = !showButtons" v-ripple type="primary" plain
+                  >{{ showButtons ? 'Thu gọn' : 'Mở rộng' }}tổ</ElButton
+                >
+                <ElButton v-show="showButtons" v-ripple v-for="value in 12" :key="value"
+                  >Bảngtừthíchứng</ElButton
+                >
+              </ElSpace>
+            </template>
+          </ArtTableHeader>
+
+          <ArtTable
+            rowKey="id"
+            :loading="loading"
+            :data="data"
+            :columns="columns"
+            :pagination="pagination"
+            @pagination:size-change="handleSizeChange"
+            @pagination:current-change="handleCurrentChange"
+          >
+          </ArtTable>
+        </ElCard>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .tree-card :deep(.el-card__body) {

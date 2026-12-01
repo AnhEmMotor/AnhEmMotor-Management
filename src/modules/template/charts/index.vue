@@ -1,3 +1,57 @@
+<script setup lang="ts">
+import type { LineDataItem } from '@/types/component/chart';
+
+defineOptions({ name: 'TemplateCharts' });
+
+const multiLineData: LineDataItem[] = [
+  {
+    name: 'tácbántrán',
+    data: [120, 132, 101, 134, 90, 130],
+    areaStyle: {
+      startOpacity: 0.1,
+      endOpacity: 0,
+    },
+  },
+  {
+    name: 'Lợi nhuận',
+    data: [80, 92, 71, 94, 60, 80],
+    areaStyle: {
+      startOpacity: 0.1,
+      endOpacity: 0,
+    },
+  },
+];
+
+const singleBarData = ref([120, 200, 150, 80, 70, 110, 130]);
+const xAxisData = ref([
+  'tuầnmột',
+  'tuầnhai',
+  'tuầnba',
+  'tuầnbốn',
+  'tuầnnăm',
+  'tuầnsáu',
+  'tuầnngày',
+]);
+
+const multiBarData = ref([
+  { name: 'tácbántrán', data: [120, 200, 150, 80, 70, 110, 130] },
+  { name: 'Lợi nhuận', data: [20, 50, 30, 15, 10, 25, 35] },
+]);
+
+const stackBarData = ref([
+  { name: 'Q1', data: [20, 25, 30, 35, 40], stack: 'total' },
+  { name: 'Q2', data: [30, 35, 40, 45, 50], stack: 'total' },
+]);
+
+const stackXAxisData = ref([
+  'sinhsản phẩmA',
+  'sinhsản phẩmB',
+  'sinhsản phẩmC',
+  'sinhsản phẩmD',
+  'sinhsản phẩmE',
+]);
+</script>
+
 <template>
   <div class="resp-page pt-5">
     <h1 class="page-title">{{ $t('admin.t198') }}</h1>
@@ -298,60 +352,6 @@
     </ElRow>
   </div>
 </template>
-
-<script setup lang="ts">
-import type { LineDataItem } from '@/types/component/chart';
-
-defineOptions({ name: 'TemplateCharts' });
-
-const multiLineData: LineDataItem[] = [
-  {
-    name: 'tácbántrán',
-    data: [120, 132, 101, 134, 90, 130],
-    areaStyle: {
-      startOpacity: 0.1,
-      endOpacity: 0,
-    },
-  },
-  {
-    name: 'Lợi nhuận',
-    data: [80, 92, 71, 94, 60, 80],
-    areaStyle: {
-      startOpacity: 0.1,
-      endOpacity: 0,
-    },
-  },
-];
-
-const singleBarData = ref([120, 200, 150, 80, 70, 110, 130]);
-const xAxisData = ref([
-  'tuầnmột',
-  'tuầnhai',
-  'tuầnba',
-  'tuầnbốn',
-  'tuầnnăm',
-  'tuầnsáu',
-  'tuầnngày',
-]);
-
-const multiBarData = ref([
-  { name: 'tácbántrán', data: [120, 200, 150, 80, 70, 110, 130] },
-  { name: 'Lợi nhuận', data: [20, 50, 30, 15, 10, 25, 35] },
-]);
-
-const stackBarData = ref([
-  { name: 'Q1', data: [20, 25, 30, 35, 40], stack: 'total' },
-  { name: 'Q2', data: [30, 35, 40, 45, 50], stack: 'total' },
-]);
-
-const stackXAxisData = ref([
-  'sinhsản phẩmA',
-  'sinhsản phẩmB',
-  'sinhsản phẩmC',
-  'sinhsản phẩmD',
-  'sinhsản phẩmE',
-]);
-</script>
 
 <style scoped>
 @reference '@styles/core/tailwind.css';

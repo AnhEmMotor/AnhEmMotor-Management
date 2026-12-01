@@ -1,53 +1,3 @@
-<template>
-  <div class="relative box-border flex-c w-full overflow-hidden">
-    <div v-show="showLeftArrow" class="button-arrow" @click="scroll('left')">
-      <ElIcon>
-        <ArrowLeft />
-      </ElIcon>
-    </div>
-
-    <ElScrollbar
-      ref="scrollbarRef"
-      wrap-class="scrollbar-wrapper"
-      :horizontal="true"
-      @scroll="handleScroll"
-      @wheel="handleWheel"
-    >
-      <div class="box-border flex-c flex-shrink-0 flex-nowrap h-15 whitespace-nowrap">
-        <template v-for="item in processedMenuList" :key="item.meta.title">
-          <div
-            v-if="!item.meta.isHide"
-            class="menu-item relative flex-shrink-0 h-10 px-3 text-sm flex-c c-p hover:text-theme"
-            :class="{
-              'menu-item-active text-theme': item.isActive,
-            }"
-            @click="handleMenuJump(item, true)"
-          >
-            <ArtSvgIcon
-              :icon="item.meta.icon"
-              class="text-lg text-g-700 dark:text-g-800 mr-1"
-              :class="item.isActive && '!text-theme'"
-            />
-            <span
-              class="text-md text-g-700 dark:text-g-800"
-              :class="item.isActive && '!text-theme'"
-            >
-              {{ item.formattedTitle }}
-            </span>
-            <div v-if="item.meta.showBadge" class="art-badge art-badge-mixed" />
-          </div>
-        </template>
-      </div>
-    </ElScrollbar>
-
-    <div v-show="showRightArrow" class="button-arrow right-2" @click="scroll('right')">
-      <ElIcon>
-        <ArrowRight />
-      </ElIcon>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick } from 'vue';
 import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue';
@@ -169,6 +119,56 @@ const initScrollState = (): void => {
 
 onMounted(initScrollState);
 </script>
+
+<template>
+  <div class="relative box-border flex-c w-full overflow-hidden">
+    <div v-show="showLeftArrow" class="button-arrow" @click="scroll('left')">
+      <ElIcon>
+        <ArrowLeft />
+      </ElIcon>
+    </div>
+
+    <ElScrollbar
+      ref="scrollbarRef"
+      wrap-class="scrollbar-wrapper"
+      :horizontal="true"
+      @scroll="handleScroll"
+      @wheel="handleWheel"
+    >
+      <div class="box-border flex-c flex-shrink-0 flex-nowrap h-15 whitespace-nowrap">
+        <template v-for="item in processedMenuList" :key="item.meta.title">
+          <div
+            v-if="!item.meta.isHide"
+            class="menu-item relative flex-shrink-0 h-10 px-3 text-sm flex-c c-p hover:text-theme"
+            :class="{
+              'menu-item-active text-theme': item.isActive,
+            }"
+            @click="handleMenuJump(item, true)"
+          >
+            <ArtSvgIcon
+              :icon="item.meta.icon"
+              class="text-lg text-g-700 dark:text-g-800 mr-1"
+              :class="item.isActive && '!text-theme'"
+            />
+            <span
+              class="text-md text-g-700 dark:text-g-800"
+              :class="item.isActive && '!text-theme'"
+            >
+              {{ item.formattedTitle }}
+            </span>
+            <div v-if="item.meta.showBadge" class="art-badge art-badge-mixed" />
+          </div>
+        </template>
+      </div>
+    </ElScrollbar>
+
+    <div v-show="showRightArrow" class="button-arrow right-2" @click="scroll('right')">
+      <ElIcon>
+        <ArrowRight />
+      </ElIcon>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 @reference '@styles/core/tailwind.css';

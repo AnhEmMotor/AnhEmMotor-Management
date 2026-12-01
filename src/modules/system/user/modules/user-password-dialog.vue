@@ -1,36 +1,3 @@
-<template>
-  <ElDialog
-    v-model="visible"
-    :title="`Đổi mật khẩu người dùng: ${userData?.fullName || userData?.userName || ''}`"
-    width="420px"
-    align-center
-    @close="handleClose"
-  >
-    <ElForm ref="formRef" :model="form" :rules="rules" label-position="top" class="mt-2">
-      <ElFormItem label="Mật khẩu mới" prop="newPassword">
-        <ElInput
-          v-model="form.newPassword"
-          type="password"
-          show-password
-          placeholder="Nhập mật khẩu mới..."
-        />
-      </ElFormItem>
-      <ElFormItem label="Xác nhận mật khẩu mới" prop="confirmPassword">
-        <ElInput
-          v-model="form.confirmPassword"
-          type="password"
-          show-password
-          placeholder="Nhập lại mật khẩu mới..."
-        />
-      </ElFormItem>
-    </ElForm>
-    <template #footer>
-      <ElButton @click="handleClose">Hủy</ElButton>
-      <ElButton type="primary" @click="handleSubmit" :loading="submitting">Lưu thay đổi</ElButton>
-    </template>
-  </ElDialog>
-</template>
-
 <script setup lang="ts">
 import type { FormInstance, FormRules } from 'element-plus';
 import { fetchChangeUserPassword } from '@/api/auth';
@@ -113,5 +80,38 @@ const handleSubmit = async () => {
   }
 };
 </script>
+
+<template>
+  <ElDialog
+    v-model="visible"
+    :title="`Đổi mật khẩu người dùng: ${userData?.fullName || userData?.userName || ''}`"
+    width="420px"
+    align-center
+    @close="handleClose"
+  >
+    <ElForm ref="formRef" :model="form" :rules="rules" label-position="top" class="mt-2">
+      <ElFormItem label="Mật khẩu mới" prop="newPassword">
+        <ElInput
+          v-model="form.newPassword"
+          type="password"
+          show-password
+          placeholder="Nhập mật khẩu mới..."
+        />
+      </ElFormItem>
+      <ElFormItem label="Xác nhận mật khẩu mới" prop="confirmPassword">
+        <ElInput
+          v-model="form.confirmPassword"
+          type="password"
+          show-password
+          placeholder="Nhập lại mật khẩu mới..."
+        />
+      </ElFormItem>
+    </ElForm>
+    <template #footer>
+      <ElButton @click="handleClose">Hủy</ElButton>
+      <ElButton type="primary" @click="handleSubmit" :loading="submitting">Lưu thay đổi</ElButton>
+    </template>
+  </ElDialog>
+</template>
 
 <style scoped lang="scss"></style>
