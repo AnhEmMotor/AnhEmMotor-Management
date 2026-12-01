@@ -361,6 +361,7 @@
 </template>
 
 <script setup lang="ts">
+import { API_BASE_URL } from '@/config/endpoints';
 import { formatImageUrl } from '@/common/utils/image';
 import { ref } from 'vue';
 import {
@@ -383,7 +384,7 @@ import { ElMessage } from 'element-plus';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 
-const apiUrl = import.meta.env.VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT || '';
+const apiUrl = API_BASE_URL;
 
 defineOptions({ name: 'ProductBrand' });
 

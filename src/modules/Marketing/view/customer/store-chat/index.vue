@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { API_BASE_URL } from '@/config/endpoints';
+
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import {
   HubConnectionBuilder,
@@ -121,8 +123,7 @@ const newStreamingMsg = (): StoreChatMessage => ({
 const startConnection = async () => {
   if (connection.value?.state === HubConnectionState.Connected) return;
 
-  const baseUrl =
-    import.meta.env.VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT || 'https://localhost:7147';
+  const baseUrl = API_BASE_URL;
   connection.value = new HubConnectionBuilder()
     .withUrl(`${baseUrl}/hubs/store-chat`, {
       accessTokenFactory: () => userStore.accessToken,

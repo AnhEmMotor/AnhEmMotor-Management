@@ -14,15 +14,15 @@
           <div class="w-75 mx-auto mt-7.5 text-left">
             <div class="mt-2.5">
               <ArtSvgIcon icon="ri:mail-line" class="text-g-700" />
-              <span class="ml-2 text-sm">admin@anhemmotor.com</span>
+              <span class="ml-2 text-sm">{{ userInfo.email || '-' }}</span>
             </div>
             <div class="mt-2.5">
               <ArtSvgIcon icon="ri:user-3-line" class="text-g-700" />
-              <span class="ml-2 text-sm">Quản trị viên</span>
+              <span class="ml-2 text-sm">{{ userInfo.roles?.join(', ') || '-' }}</span>
             </div>
             <div class="mt-2.5">
               <ArtSvgIcon icon="ri:map-pin-line" class="text-g-700" />
-              <span class="ml-2 text-sm">TP. Hồ Chí Minh, Việt Nam</span>
+              <span class="ml-2 text-sm">{{ form.address || '-' }}</span>
             </div>
           </div>
 
@@ -131,19 +131,19 @@ const date = ref('');
 const ruleFormRef = ref<FormInstance>();
 
 const form = reactive({
-  realName: 'Nguyễn Văn A',
-  nikeName: 'Anh Em Motor',
-  email: 'admin@anhemmotor.com',
-  mobile: '0987654321',
-  address: 'Quận 1, TP. Hồ Chí Minh',
-  sex: '1',
-  des: 'Hệ thống quản lý bán hàng Anh Em Motor - Nền tảng quản lý toàn diện.',
+  realName: userInfo.value.userName || '',
+  nikeName: userInfo.value.userName || '',
+  email: userInfo.value.email || '',
+  mobile: '',
+  address: '',
+  sex: '',
+  des: '',
 });
 
 const pwdForm = reactive({
-  password: '123456',
-  newPassword: '123456',
-  confirmPassword: '123456',
+  password: '',
+  newPassword: '',
+  confirmPassword: '',
 });
 
 const rules = reactive<FormRules>({

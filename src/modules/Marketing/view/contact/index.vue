@@ -919,6 +919,8 @@
 </template>
 
 <script setup lang="ts">
+import { API_BASE_URL } from '@/config/endpoints';
+
 import { ref, watch, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
@@ -1106,7 +1108,7 @@ const cvFileName = computed(() => {
 const getFullCvUrl = (url: string | undefined) => {
   if (!url) return '';
   if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  const baseUrl = import.meta.env.VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT || 'http://localhost:5000';
+  const baseUrl = API_BASE_URL;
   return `${baseUrl}/api/v1/MediaFile/view-image/${url}`;
 };
 
@@ -1125,8 +1127,7 @@ const handleReply = async () => {
       activeTab.value
     );
     if (sent) replyDraft.value = '';
-  } catch {
-  }
+  } catch {}
 };
 
 const tableData = computed(() => contactStore.records);

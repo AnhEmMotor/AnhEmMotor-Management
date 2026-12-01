@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { STORE_BASE_URL } from '@/config/endpoints';
 interface ColorOption {
   colorId: number;
   colorName: string;
@@ -16,8 +17,7 @@ const props = defineProps<{
   colors?: ColorOption[];
 }>();
 
-const { VITE_PUBLIC_STORE_URL } = import.meta.env;
-const storeUrl = VITE_PUBLIC_STORE_URL || 'http://localhost:3000';
+const storeUrl = STORE_BASE_URL;
 
 const showColors = ref(false);
 const selectedColor = ref<ColorOption | null>(null);

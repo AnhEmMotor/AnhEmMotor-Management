@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '@/config/endpoints';
 import { defineStore } from 'pinia';
 import { ref, computed, watch } from 'vue';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
@@ -165,8 +166,7 @@ export const useUserStore = defineStore(
       if (!token) return;
 
       abortController = new AbortController();
-      const baseUrl =
-        import.meta.env.VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT || 'http://localhost:5000';
+      const baseUrl = API_BASE_URL;
       const sseUrl = `${baseUrl}/api/v1/user/me`;
 
       sseStatus.value = 'connecting';

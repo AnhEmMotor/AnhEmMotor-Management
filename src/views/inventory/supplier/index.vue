@@ -335,6 +335,7 @@
 </template>
 
 <script setup lang="ts">
+import { API_BASE_URL } from '@/config/endpoints';
 import { Permissions } from '@/domain/constants/permissions';
 import { ref } from 'vue';
 import {
@@ -358,7 +359,7 @@ import 'driver.js/dist/driver.css';
 
 defineOptions({ name: 'InventorySupplier' });
 
-const apiUrl = import.meta.env.VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT || '';
+const apiUrl = API_BASE_URL;
 
 const searchForm = ref({
   name: '',

@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '@/config/endpoints';
 import App from './App.vue';
 import { createApp } from 'vue';
 import { VueQueryPlugin } from '@tanstack/vue-query';
@@ -56,8 +57,7 @@ async function refreshTokenOnStartup() {
   }
 
   try {
-    const apiBase =
-      import.meta.env.VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT || 'http://localhost:5000';
+    const apiBase = API_BASE_URL;
     const refreshResponse = await axios.post(
       `${apiBase}/api/v1/auth/refresh-token`,
       {},

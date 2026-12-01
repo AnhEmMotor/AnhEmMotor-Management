@@ -2093,6 +2093,7 @@
 </template>
 
 <script setup lang="ts">
+import { API_BASE_URL as VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT } from '@/config/endpoints';
 import { Permissions } from '@/domain/constants/permissions';
 import { ref, computed, watch } from 'vue';
 import {
@@ -2112,8 +2113,6 @@ import { formatImageUrl } from '@/common/utils/image';
 import { ElMessage, ElMessageBox } from 'element-plus';
 
 defineOptions({ name: 'ProductList' });
-
-const { VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT } = import.meta.env;
 
 const activeTab = ref('common');
 const activePricingPanels = ref<string[]>([]);

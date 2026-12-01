@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '@/config/endpoints';
 import axios, { AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { useUserStore } from '@/application/store/user';
 import { ApiStatus } from './status';
@@ -37,7 +38,7 @@ interface ExtendedAxiosRequestConfig extends AxiosRequestConfig {
 }
 
 const { VITE_WITH_CREDENTIALS } = import.meta.env;
-const baseUrl = import.meta.env.VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT || 'http://localhost:5000';
+const baseUrl = API_BASE_URL;
 
 const axiosInstance = axios.create({
   baseURL: baseUrl,

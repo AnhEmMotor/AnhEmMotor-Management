@@ -124,6 +124,8 @@
 </template>
 
 <script setup lang="ts">
+import { API_BASE_URL } from '@/config/endpoints';
+
 import { ref, computed, onMounted } from 'vue';
 import { commentApi } from '@/api/operations/comment.api';
 import CommentWidget from '@/components/business/comment-widget/index.vue';
@@ -134,65 +136,20 @@ const loadingComments = ref(false);
 const comments = ref<CommentItem[]>([]);
 
 const getArticleInfo = (type: string, slug: string, title: string, image: string) => {
-  if (type === 'promotion') {
-    const pTitles: Record<string, string> = {
-      'sieu-uu-dai-chao-he-rinh-xe-cuc-da': 'SIÊU ƯU ĐÃI CHÀO HÈ - RINH XE CỰC ĐÃ',
-      'tra-gop-0-phan-tram-so-huu-xe-sang': 'TRẢ GÓP 0% - DỄ DÀNG SỞ HỮU XE SANG',
-      'doi-cu-lay-moi-gia-tri-toi-da': 'ĐỔI CŨ LẤY MỚI - GIÁ TRỊ TỐI ĐA',
-      'bao-duong-mien-phi-an-tam-moi-neo-duong': 'BẢO DƯỠNG MIỄN PHÍ - AN TÂM TRÊN MỌI NẺO ĐƯỜNG',
-      'combo-phu-kien-an-toan-len-do-chuan-chat': 'COMBO PHỤ KIỆN AN TOÀN - LÊN ĐỒ CHUẨN CHẤT',
-      'dat-coc-xe-moi-nhan-qua-giao-xe': 'ĐẶT CỌC XE MỚI - NHẬN QUÀ GIAO XE',
-      'kiem-tra-xe-mien-phi-truoc-mua-mua': 'KIỂM TRA XE MIỄN PHÍ TRƯỚC MÙA MƯA',
-      'duyet-tra-gop-online-nhan-xe-trong-ngay': 'DUYỆT TRẢ GÓP ONLINE - NHẬN XE TRONG NGÀY',
-      'thu-cu-xe-tay-ga-tro-gia-len-doi': 'THU CŨ XE TAY GA - TRỢ GIÁ LÊN ĐỜI',
-    };
-    const pImages: Record<string, string> = {
-      'sieu-uu-dai-chao-he-rinh-xe-cuc-da':
-        '/featured_vario_160_promotion_marketing_1778828577524.webp',
-      'tra-gop-0-phan-tram-so-huu-xe-sang': '/card_yamaha_exciter_lifestyle_1778828605125.webp',
-      'doi-cu-lay-moi-gia-tri-toi-da': '/premium_motorcycle_showroom_visit_1778827603878.webp',
-      'bao-duong-mien-phi-an-tam-moi-neo-duong':
-        '/promotion_process_process_background_1778827621728.webp',
-      'combo-phu-kien-an-toan-len-do-chuan-chat': '/service-4.webp',
-      'dat-coc-xe-moi-nhan-qua-giao-xe': '/hero_honda_sh_2025_spotlight_1778828554894.webp',
-      'kiem-tra-xe-mien-phi-truoc-mua-mua': '/service-hero-cinematic.webp',
-      'duyet-tra-gop-online-nhan-xe-trong-ngay':
-        '/promotion_step_3_procedure_3d_premium_1778927862992.webp',
-      'thu-cu-xe-tay-ga-tro-gia-len-doi': '/premium_motorcycle_showroom_visit_1778827603878.webp',
-    };
-    const img = pImages[slug] ? `http://localhost:3000${pImages[slug]}` : '';
-    return { title: pTitles[slug] || `Khuyến mãi: ${slug}`, image: img };
-  }
-  if (type === 'technology') {
-    const tTitles: Record<string, string> = {
-      'phan-phoi-xe-may': 'Phân phối xe máy chính hãng',
-      'phu-tung-do-choi-xe': 'Phụ tùng & Đồ chơi xe',
-      'bao-duong-sua-chua': 'Bảo dưỡng & Sửa chữa',
-      'tra-gop-tai-chinh': 'Trả góp & Tài chính',
-    };
-    const tImages: Record<string, string> = {
-      'phan-phoi-xe-may': 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?q=80&w=600',
-      'phu-tung-do-choi-xe': 'http://localhost:3000/images/technology/engine_xray.webp',
-      'bao-duong-sua-chua': 'http://localhost:3000/images/technology/safety_blueprint.webp',
-      'tra-gop-tai-chinh':
-        'https://images.unsplash.com/photo-1580048915913-4f8f5cb481c4?q=80&w=600',
-    };
-    return {
-      title: tTitles[slug] || `Công nghệ: ${slug}`,
-      image: tImages[slug] || '',
-    };
-  }
+  const fallbackTitles: Record<string, string> = {
+    promotion: 'Khuyến mãi',
+    technology: 'Công nghệ',
+  };
   let finalImage = image || '';
   if (finalImage === 'null') finalImage = '';
 
   if (finalImage && !finalImage.startsWith('http') && !finalImage.startsWith('//')) {
-    const baseUrl =
-      import.meta.env.VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT || 'http://localhost:5000';
+    const baseUrl = API_BASE_URL;
     const cleanUrl = finalImage.startsWith('/') ? finalImage.substring(1) : finalImage;
     finalImage = `${baseUrl}/${cleanUrl}`;
   }
   return {
-    title: title || (type ? `${type}: ${slug}` : 'Bài viết khác'),
+    title: title || (type ? `${fallbackTitles[type] || type}: ${slug}` : 'Bài viết khác'),
     image: finalImage,
   };
 };

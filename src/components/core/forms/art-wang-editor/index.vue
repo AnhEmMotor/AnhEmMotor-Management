@@ -17,6 +17,7 @@
 </template>
 
 <script setup lang="ts">
+import { API_BASE_URL as VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT } from '@/config/endpoints';
 import '@wangeditor/editor/dist/css/style.css';
 import { onBeforeUnmount, onMounted, shallowRef, computed } from 'vue';
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue';
@@ -30,8 +31,6 @@ i18nChangeLanguage('en');
 defineOptions({ name: 'ArtWangEditor' });
 
 type InsertFnType = (url: string, alt: string, href: string) => void;
-
-const { VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT } = import.meta.env;
 
 interface Props {
   height?: string;

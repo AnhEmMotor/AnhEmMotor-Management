@@ -44,7 +44,7 @@
             v-model="filters.status"
             placeholder="Tất cả trạng thái"
             clearable
-            style="width: 250px; min-width: 250px;"
+            style="width: 250px; min-width: 250px"
             @change="handleSearch"
           >
             <el-option label="Tiếp nhận" :value="1" />
@@ -92,7 +92,7 @@
         <el-table-column prop="vehiclePlate" label="Biển Số Xe" min-width="130">
           <template #default="{ row }">
             <el-tag effect="plain" class="font-bold border-g-300 text-g-800">
-              {{ row.vehiclePlate || generateMockPlate(row.id) }}
+              {{ row.vehiclePlate || '-' }}
             </el-tag>
           </template>
         </el-table-column>
@@ -603,15 +603,6 @@ type WarrantyClaimRow = {
 };
 
 const tableData = ref<WarrantyClaimRow[]>([]);
-
-const generateMockPlate = (id: number) => {
-  const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'K'];
-  const l1 = letters[id % letters.length];
-  const n1 = (id * 17) % 10;
-  const p1 = (id * 123) % 999;
-  const p2 = (id * 45) % 99;
-  return `29-${l1}${n1} ${String(p1).padStart(3, '0')}.${String(p2).padStart(2, '0')}`;
-};
 
 const technicians = ref<any[]>([]);
 const customerHistory = ref<any[]>([]);

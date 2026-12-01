@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { API_BASE_URL } from '@/config/endpoints';
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue';
 import { useQuery } from '@tanstack/vue-query';
 import {
@@ -421,8 +422,7 @@ const startConnection = async () => {
   if (connection.value?.state === HubConnectionState.Connected) return;
 
   const token = userStore.accessToken;
-  const baseUrl =
-    import.meta.env.VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT || 'https://localhost:7147';
+  const baseUrl = API_BASE_URL;
   connection.value = new HubConnectionBuilder()
     .withUrl(baseUrl + '/hubs/manager-chat', {
       accessTokenFactory: () => token,

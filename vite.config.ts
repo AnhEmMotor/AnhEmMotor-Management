@@ -41,10 +41,9 @@ export default ({ mode }: { mode: string }) => {
       host: false,
       proxy: {
         '/api': {
-          target: 'http://127.0.0.1:5000',
+          target: env.VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT || 'http://127.0.0.1:5000',
           changeOrigin: true,
           secure: false,
-          rewrite: (path) => path.replace(/^\/api/, '/api'), // Đảm bảo giữ nguyên /api cho Backend
         },
       },
     },
