@@ -274,8 +274,6 @@ const openChat = (): void => {
       </div>
     </div>
 
-    <ArtWorkTab v-if="!isPortal" />
-
     <ArtNotification v-model:value="showNotice" ref="notice" />
   </div>
 </template>
