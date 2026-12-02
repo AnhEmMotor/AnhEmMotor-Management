@@ -148,8 +148,8 @@ $popup-menu-radius: 6px;
 
   .el-menu-dark {
     @include theme-menu-base;
-    @include menu-active(#fff, #27282d, #fff);
-    @include menu-hover(#0f1015);
+    @include menu-active(#fff, var(--brand-secondary), #fff);
+    @include menu-hover(var(--brand-secondary));
 
     .el-sub-menu__icon-arrow {
       color: var(--art-gray-400);

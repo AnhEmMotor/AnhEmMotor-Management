@@ -755,7 +755,7 @@ onMounted(() => {
             :data="revenueTrendChart.data"
             :x-axis-data="revenueTrendChart.xAxisData"
             :loading="loading"
-            :colors="['#e84a4a']"
+            :colors="['#EA580C']"
             :show-legend="false"
           />
         </div>
@@ -774,7 +774,7 @@ onMounted(() => {
             :data="repairStatusChart"
             :loading="loading"
             :radius="['48%', '70%']"
-            :colors="['#9ca3af', '#e84a4a', '#e6a23c', '#18a66f', '#c5c7ce']"
+            :colors="['#9ca3af', '#EA580C', '#e6a23c', '#18a66f', '#c5c7ce']"
             :show-legend="true"
             legend-position="bottom"
           />
@@ -850,7 +850,7 @@ onMounted(() => {
 
 <style scoped>
 .dashboard-workshop {
-  --workshop-accent: #e84a4a;
+  --workshop-accent: #EA580C;
   --workshop-accent-soft: color-mix(in srgb, var(--workshop-accent) 11%, transparent);
   --workshop-surface: var(--el-bg-color-overlay);
   --workshop-surface-soft: var(--el-fill-color-lighter);

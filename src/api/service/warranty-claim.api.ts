@@ -64,20 +64,20 @@ export const WarrantyClaimApi = {
   getList(params?: any) {
     const { current, size, ...rest } = params || {};
     return request.get<WarrantyClaimListResponse>({
-      url: '/api/v1/WarrantyClaims',
+      url: '/WarrantyClaims/GetList',
       params: { page: current, pageSize: size, ...rest },
     });
   },
 
   getDetail(id: number) {
     return request.get<WarrantyClaimDetail>({
-      url: `/api/v1/WarrantyClaims/${id}`,
+      url: `/WarrantyClaims/GetDetail?id=${encodeURIComponent(id)}`,
     });
   },
 
   getHistory(vehicleId: number) {
     return request.get<WarrantyHistoryItem[]>({
-      url: `/api/v1/WarrantyClaims/vehicle/${vehicleId}/history`,
+      url: `/WarrantyClaims/GetHistoryByVehicle?vehicleId=${encodeURIComponent(vehicleId)}`,
     });
   },
 
@@ -93,7 +93,7 @@ export const WarrantyClaimApi = {
     parts?: WarrantyClaimPart[];
   }) {
     return request.post<number>({
-      url: '/api/v1/WarrantyClaims',
+      url: '/WarrantyClaims/Create',
       data,
     });
   },
@@ -107,14 +107,14 @@ export const WarrantyClaimApi = {
     }
   ) {
     return request.patch<boolean>({
-      url: `/api/v1/WarrantyClaims/${id}/status`,
+      url: `/WarrantyClaims/UpdateStatus?id=${encodeURIComponent(id)}`,
       data,
     });
   },
 
   delete(id: number) {
     return request.del<boolean>({
-      url: `/api/v1/WarrantyClaims/${id}`,
+      url: `/WarrantyClaims/Delete?id=${encodeURIComponent(id)}`,
     });
   },
 };

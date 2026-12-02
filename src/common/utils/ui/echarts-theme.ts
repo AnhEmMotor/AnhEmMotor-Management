@@ -24,8 +24,8 @@ function getChartPalette(isDark: boolean): ChartPalette {
   }
 
   return {
-    text: '#374151',
-    secondaryText: '#6b7280',
+    text: '#14283F',
+    secondaryText: '#64748b',
     line: '#d1d5db',
     splitLine: '#e5e7eb',
     tooltipBackground: 'rgba(255, 255, 255, 0.96)',
@@ -52,6 +52,7 @@ function applyEChartsTheme(chart: ECharts, isDark: boolean): void {
     axisPointer: { label: { color: palette.text } },
   });
   const themedOptions: Record<string, unknown> = {
+    color: ['#24496B', '#EA580C', '#14283F', '#C2410C', '#7390AA'],
     backgroundColor: 'transparent',
     textStyle: { color: palette.text },
   };

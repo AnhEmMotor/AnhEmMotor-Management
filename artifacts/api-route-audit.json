@@ -1,0 +1,3703 @@
+{
+  "schemaUrl": "http://localhost:5000/swagger/v1/swagger.json",
+  "scope": "Static route, HTTP method and observable query/body bindings; no authenticated business operations executed",
+  "summary": {
+    "backendPaths": 624,
+    "backendOperations": 624,
+    "inspectedCalls": 461,
+    "matched": 426,
+    "routeIssues": 35,
+    "callsWithBindingWarnings": 0,
+    "dynamicCallsForManualReview": 5
+  },
+  "issues": [
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "line": 141,
+      "method": "GET",
+      "url": "/api/v3/system/menus",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/chat/chat.api.ts",
+      "line": 193,
+      "method": "GET",
+      "url": "/api/v1/manager-chat/runs/{dynamic}/plan",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/chat/chat.api.ts",
+      "line": 199,
+      "method": "PATCH",
+      "url": "/api/v1/manager-chat/runs/{dynamic}/plan",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/chat/chat.api.ts",
+      "line": 207,
+      "method": "POST",
+      "url": "/api/v1/manager-chat/runs/{dynamic}/plan/chat",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "line": 24,
+      "method": "GET",
+      "url": "/api/v1/purchase-orders",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/marketing/banner.api.ts",
+      "line": 46,
+      "method": "GET",
+      "url": "/api/v1/banners/placements",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/operations/audit-trail.api.ts",
+      "line": 121,
+      "method": "GET",
+      "url": "/api/v1/Outputs/{dynamic}/audit-logs",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/operations/audit-trail.api.ts",
+      "line": 126,
+      "method": "GET",
+      "url": "/api/v1/SupplierDebtSettlements/{dynamic}/audit-logs",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/operations/payroll.api.ts",
+      "line": 46,
+      "method": "GET",
+      "url": "/api/v1/hr/payroll",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/operations/payroll.api.ts",
+      "line": 52,
+      "method": "GET",
+      "url": "/api/v1/hr/payroll/statistics?month={dynamic}&year={dynamic}",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 168,
+      "method": "GET",
+      "url": "/api/v1/Statistics/financing-overview",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "line": 46,
+      "method": "GET",
+      "url": "/api/v1/Brand/statistics",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "line": 52,
+      "method": "GET",
+      "url": "/api/v1/Brand/export",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "line": 62,
+      "method": "POST",
+      "url": "/api/v1/Brand/import",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "line": 72,
+      "method": "GET",
+      "url": "/api/v1/Brand/import-template",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "line": 79,
+      "method": "POST",
+      "url": "/api/v1/Brand/clone-many",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "line": 86,
+      "method": "DELETE",
+      "url": "/api/v1/Brand/delete-many",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "line": 93,
+      "method": "POST",
+      "url": "/api/v1/Brand/restore-many",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "line": 101,
+      "method": "GET",
+      "url": "/api/v1/Brand/deleted",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/sales/quotation.api.ts",
+      "line": 13,
+      "method": "GET",
+      "url": "/api/v1/Quotations",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/sales/quotation.api.ts",
+      "line": 24,
+      "method": "GET",
+      "url": "/api/v1/Quotations/{dynamic}",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/sales/quotation.api.ts",
+      "line": 30,
+      "method": "POST",
+      "url": "/api/v1/Quotations",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/sales/quotation.api.ts",
+      "line": 37,
+      "method": "PUT",
+      "url": "/api/v1/Quotations/{dynamic}",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/sales/quotation.api.ts",
+      "line": 44,
+      "method": "PATCH",
+      "url": "/api/v1/Quotations/{dynamic}/send",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/sales/quotation.api.ts",
+      "line": 50,
+      "method": "PATCH",
+      "url": "/api/v1/Quotations/{dynamic}/status",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/sales/quotation.api.ts",
+      "line": 57,
+      "method": "DELETE",
+      "url": "/api/v1/Quotations/{dynamic}",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/sales/quotation.api.ts",
+      "line": 63,
+      "method": "GET",
+      "url": "/api/v1/Quotations/status",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/sales/quotation.api.ts",
+      "line": 85,
+      "method": "POST",
+      "url": "/api/v1/Quotations/approved-prices",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/sales/quotation.api.ts",
+      "line": 92,
+      "method": "DELETE",
+      "url": "/api/v1/Quotations/approved-prices",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/sales/repair-order.api.ts",
+      "line": 157,
+      "method": "PUT",
+      "url": "/api/v1/RepairOrders/{dynamic}/assign-technician",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/sales/returns.api.ts",
+      "line": 38,
+      "method": "POST",
+      "url": "/api/v1/sales/returns/cancel",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/sales/returns.api.ts",
+      "line": 52,
+      "method": "PATCH",
+      "url": "/api/v1/sales/returns/{dynamic}/status",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/service/service.api.ts",
+      "line": 21,
+      "method": "GET",
+      "url": "/api/Services",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/service/service.api.ts",
+      "line": 32,
+      "method": "POST",
+      "url": "/api/Services",
+      "status": "missing-route"
+    },
+    {
+      "file": "src/api/service/service.api.ts",
+      "line": 38,
+      "method": "PUT",
+      "url": "/api/Services/{dynamic}",
+      "status": "missing-route"
+    }
+  ],
+  "bindingWarnings": [],
+  "dynamicCalls": [
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 12,
+      "method": "GET",
+      "url": "url"
+    },
+    {
+      "file": "src/application/store/user.ts",
+      "line": 180,
+      "method": "GET",
+      "url": "sseUrl"
+    },
+    {
+      "file": "src/components/core/forms/art-wang-editor/index.vue",
+      "line": 111,
+      "method": "POST",
+      "url": "props.uploadConfig?.server"
+    },
+    {
+      "file": "src/components/core/theme/theme-svg/index.vue",
+      "line": 54,
+      "method": "GET",
+      "url": "props.src"
+    },
+    {
+      "file": "src/modules/Order/view/logistics/tracking/index.vue",
+      "line": 167,
+      "method": "GET",
+      "url": "url"
+    }
+  ],
+  "matched": [
+    {
+      "file": "src/api/auth/auth.api.ts",
+      "line": 4,
+      "method": "POST",
+      "url": "/Auth/LoginForManager",
+      "status": "matched",
+      "backendRoute": "/Auth/LoginForManager"
+    },
+    {
+      "file": "src/api/auth/auth.api.ts",
+      "line": 11,
+      "method": "POST",
+      "url": "/Auth/GoogleLogin",
+      "status": "matched",
+      "backendRoute": "/Auth/GoogleLogin"
+    },
+    {
+      "file": "src/api/auth/auth.api.ts",
+      "line": 18,
+      "method": "POST",
+      "url": "/Auth/FacebookLogin",
+      "status": "matched",
+      "backendRoute": "/Auth/FacebookLogin"
+    },
+    {
+      "file": "src/api/auth/auth.api.ts",
+      "line": 25,
+      "method": "GET",
+      "url": "/Auth/GetExternalAuthConfig",
+      "status": "matched",
+      "backendRoute": "/Auth/GetExternalAuthConfig"
+    },
+    {
+      "file": "src/api/auth/auth.api.ts",
+      "line": 31,
+      "method": "GET",
+      "url": "/User/GetCurrentUser",
+      "status": "matched",
+      "backendRoute": "/User/GetCurrentUser"
+    },
+    {
+      "file": "src/api/auth/auth.api.ts",
+      "line": 37,
+      "method": "POST",
+      "url": "/Auth/ForgotPassword",
+      "status": "matched",
+      "backendRoute": "/Auth/ForgotPassword"
+    },
+    {
+      "file": "src/api/auth/auth.api.ts",
+      "line": 44,
+      "method": "POST",
+      "url": "/Auth/ResetPassword",
+      "status": "matched",
+      "backendRoute": "/Auth/ResetPassword"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "line": 9,
+      "method": "GET",
+      "url": "/UserManager/GetAllUsers",
+      "status": "matched",
+      "backendRoute": "/UserManager/GetAllUsers"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "line": 25,
+      "method": "POST",
+      "url": "/UserManager/CreateUser",
+      "status": "matched",
+      "backendRoute": "/UserManager/CreateUser"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "line": 40,
+      "method": "PUT",
+      "url": "/UserManager/UpdateUser?userId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/UserManager/UpdateUser"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "line": 47,
+      "method": "POST",
+      "url": "/UserManager/AssignRoles?userId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/UserManager/AssignRoles"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "line": 54,
+      "method": "PATCH",
+      "url": "/UserManager/ChangeUserStatus?userId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/UserManager/ChangeUserStatus"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "line": 62,
+      "method": "DELETE",
+      "url": "/UserManager/DeleteUser?userId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/UserManager/DeleteUser"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "line": 68,
+      "method": "POST",
+      "url": "/UserManager/ChangePassword?userId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/UserManager/ChangePassword"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "line": 80,
+      "method": "GET",
+      "url": "/Permission/GetAllRoles",
+      "status": "matched",
+      "backendRoute": "/Permission/GetAllRoles"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "line": 87,
+      "method": "GET",
+      "url": "/Permission/GetAllPermissions",
+      "status": "matched",
+      "backendRoute": "/Permission/GetAllPermissions"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "line": 93,
+      "method": "GET",
+      "url": "/Permission/GetPermissionStructure",
+      "status": "matched",
+      "backendRoute": "/Permission/GetPermissionStructure"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "line": 104,
+      "method": "GET",
+      "url": "/Permission/GetRolePermissions?roleId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Permission/GetRolePermissions"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "line": 114,
+      "method": "POST",
+      "url": "/Permission/CreateRole",
+      "status": "matched",
+      "backendRoute": "/Permission/CreateRole"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "line": 128,
+      "method": "PUT",
+      "url": "/Permission/UpdateRole?roleId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Permission/UpdateRole"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "line": 135,
+      "method": "DELETE",
+      "url": "/Permission/DeleteRole?roleId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Permission/DeleteRole"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "line": 147,
+      "method": "GET",
+      "url": "/UserManager/GetUserById?userId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/UserManager/GetUserById"
+    },
+    {
+      "file": "src/api/booking-appointment.api.ts",
+      "line": 31,
+      "method": "GET",
+      "url": "/BookingAppointments/GetList",
+      "status": "matched",
+      "backendRoute": "/BookingAppointments/GetList"
+    },
+    {
+      "file": "src/api/booking-appointment.api.ts",
+      "line": 38,
+      "method": "GET",
+      "url": "/BookingAppointments/GetDetail?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/BookingAppointments/GetDetail"
+    },
+    {
+      "file": "src/api/booking-appointment.api.ts",
+      "line": 54,
+      "method": "POST",
+      "url": "/BookingAppointments/Create",
+      "status": "matched",
+      "backendRoute": "/BookingAppointments/Create"
+    },
+    {
+      "file": "src/api/booking-appointment.api.ts",
+      "line": 74,
+      "method": "PUT",
+      "url": "/BookingAppointments/Update?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/BookingAppointments/Update"
+    },
+    {
+      "file": "src/api/booking-appointment.api.ts",
+      "line": 81,
+      "method": "DELETE",
+      "url": "/BookingAppointments/Delete?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/BookingAppointments/Delete"
+    },
+    {
+      "file": "src/api/booking-appointment.api.ts",
+      "line": 87,
+      "method": "POST",
+      "url": "/BookingAppointments/Confirm?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/BookingAppointments/Confirm"
+    },
+    {
+      "file": "src/api/booking-appointment.api.ts",
+      "line": 94,
+      "method": "POST",
+      "url": "/BookingAppointments/Cancel?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/BookingAppointments/Cancel"
+    },
+    {
+      "file": "src/api/chat/chat.api.ts",
+      "line": 135,
+      "method": "GET",
+      "url": "/ManagerChat/GetSessions",
+      "status": "matched",
+      "backendRoute": "/ManagerChat/GetSessions"
+    },
+    {
+      "file": "src/api/chat/chat.api.ts",
+      "line": 141,
+      "method": "POST",
+      "url": "/ManagerChat/CreateSession",
+      "status": "matched",
+      "backendRoute": "/ManagerChat/CreateSession"
+    },
+    {
+      "file": "src/api/chat/chat.api.ts",
+      "line": 148,
+      "method": "GET",
+      "url": "/ManagerChat/GetSessionHistory",
+      "status": "matched",
+      "backendRoute": "/ManagerChat/GetSessionHistory"
+    },
+    {
+      "file": "src/api/chat/chat.api.ts",
+      "line": 155,
+      "method": "GET",
+      "url": "/ManagerChat/GetActiveRun",
+      "status": "matched",
+      "backendRoute": "/ManagerChat/GetActiveRun"
+    },
+    {
+      "file": "src/api/chat/chat.api.ts",
+      "line": 171,
+      "method": "DELETE",
+      "url": "/ManagerChat/DeleteSession",
+      "status": "matched",
+      "backendRoute": "/ManagerChat/DeleteSession"
+    },
+    {
+      "file": "src/api/chat/chat.api.ts",
+      "line": 178,
+      "method": "PUT",
+      "url": "/ManagerChat/UpdateSession?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/ManagerChat/UpdateSession"
+    },
+    {
+      "file": "src/api/chat/chat.api.ts",
+      "line": 185,
+      "method": "POST",
+      "url": "/ManagerChat/CreateFeedback",
+      "status": "matched",
+      "backendRoute": "/ManagerChat/CreateFeedback"
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "line": 31,
+      "method": "GET",
+      "url": "/Contacts/GetPaginated",
+      "status": "matched",
+      "backendRoute": "/Contacts/GetPaginated"
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "line": 37,
+      "method": "PATCH",
+      "url": "/Contacts/UpdateStatus?id={dynamic}&contactType={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Contacts/UpdateStatus"
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "line": 43,
+      "method": "POST",
+      "url": "/Contacts/Reply",
+      "status": "matched",
+      "backendRoute": "/Contacts/Reply"
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "line": 46,
+      "method": "PATCH",
+      "url": "/Contacts/UpdateInternalNote",
+      "status": "matched",
+      "backendRoute": "/Contacts/UpdateInternalNote"
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "line": 49,
+      "method": "POST",
+      "url": "/Contacts/CreateSupportRequest",
+      "status": "matched",
+      "backendRoute": "/Contacts/CreateSupportRequest"
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "line": 55,
+      "method": "POST",
+      "url": "/Contacts/CreateFeedback",
+      "status": "matched",
+      "backendRoute": "/Contacts/CreateFeedback"
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "line": 58,
+      "method": "POST",
+      "url": "/Contacts/CreateJobApplication",
+      "status": "matched",
+      "backendRoute": "/Contacts/CreateJobApplication"
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "line": 64,
+      "method": "PATCH",
+      "url": "/Contacts/Assign?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Contacts/Assign"
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "line": 70,
+      "method": "GET",
+      "url": "/Contacts/GetAssignableUsers",
+      "status": "matched",
+      "backendRoute": "/Contacts/GetAssignableUsers"
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "line": 75,
+      "method": "POST",
+      "url": "/Contacts/RateSupportCustomer?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Contacts/RateSupportCustomer"
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "line": 57,
+      "method": "GET",
+      "url": "/Lead/GetLeads",
+      "status": "matched",
+      "backendRoute": "/Lead/GetLeads"
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "line": 64,
+      "method": "GET",
+      "url": "/Lead/GetLeadById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Lead/GetLeadById"
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "line": 70,
+      "method": "PUT",
+      "url": "/Lead/UpdateLead?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Lead/UpdateLead"
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "line": 77,
+      "method": "GET",
+      "url": "/Lead/GetPipeline",
+      "status": "matched",
+      "backendRoute": "/Lead/GetPipeline"
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "line": 86,
+      "method": "POST",
+      "url": "/Lead/AddActivity?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Lead/AddActivity"
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "line": 93,
+      "method": "DELETE",
+      "url": "/Lead/DeleteLead?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Lead/DeleteLead"
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "line": 99,
+      "method": "POST",
+      "url": "/Lead/AssignLead?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Lead/AssignLead"
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "line": 106,
+      "method": "POST",
+      "url": "/Lead/CreateLead",
+      "status": "matched",
+      "backendRoute": "/Lead/CreateLead"
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "line": 113,
+      "method": "GET",
+      "url": "/Lead/GetProfile360?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Lead/GetProfile360"
+    },
+    {
+      "file": "src/api/customer/loyalty.api.ts",
+      "line": 26,
+      "method": "GET",
+      "url": "/Loyalty/GetMembers",
+      "status": "matched",
+      "backendRoute": "/Loyalty/GetMembers"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 45,
+      "method": "GET",
+      "url": "/Analytics/GetKpis",
+      "status": "matched",
+      "backendRoute": "/Analytics/GetKpis"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 52,
+      "method": "GET",
+      "url": "/Analytics/GetSummary",
+      "status": "matched",
+      "backendRoute": "/Analytics/GetSummary"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 59,
+      "method": "GET",
+      "url": "/Statistics/GetMonthlyRevenueProfit",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetMonthlyRevenueProfit"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 66,
+      "method": "GET",
+      "url": "/Analytics/GetStaff",
+      "status": "matched",
+      "backendRoute": "/Analytics/GetStaff"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 73,
+      "method": "GET",
+      "url": "/Analytics/GetRecentTransactions",
+      "status": "matched",
+      "backendRoute": "/Analytics/GetRecentTransactions"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 86,
+      "method": "GET",
+      "url": "/Statistics/GetRevenueByCategory",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetRevenueByCategory"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 93,
+      "method": "GET",
+      "url": "/Statistics/GetDailyCategoryRevenue",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetDailyCategoryRevenue"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 100,
+      "method": "GET",
+      "url": "/Statistics/GetCustomerAnalytics",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetCustomerAnalytics"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 109,
+      "method": "GET",
+      "url": "/Statistics/GetDashboardStats",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetDashboardStats"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 121,
+      "method": "GET",
+      "url": "/Statistics/GetAdminDashboardOverview",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetAdminDashboardOverview"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 126,
+      "method": "GET",
+      "url": "/Statistics/GetDailyRevenue",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetDailyRevenue"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 132,
+      "method": "GET",
+      "url": "/Statistics/GetMonthlyRevenueProfit",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetMonthlyRevenueProfit"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 138,
+      "method": "GET",
+      "url": "/Statistics/GetOrderStatusCounts",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetOrderStatusCounts"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 143,
+      "method": "GET",
+      "url": "/Statistics/GetAdminRevenueAnalysis",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetAdminRevenueAnalysis"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 148,
+      "method": "GET",
+      "url": "/Statistics/GetAdminProductReport",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetAdminProductReport"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 153,
+      "method": "GET",
+      "url": "/Statistics/GetAdminWarehouseReport",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetAdminWarehouseReport"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 158,
+      "method": "GET",
+      "url": "/Statistics/GetProductStockAndPrice?variantId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetProductStockAndPrice"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 163,
+      "method": "GET",
+      "url": "/Statistics/GetDailyRevenueDetail",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetDailyRevenueDetail"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 169,
+      "method": "GET",
+      "url": "/Statistics/GetCustomerAnalytics",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetCustomerAnalytics"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 174,
+      "method": "GET",
+      "url": "/Statistics/GetCustomerServiceAnalytics",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetCustomerServiceAnalytics"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 193,
+      "method": "GET",
+      "url": "/Analytics/GetRecentAuditLogs",
+      "status": "matched",
+      "backendRoute": "/Analytics/GetRecentAuditLogs"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 211,
+      "method": "GET",
+      "url": "/Statistics/GetWorkshopDashboardOverview",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetWorkshopDashboardOverview"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 218,
+      "method": "GET",
+      "url": "/Statistics/GetAdminWarehouseReport",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetAdminWarehouseReport"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "line": 225,
+      "method": "GET",
+      "url": "/Statistics/GetOrderStatistics",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetOrderStatistics"
+    },
+    {
+      "file": "src/api/deposit-setting.api.ts",
+      "line": 20,
+      "method": "GET",
+      "url": "/DepositSetting/GetSettings",
+      "status": "matched",
+      "backendRoute": "/DepositSetting/GetSettings"
+    },
+    {
+      "file": "src/api/deposit-setting.api.ts",
+      "line": 26,
+      "method": "GET",
+      "url": "/DepositSetting/GetHistory",
+      "status": "matched",
+      "backendRoute": "/DepositSetting/GetHistory"
+    },
+    {
+      "file": "src/api/deposit-setting.api.ts",
+      "line": 32,
+      "method": "PUT",
+      "url": "/DepositSetting/UpdateSettings",
+      "status": "matched",
+      "backendRoute": "/DepositSetting/UpdateSettings"
+    },
+    {
+      "file": "src/api/finance/finance-contract.api.ts",
+      "line": 71,
+      "method": "GET",
+      "url": "/FinanceContracts/GetFinanceContractDetail",
+      "status": "matched",
+      "backendRoute": "/FinanceContracts/GetFinanceContractDetail"
+    },
+    {
+      "file": "src/api/finance/finance-contract.api.ts",
+      "line": 101,
+      "method": "GET",
+      "url": "/FinanceContracts/GetFinanceContractsList",
+      "status": "matched",
+      "backendRoute": "/FinanceContracts/GetFinanceContractsList"
+    },
+    {
+      "file": "src/api/finance/finance-contract.api.ts",
+      "line": 110,
+      "method": "POST",
+      "url": "/FinanceContracts/UploadDisbursementEvidence",
+      "status": "matched",
+      "backendRoute": "/FinanceContracts/UploadDisbursementEvidence"
+    },
+    {
+      "file": "src/api/finance/finance-contract.api.ts",
+      "line": 121,
+      "method": "POST",
+      "url": "/FinanceContracts/UpdateDisbursementPayment",
+      "status": "matched",
+      "backendRoute": "/FinanceContracts/UpdateDisbursementPayment"
+    },
+    {
+      "file": "src/api/finance/finance-contract.api.ts",
+      "line": 141,
+      "method": "POST",
+      "url": "/FinanceContracts/CreateFinanceContract",
+      "status": "matched",
+      "backendRoute": "/FinanceContracts/CreateFinanceContract"
+    },
+    {
+      "file": "src/api/finance/finance-contract.api.ts",
+      "line": 160,
+      "method": "PUT",
+      "url": "/FinanceContracts/UpdateFinanceContract",
+      "status": "matched",
+      "backendRoute": "/FinanceContracts/UpdateFinanceContract"
+    },
+    {
+      "file": "src/api/finance/finance-contract.api.ts",
+      "line": 168,
+      "method": "POST",
+      "url": "/FinanceContracts/UpdateCavetState",
+      "status": "matched",
+      "backendRoute": "/FinanceContracts/UpdateCavetState"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "line": 12,
+      "method": "GET",
+      "url": "/InventoryReceipts/GetInventoryReceipts",
+      "status": "matched",
+      "backendRoute": "/InventoryReceipts/GetInventoryReceipts"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "line": 36,
+      "method": "GET",
+      "url": "/InventoryReceipts/GetInventoryReceiptById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/InventoryReceipts/GetInventoryReceiptById"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "line": 42,
+      "method": "GET",
+      "url": "/InventoryReceipts/GetInventoryReceiptStatuses",
+      "status": "matched",
+      "backendRoute": "/InventoryReceipts/GetInventoryReceiptStatuses"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "line": 48,
+      "method": "GET",
+      "url": "/InventoryReceipts/GetInventoryReceiptStats",
+      "status": "matched",
+      "backendRoute": "/InventoryReceipts/GetInventoryReceiptStats"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "line": 58,
+      "method": "POST",
+      "url": "/InventoryReceipts/CreateInventoryReceipt",
+      "status": "matched",
+      "backendRoute": "/InventoryReceipts/CreateInventoryReceipt"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "line": 65,
+      "method": "PUT",
+      "url": "/InventoryReceipts/UpdateInventoryReceipt?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/InventoryReceipts/UpdateInventoryReceipt"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "line": 72,
+      "method": "DELETE",
+      "url": "/InventoryReceipts/DeleteInventoryReceipt?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/InventoryReceipts/DeleteInventoryReceipt"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "line": 78,
+      "method": "POST",
+      "url": "/InventoryReceipts/SendInventoryReceipt?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/InventoryReceipts/SendInventoryReceipt"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "line": 84,
+      "method": "PATCH",
+      "url": "/InventoryReceipts/UpdateInventoryReceiptStatus?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/InventoryReceipts/UpdateInventoryReceiptStatus"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "line": 91,
+      "method": "PATCH",
+      "url": "/InventoryReceipts/UpdateInventoryReceiptNotes?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/InventoryReceipts/UpdateInventoryReceiptNotes"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "line": 100,
+      "method": "POST",
+      "url": "/InventoryReceipts/ImportInventoryReceipts",
+      "status": "matched",
+      "backendRoute": "/InventoryReceipts/ImportInventoryReceipts"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "line": 110,
+      "method": "GET",
+      "url": "/InventoryReceipts/ExportInventoryReceipts",
+      "status": "matched",
+      "backendRoute": "/InventoryReceipts/ExportInventoryReceipts"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "line": 118,
+      "method": "GET",
+      "url": "/InventoryReceipts/GetImportTemplate",
+      "status": "matched",
+      "backendRoute": "/InventoryReceipts/GetImportTemplate"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "line": 126,
+      "method": "DELETE",
+      "url": "/InventoryReceipts/DeleteManyInventoryReceipts",
+      "status": "matched",
+      "backendRoute": "/InventoryReceipts/DeleteManyInventoryReceipts"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "line": 134,
+      "method": "GET",
+      "url": "/InventoryReceipts/GetDeletedInventoryReceipts",
+      "status": "matched",
+      "backendRoute": "/InventoryReceipts/GetDeletedInventoryReceipts"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "line": 145,
+      "method": "POST",
+      "url": "/InventoryReceipts/RestoreManyInventoryReceipts",
+      "status": "matched",
+      "backendRoute": "/InventoryReceipts/RestoreManyInventoryReceipts"
+    },
+    {
+      "file": "src/api/inventory/inventory-report.api.ts",
+      "line": 11,
+      "method": "GET",
+      "url": "/InventoryReport/GetInventoryReportSummary",
+      "status": "matched",
+      "backendRoute": "/InventoryReport/GetInventoryReportSummary"
+    },
+    {
+      "file": "src/api/inventory/inventory-report.api.ts",
+      "line": 22,
+      "method": "GET",
+      "url": "/InventoryReport/GetInventoryReportDetail",
+      "status": "matched",
+      "backendRoute": "/InventoryReport/GetInventoryReportDetail"
+    },
+    {
+      "file": "src/api/inventory/inventory-report.api.ts",
+      "line": 29,
+      "method": "GET",
+      "url": "/InventoryReport/ExportInventoryReport",
+      "status": "matched",
+      "backendRoute": "/InventoryReport/ExportInventoryReport"
+    },
+    {
+      "file": "src/api/inventory/inventory-report.api.ts",
+      "line": 42,
+      "method": "GET",
+      "url": "/InventoryLedgers/GetInventoryLedger",
+      "status": "matched",
+      "backendRoute": "/InventoryLedgers/GetInventoryLedger"
+    },
+    {
+      "file": "src/api/inventory/inventory-report.api.ts",
+      "line": 54,
+      "method": "GET",
+      "url": "/InventoryLedgers/ExportInventoryLedger",
+      "status": "matched",
+      "backendRoute": "/InventoryLedgers/ExportInventoryLedger"
+    },
+    {
+      "file": "src/api/inventory/inventory.api.ts",
+      "line": 21,
+      "method": "GET",
+      "url": "/InventoryReport/GetInventoryReportSummary",
+      "status": "matched",
+      "backendRoute": "/InventoryReport/GetInventoryReportSummary"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 13,
+      "method": "GET",
+      "url": "/PurchaseRequests/GetAll",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/GetAll"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 25,
+      "method": "GET",
+      "url": "/PurchaseRequests/GetApproved",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/GetApproved"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 36,
+      "method": "GET",
+      "url": "/PurchaseRequests/GetById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/GetById"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 42,
+      "method": "GET",
+      "url": "/PurchaseRequests/GetApprovedById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/GetApprovedById"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 49,
+      "method": "POST",
+      "url": "/PurchaseRequests/Create",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/Create"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 56,
+      "method": "PUT",
+      "url": "/PurchaseRequests/Update?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/Update"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 63,
+      "method": "DELETE",
+      "url": "/PurchaseRequests/Delete?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/Delete"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 69,
+      "method": "POST",
+      "url": "/PurchaseRequests/Send?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/Send"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 75,
+      "method": "PATCH",
+      "url": "/PurchaseRequests/ApproveReject?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/ApproveReject"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 82,
+      "method": "GET",
+      "url": "/PurchaseRequests/GetPurchaseRequestStatuses",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/GetPurchaseRequestStatuses"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 88,
+      "method": "GET",
+      "url": "/PurchaseRequests/GetPurchaseRequestAuditLogs?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/GetPurchaseRequestAuditLogs"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 94,
+      "method": "DELETE",
+      "url": "/PurchaseRequests/DeleteManyPurchaseRequests",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/DeleteManyPurchaseRequests"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 101,
+      "method": "POST",
+      "url": "/PurchaseRequests/CloneManyPurchaseRequests",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/CloneManyPurchaseRequests"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 108,
+      "method": "POST",
+      "url": "/PurchaseRequests/RestorePurchaseRequest?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/RestorePurchaseRequest"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 114,
+      "method": "POST",
+      "url": "/PurchaseRequests/RestoreManyPurchaseRequests",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/RestoreManyPurchaseRequests"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 122,
+      "method": "GET",
+      "url": "/PurchaseRequests/GetDeletedPurchaseRequests",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/GetDeletedPurchaseRequests"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 133,
+      "method": "GET",
+      "url": "/PurchaseRequests/ExportPurchaseRequests",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/ExportPurchaseRequests"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 143,
+      "method": "POST",
+      "url": "/PurchaseRequests/ImportPurchaseRequests",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/ImportPurchaseRequests"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "line": 154,
+      "method": "GET",
+      "url": "/PurchaseRequests/GetImportTemplate",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/GetImportTemplate"
+    },
+    {
+      "file": "src/api/logistics/dashboard.api.ts",
+      "line": 13,
+      "method": "GET",
+      "url": "/Logistics/GetDashboard",
+      "status": "matched",
+      "backendRoute": "/Logistics/GetDashboard"
+    },
+    {
+      "file": "src/api/logistics/dashboard.api.ts",
+      "line": 18,
+      "method": "GET",
+      "url": "/Logistics/GetCarriers",
+      "status": "matched",
+      "backendRoute": "/Logistics/GetCarriers"
+    },
+    {
+      "file": "src/api/logistics/dashboard.api.ts",
+      "line": 23,
+      "method": "PUT",
+      "url": "/Logistics/UpdateCarrierPartner?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Logistics/UpdateCarrierPartner"
+    },
+    {
+      "file": "src/api/logistics/dashboard.api.ts",
+      "line": 29,
+      "method": "POST",
+      "url": "/Logistics/TestCarrierConnection?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Logistics/TestCarrierConnection"
+    },
+    {
+      "file": "src/api/logistics/fulfillment.ts",
+      "line": 34,
+      "method": "GET",
+      "url": "/Logistics/GetFulfillmentDetail?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Logistics/GetFulfillmentDetail"
+    },
+    {
+      "file": "src/api/logistics/fulfillment.ts",
+      "line": 41,
+      "method": "PUT",
+      "url": "/Logistics/UpdateStatus?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Logistics/UpdateStatus"
+    },
+    {
+      "file": "src/api/logistics/fulfillment.ts",
+      "line": 48,
+      "method": "PUT",
+      "url": "/Logistics/UpdateTracking?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Logistics/UpdateTracking"
+    },
+    {
+      "file": "src/api/logistics/fulfillment.ts",
+      "line": 55,
+      "method": "PUT",
+      "url": "/Logistics/ToggleItemPick?itemId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Logistics/ToggleItemPick"
+    },
+    {
+      "file": "src/api/logistics/fulfillment.ts",
+      "line": 69,
+      "method": "GET",
+      "url": "/Logistics/GetFulfillmentOrders",
+      "status": "matched",
+      "backendRoute": "/Logistics/GetFulfillmentOrders"
+    },
+    {
+      "file": "src/api/logistics/fulfillment.ts",
+      "line": 82,
+      "method": "GET",
+      "url": "/Logistics/GetDeliveryStatuses",
+      "status": "matched",
+      "backendRoute": "/Logistics/GetDeliveryStatuses"
+    },
+    {
+      "file": "src/api/logistics/returns.ts",
+      "line": 9,
+      "method": "GET",
+      "url": "/Logistics/GetReturns",
+      "status": "matched",
+      "backendRoute": "/Logistics/GetReturns"
+    },
+    {
+      "file": "src/api/logistics/returns.ts",
+      "line": 16,
+      "method": "GET",
+      "url": "/Logistics/GetReturnDetail?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Logistics/GetReturnDetail"
+    },
+    {
+      "file": "src/api/logistics/returns.ts",
+      "line": 22,
+      "method": "POST",
+      "url": "/Logistics/InspectReturn?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Logistics/InspectReturn"
+    },
+    {
+      "file": "src/api/logistics/returns.ts",
+      "line": 29,
+      "method": "POST",
+      "url": "/Logistics/RejectReturn?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Logistics/RejectReturn"
+    },
+    {
+      "file": "src/api/logistics/tracking.ts",
+      "line": 43,
+      "method": "GET",
+      "url": "/Logistics/GetTracking?search={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Logistics/GetTracking"
+    },
+    {
+      "file": "src/api/logistics/tracking.ts",
+      "line": 50,
+      "method": "GET",
+      "url": "/Logistics/GetActiveShipments",
+      "status": "matched",
+      "backendRoute": "/Logistics/GetActiveShipments"
+    },
+    {
+      "file": "src/api/marketing/banner.api.ts",
+      "line": 7,
+      "method": "GET",
+      "url": "/Banner/GetListByFullParam",
+      "status": "matched",
+      "backendRoute": "/Banner/GetListByFullParam"
+    },
+    {
+      "file": "src/api/marketing/banner.api.ts",
+      "line": 18,
+      "method": "GET",
+      "url": "/Banner/GetById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Banner/GetById"
+    },
+    {
+      "file": "src/api/marketing/banner.api.ts",
+      "line": 24,
+      "method": "POST",
+      "url": "/Banner/Create",
+      "status": "matched",
+      "backendRoute": "/Banner/Create"
+    },
+    {
+      "file": "src/api/marketing/banner.api.ts",
+      "line": 32,
+      "method": "PUT",
+      "url": "/Banner/Update",
+      "status": "matched",
+      "backendRoute": "/Banner/Update"
+    },
+    {
+      "file": "src/api/marketing/banner.api.ts",
+      "line": 40,
+      "method": "DELETE",
+      "url": "/Banner/Delete?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Banner/Delete"
+    },
+    {
+      "file": "src/api/marketing/comment.api.ts",
+      "line": 17,
+      "method": "GET",
+      "url": "/NewsComments/GetAll",
+      "status": "matched",
+      "backendRoute": "/NewsComments/GetAll"
+    },
+    {
+      "file": "src/api/marketing/comment.api.ts",
+      "line": 22,
+      "method": "GET",
+      "url": "/NewsComments/GetByNewsId?newsId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/NewsComments/GetByNewsId"
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "line": 73,
+      "method": "GET",
+      "url": "/GoogleAnalytics/GetPublicConfig",
+      "status": "matched",
+      "backendRoute": "/GoogleAnalytics/GetPublicConfig"
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "line": 76,
+      "method": "GET",
+      "url": "/GoogleAnalytics/GetOverview",
+      "status": "matched",
+      "backendRoute": "/GoogleAnalytics/GetOverview"
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "line": 79,
+      "method": "GET",
+      "url": "/GoogleAnalytics/GetDailySeries",
+      "status": "matched",
+      "backendRoute": "/GoogleAnalytics/GetDailySeries"
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "line": 82,
+      "method": "GET",
+      "url": "/GoogleAnalytics/GetTopSources",
+      "status": "matched",
+      "backendRoute": "/GoogleAnalytics/GetTopSources"
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "line": 85,
+      "method": "GET",
+      "url": "/GoogleAnalytics/GetTopPages",
+      "status": "matched",
+      "backendRoute": "/GoogleAnalytics/GetTopPages"
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "line": 88,
+      "method": "GET",
+      "url": "/GoogleAnalytics/GetTopPageTitles",
+      "status": "matched",
+      "backendRoute": "/GoogleAnalytics/GetTopPageTitles"
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "line": 91,
+      "method": "GET",
+      "url": "/GoogleAnalytics/GetOperatingSystemBreakdown",
+      "status": "matched",
+      "backendRoute": "/GoogleAnalytics/GetOperatingSystemBreakdown"
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "line": 94,
+      "method": "GET",
+      "url": "/GoogleAnalytics/GetBrowserBreakdown",
+      "status": "matched",
+      "backendRoute": "/GoogleAnalytics/GetBrowserBreakdown"
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "line": 97,
+      "method": "GET",
+      "url": "/GoogleAnalytics/GetDeviceBreakdown",
+      "status": "matched",
+      "backendRoute": "/GoogleAnalytics/GetDeviceBreakdown"
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "line": 99,
+      "method": "GET",
+      "url": "/GoogleAnalytics/GetRealtime",
+      "status": "matched",
+      "backendRoute": "/GoogleAnalytics/GetRealtime"
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "line": 6,
+      "method": "GET",
+      "url": "/News/GetList",
+      "status": "matched",
+      "backendRoute": "/News/GetList"
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "line": 19,
+      "method": "GET",
+      "url": "/News/GetById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/News/GetById"
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "line": 25,
+      "method": "GET",
+      "url": "/News/GetCategoryList",
+      "status": "matched",
+      "backendRoute": "/News/GetCategoryList"
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "line": 32,
+      "method": "POST",
+      "url": "/News/Create",
+      "status": "matched",
+      "backendRoute": "/News/Create"
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "line": 39,
+      "method": "PUT",
+      "url": "/News/Update?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/News/Update"
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "line": 46,
+      "method": "DELETE",
+      "url": "/News/Delete?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/News/Delete"
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "line": 52,
+      "method": "PATCH",
+      "url": "/News/UpdateStatus?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/News/UpdateStatus"
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "line": 60,
+      "method": "GET",
+      "url": "/News/GetProductsForSelection",
+      "status": "matched",
+      "backendRoute": "/News/GetProductsForSelection"
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "line": 71,
+      "method": "POST",
+      "url": "/News/UploadCoverImage",
+      "status": "matched",
+      "backendRoute": "/News/UploadCoverImage"
+    },
+    {
+      "file": "src/api/marketing/visitorTracking.ts",
+      "line": 24,
+      "method": "GET",
+      "url": "/Marketing/GetProductViewHistory",
+      "status": "matched",
+      "backendRoute": "/Marketing/GetProductViewHistory"
+    },
+    {
+      "file": "src/api/marketing/voucher.api.ts",
+      "line": 3,
+      "method": "GET",
+      "url": "/Voucher/GetVouchers",
+      "status": "matched",
+      "backendRoute": "/Voucher/GetVouchers"
+    },
+    {
+      "file": "src/api/marketing/voucher.api.ts",
+      "line": 5,
+      "method": "GET",
+      "url": "/Voucher/GetVoucherById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Voucher/GetVoucherById"
+    },
+    {
+      "file": "src/api/marketing/voucher.api.ts",
+      "line": 6,
+      "method": "POST",
+      "url": "/Voucher/CreateVoucher",
+      "status": "matched",
+      "backendRoute": "/Voucher/CreateVoucher"
+    },
+    {
+      "file": "src/api/marketing/voucher.api.ts",
+      "line": 8,
+      "method": "PUT",
+      "url": "/Voucher/UpdateVoucher?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Voucher/UpdateVoucher"
+    },
+    {
+      "file": "src/api/marketing/voucher.api.ts",
+      "line": 10,
+      "method": "DELETE",
+      "url": "/Voucher/DeleteVoucher?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Voucher/DeleteVoucher"
+    },
+    {
+      "file": "src/api/operations/audit-trail.api.ts",
+      "line": 20,
+      "method": "GET",
+      "url": "/InventoryReceipts/GetInventoryReceiptAuditLogs",
+      "status": "matched",
+      "backendRoute": "/InventoryReceipts/GetInventoryReceiptAuditLogs"
+    },
+    {
+      "file": "src/api/operations/audit-trail.api.ts",
+      "line": 166,
+      "method": "GET",
+      "url": "/PurchaseRequests/GetPurchaseRequestAuditLogs?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/PurchaseRequests/GetPurchaseRequestAuditLogs"
+    },
+    {
+      "file": "src/api/operations/comment.api.ts",
+      "line": 16,
+      "method": "GET",
+      "url": "/NewsComments/GetAll",
+      "status": "matched",
+      "backendRoute": "/NewsComments/GetAll"
+    },
+    {
+      "file": "src/api/operations/comment.api.ts",
+      "line": 21,
+      "method": "GET",
+      "url": "/NewsComments/GetByNewsId?newsId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/NewsComments/GetByNewsId"
+    },
+    {
+      "file": "src/api/operations/commission-policy.api.ts",
+      "line": 20,
+      "method": "GET",
+      "url": "/CommissionPolicy/GetPolicies",
+      "status": "matched",
+      "backendRoute": "/CommissionPolicy/GetPolicies"
+    },
+    {
+      "file": "src/api/operations/commission-policy.api.ts",
+      "line": 25,
+      "method": "GET",
+      "url": "/CommissionPolicy/GetPolicyById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/CommissionPolicy/GetPolicyById"
+    },
+    {
+      "file": "src/api/operations/commission-policy.api.ts",
+      "line": 30,
+      "method": "POST",
+      "url": "/CommissionPolicy/CreatePolicy",
+      "status": "matched",
+      "backendRoute": "/CommissionPolicy/CreatePolicy"
+    },
+    {
+      "file": "src/api/operations/commission-policy.api.ts",
+      "line": 36,
+      "method": "PUT",
+      "url": "/CommissionPolicy/UpdatePolicy?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/CommissionPolicy/UpdatePolicy"
+    },
+    {
+      "file": "src/api/operations/commission-policy.api.ts",
+      "line": 42,
+      "method": "DELETE",
+      "url": "/CommissionPolicy/DeletePolicy?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/CommissionPolicy/DeletePolicy"
+    },
+    {
+      "file": "src/api/operations/conversion-tool.api.ts",
+      "line": 21,
+      "method": "GET",
+      "url": "/ConversionTool/GetListByFullParam",
+      "status": "matched",
+      "backendRoute": "/ConversionTool/GetListByFullParam"
+    },
+    {
+      "file": "src/api/operations/conversion-tool.api.ts",
+      "line": 27,
+      "method": "GET",
+      "url": "/ConversionTool/GetById",
+      "status": "matched",
+      "backendRoute": "/ConversionTool/GetById"
+    },
+    {
+      "file": "src/api/operations/conversion-tool.api.ts",
+      "line": 33,
+      "method": "POST",
+      "url": "/ConversionTool/Create",
+      "status": "matched",
+      "backendRoute": "/ConversionTool/Create"
+    },
+    {
+      "file": "src/api/operations/conversion-tool.api.ts",
+      "line": 40,
+      "method": "PUT",
+      "url": "/ConversionTool/Update",
+      "status": "matched",
+      "backendRoute": "/ConversionTool/Update"
+    },
+    {
+      "file": "src/api/operations/conversion-tool.api.ts",
+      "line": 47,
+      "method": "DELETE",
+      "url": "/ConversionTool/Delete",
+      "status": "matched",
+      "backendRoute": "/ConversionTool/Delete"
+    },
+    {
+      "file": "src/api/operations/employee.api.ts",
+      "line": 32,
+      "method": "GET",
+      "url": "/Employee/GetEmployees",
+      "status": "matched",
+      "backendRoute": "/Employee/GetEmployees"
+    },
+    {
+      "file": "src/api/operations/employee.api.ts",
+      "line": 37,
+      "method": "GET",
+      "url": "/Employee/GetEmployeeById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Employee/GetEmployeeById"
+    },
+    {
+      "file": "src/api/operations/employee.api.ts",
+      "line": 42,
+      "method": "POST",
+      "url": "/Employee/CreateEmployee",
+      "status": "matched",
+      "backendRoute": "/Employee/CreateEmployee"
+    },
+    {
+      "file": "src/api/operations/employee.api.ts",
+      "line": 48,
+      "method": "PUT",
+      "url": "/Employee/UpdateEmployee?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Employee/UpdateEmployee"
+    },
+    {
+      "file": "src/api/operations/employee.api.ts",
+      "line": 54,
+      "method": "DELETE",
+      "url": "/Employee/DeleteEmployee?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Employee/DeleteEmployee"
+    },
+    {
+      "file": "src/api/operations/expense.api.ts",
+      "line": 16,
+      "method": "GET",
+      "url": "/Expense/GetAll",
+      "status": "matched",
+      "backendRoute": "/Expense/GetAll"
+    },
+    {
+      "file": "src/api/operations/file.api.ts",
+      "line": 8,
+      "method": "POST",
+      "url": "/MediaFile/UploadProductImage",
+      "status": "matched",
+      "backendRoute": "/MediaFile/UploadProductImage"
+    },
+    {
+      "file": "src/api/operations/file.api.ts",
+      "line": 21,
+      "method": "POST",
+      "url": "/MediaFile/UploadNewsImage",
+      "status": "matched",
+      "backendRoute": "/MediaFile/UploadNewsImage"
+    },
+    {
+      "file": "src/api/operations/file.api.ts",
+      "line": 34,
+      "method": "POST",
+      "url": "/MediaFile/UploadBannerImage",
+      "status": "matched",
+      "backendRoute": "/MediaFile/UploadBannerImage"
+    },
+    {
+      "file": "src/api/operations/file.api.ts",
+      "line": 47,
+      "method": "POST",
+      "url": "/MediaFile/UploadManualImage?targetFileName={dynamic}",
+      "status": "matched",
+      "backendRoute": "/MediaFile/UploadManualImage"
+    },
+    {
+      "file": "src/api/operations/kpi.api.ts",
+      "line": 32,
+      "method": "GET",
+      "url": "/EmployeeKPI/GetAll",
+      "status": "matched",
+      "backendRoute": "/EmployeeKPI/GetAll"
+    },
+    {
+      "file": "src/api/operations/kpi.api.ts",
+      "line": 37,
+      "method": "POST",
+      "url": "/EmployeeKPI/Create",
+      "status": "matched",
+      "backendRoute": "/EmployeeKPI/Create"
+    },
+    {
+      "file": "src/api/operations/kpi.api.ts",
+      "line": 43,
+      "method": "PUT",
+      "url": "/EmployeeKPI/Update?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/EmployeeKPI/Update"
+    },
+    {
+      "file": "src/api/operations/kpi.api.ts",
+      "line": 49,
+      "method": "DELETE",
+      "url": "/EmployeeKPI/Delete?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/EmployeeKPI/Delete"
+    },
+    {
+      "file": "src/api/operations/lead.api.ts",
+      "line": 44,
+      "method": "GET",
+      "url": "/Lead/GetPipeline",
+      "status": "matched",
+      "backendRoute": "/Lead/GetPipeline"
+    },
+    {
+      "file": "src/api/operations/order-statistics.api.ts",
+      "line": 88,
+      "method": "GET",
+      "url": "/Statistics/GetOrderStatistics",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetOrderStatistics"
+    },
+    {
+      "file": "src/api/operations/payroll.api.ts",
+      "line": 41,
+      "method": "GET",
+      "url": "/Payroll/GetSummary?month={dynamic}&year={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Payroll/GetSummary"
+    },
+    {
+      "file": "src/api/operations/payroll.api.ts",
+      "line": 57,
+      "method": "POST",
+      "url": "/Payroll/Approve?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Payroll/Approve"
+    },
+    {
+      "file": "src/api/operations/payroll.api.ts",
+      "line": 62,
+      "method": "POST",
+      "url": "/Commission/ApprovePayroll",
+      "status": "matched",
+      "backendRoute": "/Commission/ApprovePayroll"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 131,
+      "method": "GET",
+      "url": "/Statistics/GetWorkshopOverview",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetWorkshopOverview"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 140,
+      "method": "GET",
+      "url": "/Statistics/GetInvoiceOverview",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetInvoiceOverview"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 149,
+      "method": "GET",
+      "url": "/Statistics/GetContractOverview",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetContractOverview"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 158,
+      "method": "GET",
+      "url": "/Statistics/GetWorkshopDashboardOverview",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetWorkshopDashboardOverview"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 177,
+      "method": "GET",
+      "url": "/Statistics/GetAdminDashboardOverview",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetAdminDashboardOverview"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 183,
+      "method": "GET",
+      "url": "/Statistics/GetDailyRevenue",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetDailyRevenue"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 189,
+      "method": "GET",
+      "url": "/Statistics/GetMonthlyRevenueProfit",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetMonthlyRevenueProfit"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 195,
+      "method": "GET",
+      "url": "/Statistics/GetOrderStatusCounts",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetOrderStatusCounts"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 203,
+      "method": "GET",
+      "url": "/Statistics/GetAdminRevenueAnalysis",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetAdminRevenueAnalysis"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 209,
+      "method": "GET",
+      "url": "/Statistics/GetAdminProductReport",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetAdminProductReport"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 217,
+      "method": "GET",
+      "url": "/Statistics/GetAdminWarehouseReport",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetAdminWarehouseReport"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 223,
+      "method": "GET",
+      "url": "/Statistics/GetProductStockAndPrice?variantId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetProductStockAndPrice"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 228,
+      "method": "GET",
+      "url": "/Statistics/GetDailyRevenueDetail",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetDailyRevenueDetail"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 234,
+      "method": "GET",
+      "url": "/Statistics/GetCustomerAnalytics",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetCustomerAnalytics"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 239,
+      "method": "GET",
+      "url": "/Statistics/GetCustomerServiceAnalytics",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetCustomerServiceAnalytics"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 277,
+      "method": "GET",
+      "url": "/Analytics/GetKpis",
+      "status": "matched",
+      "backendRoute": "/Analytics/GetKpis"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 283,
+      "method": "GET",
+      "url": "/Analytics/GetSummary",
+      "status": "matched",
+      "backendRoute": "/Analytics/GetSummary"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 290,
+      "method": "GET",
+      "url": "/Statistics/GetMonthlyRevenueProfit",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetMonthlyRevenueProfit"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 297,
+      "method": "GET",
+      "url": "/Analytics/GetStaff",
+      "status": "matched",
+      "backendRoute": "/Analytics/GetStaff"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 304,
+      "method": "GET",
+      "url": "/Analytics/GetRecentTransactions",
+      "status": "matched",
+      "backendRoute": "/Analytics/GetRecentTransactions"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 311,
+      "method": "GET",
+      "url": "/Statistics/GetCustomerAnalytics",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetCustomerAnalytics"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "line": 320,
+      "method": "GET",
+      "url": "/Statistics/GetDashboardStats",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetDashboardStats"
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "line": 7,
+      "method": "GET",
+      "url": "/Brand/GetListByFullParam",
+      "status": "matched",
+      "backendRoute": "/Brand/GetListByFullParam"
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "line": 18,
+      "method": "GET",
+      "url": "/Brand/GetById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Brand/GetById"
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "line": 24,
+      "method": "POST",
+      "url": "/Brand/Create",
+      "status": "matched",
+      "backendRoute": "/Brand/Create"
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "line": 32,
+      "method": "PUT",
+      "url": "/Brand/Update",
+      "status": "matched",
+      "backendRoute": "/Brand/Update"
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "line": 40,
+      "method": "DELETE",
+      "url": "/Brand/Delete?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Brand/Delete"
+    },
+    {
+      "file": "src/api/product/category.api.ts",
+      "line": 11,
+      "method": "GET",
+      "url": "/ProductCategory/GetProductCategories",
+      "status": "matched",
+      "backendRoute": "/ProductCategory/GetProductCategories"
+    },
+    {
+      "file": "src/api/product/category.api.ts",
+      "line": 22,
+      "method": "GET",
+      "url": "/ProductCategory/GetProductCategoryById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/ProductCategory/GetProductCategoryById"
+    },
+    {
+      "file": "src/api/product/category.api.ts",
+      "line": 28,
+      "method": "POST",
+      "url": "/ProductCategory/CreateProductCategory",
+      "status": "matched",
+      "backendRoute": "/ProductCategory/CreateProductCategory"
+    },
+    {
+      "file": "src/api/product/category.api.ts",
+      "line": 35,
+      "method": "PUT",
+      "url": "/ProductCategory/UpdateProductCategory?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/ProductCategory/UpdateProductCategory"
+    },
+    {
+      "file": "src/api/product/category.api.ts",
+      "line": 42,
+      "method": "DELETE",
+      "url": "/ProductCategory/DeleteProductCategory?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/ProductCategory/DeleteProductCategory"
+    },
+    {
+      "file": "src/api/product/category.api.ts",
+      "line": 48,
+      "method": "GET",
+      "url": "/ProductCategory/GetProductCategoryStats",
+      "status": "matched",
+      "backendRoute": "/ProductCategory/GetProductCategoryStats"
+    },
+    {
+      "file": "src/api/product/category.api.ts",
+      "line": 54,
+      "method": "GET",
+      "url": "/ProductCategory/GetProductManagementTypes",
+      "status": "matched",
+      "backendRoute": "/ProductCategory/GetProductManagementTypes"
+    },
+    {
+      "file": "src/api/product/category.api.ts",
+      "line": 60,
+      "method": "GET",
+      "url": "/ProductCategory/ExportProductCategories",
+      "status": "matched",
+      "backendRoute": "/ProductCategory/ExportProductCategories"
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "line": 11,
+      "method": "GET",
+      "url": "/Product/GetProductsForManager",
+      "status": "matched",
+      "backendRoute": "/Product/GetProductsForManager"
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "line": 22,
+      "method": "GET",
+      "url": "/Product/ExportProducts",
+      "status": "matched",
+      "backendRoute": "/Product/ExportProducts"
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "line": 30,
+      "method": "GET",
+      "url": "/ProductVariant/GetVariantByIdForManager?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/ProductVariant/GetVariantByIdForManager"
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "line": 36,
+      "method": "POST",
+      "url": "/Product/CreateProduct",
+      "status": "matched",
+      "backendRoute": "/Product/CreateProduct"
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "line": 43,
+      "method": "PUT",
+      "url": "/Product/UpdateProduct?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Product/UpdateProduct"
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "line": 50,
+      "method": "DELETE",
+      "url": "/Product/DeleteProduct?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Product/DeleteProduct"
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "line": 57,
+      "method": "GET",
+      "url": "/ProductVariant/GetActiveVariantLiteProductsForInventoryReceipt",
+      "status": "matched",
+      "backendRoute": "/ProductVariant/GetActiveVariantLiteProductsForInventoryReceipt"
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "line": 69,
+      "method": "GET",
+      "url": "/ProductVariant/GetActiveVariantLiteProductsForOutput",
+      "status": "matched",
+      "backendRoute": "/ProductVariant/GetActiveVariantLiteProductsForOutput"
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "line": 80,
+      "method": "GET",
+      "url": "/Option/GetPredefinedOptions",
+      "status": "matched",
+      "backendRoute": "/Option/GetPredefinedOptions"
+    },
+    {
+      "file": "src/api/product/service-category.api.ts",
+      "line": 21,
+      "method": "GET",
+      "url": "/ProductCategory/GetProductCategoriesForManager",
+      "status": "matched",
+      "backendRoute": "/ProductCategory/GetProductCategoriesForManager"
+    },
+    {
+      "file": "src/api/product/service-category.api.ts",
+      "line": 31,
+      "method": "GET",
+      "url": "/ProductCategory/GetProductCategoryById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/ProductCategory/GetProductCategoryById"
+    },
+    {
+      "file": "src/api/product/technology.api.ts",
+      "line": 6,
+      "method": "GET",
+      "url": "/Technologies/GetAll",
+      "status": "matched",
+      "backendRoute": "/Technologies/GetAll"
+    },
+    {
+      "file": "src/api/product/technology.api.ts",
+      "line": 13,
+      "method": "GET",
+      "url": "/Technologies/GetCategories",
+      "status": "matched",
+      "backendRoute": "/Technologies/GetCategories"
+    },
+    {
+      "file": "src/api/product/technology.api.ts",
+      "line": 26,
+      "method": "POST",
+      "url": "/Technologies/Create",
+      "status": "matched",
+      "backendRoute": "/Technologies/Create"
+    },
+    {
+      "file": "src/api/product/technology.api.ts",
+      "line": 33,
+      "method": "POST",
+      "url": "/Technologies/CreateCategory",
+      "status": "matched",
+      "backendRoute": "/Technologies/CreateCategory"
+    },
+    {
+      "file": "src/api/product/technology.api.ts",
+      "line": 51,
+      "method": "PUT",
+      "url": "/Technologies/Update?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Technologies/Update"
+    },
+    {
+      "file": "src/api/product/technology.api.ts",
+      "line": 58,
+      "method": "DELETE",
+      "url": "/Technologies/Delete?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Technologies/Delete"
+    },
+    {
+      "file": "src/api/purchase-invoice/purchase-invoice.api.ts",
+      "line": 103,
+      "method": "GET",
+      "url": "/PurchaseInvoices/GetAll",
+      "status": "matched",
+      "backendRoute": "/PurchaseInvoices/GetAll"
+    },
+    {
+      "file": "src/api/purchase-invoice/purchase-invoice.api.ts",
+      "line": 110,
+      "method": "GET",
+      "url": "/PurchaseInvoices/GetById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/PurchaseInvoices/GetById"
+    },
+    {
+      "file": "src/api/purchase-invoice/purchase-invoice.api.ts",
+      "line": 116,
+      "method": "POST",
+      "url": "/PurchaseInvoices/Create",
+      "status": "matched",
+      "backendRoute": "/PurchaseInvoices/Create"
+    },
+    {
+      "file": "src/api/sales/booking.api.ts",
+      "line": 19,
+      "method": "GET",
+      "url": "/Bookings/GetAll",
+      "status": "matched",
+      "backendRoute": "/Bookings/GetAll"
+    },
+    {
+      "file": "src/api/sales/booking.api.ts",
+      "line": 25,
+      "method": "POST",
+      "url": "/Bookings/Confirm",
+      "status": "matched",
+      "backendRoute": "/Bookings/Confirm"
+    },
+    {
+      "file": "src/api/sales/booking.api.ts",
+      "line": 41,
+      "method": "POST",
+      "url": "/Bookings/Create",
+      "status": "matched",
+      "backendRoute": "/Bookings/Create"
+    },
+    {
+      "file": "src/api/sales/booking.api.ts",
+      "line": 62,
+      "method": "PUT",
+      "url": "/Bookings/Update?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Bookings/Update"
+    },
+    {
+      "file": "src/api/sales/booking.api.ts",
+      "line": 69,
+      "method": "DELETE",
+      "url": "/Bookings/Delete?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Bookings/Delete"
+    },
+    {
+      "file": "src/api/sales/invoice.api.ts",
+      "line": 146,
+      "method": "GET",
+      "url": "/Client/GetMyInvoices",
+      "status": "matched",
+      "backendRoute": "/Client/GetMyInvoices"
+    },
+    {
+      "file": "src/api/sales/invoice.api.ts",
+      "line": 151,
+      "method": "GET",
+      "url": "/Client/GetInvoiceDetail?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Client/GetInvoiceDetail"
+    },
+    {
+      "file": "src/api/sales/invoice.api.ts",
+      "line": 162,
+      "method": "GET",
+      "url": "/AdminInvoices/GetInvoices",
+      "status": "matched",
+      "backendRoute": "/AdminInvoices/GetInvoices"
+    },
+    {
+      "file": "src/api/sales/invoice.api.ts",
+      "line": 170,
+      "method": "GET",
+      "url": "/AdminInvoices/GetInvoiceDetail?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/AdminInvoices/GetInvoiceDetail"
+    },
+    {
+      "file": "src/api/sales/invoice.api.ts",
+      "line": 175,
+      "method": "POST",
+      "url": "/AdminInvoices/CreateInvoice",
+      "status": "matched",
+      "backendRoute": "/AdminInvoices/CreateInvoice"
+    },
+    {
+      "file": "src/api/sales/invoice.api.ts",
+      "line": 181,
+      "method": "PUT",
+      "url": "/AdminInvoices/UpdateInvoice?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/AdminInvoices/UpdateInvoice"
+    },
+    {
+      "file": "src/api/sales/invoice.api.ts",
+      "line": 187,
+      "method": "PATCH",
+      "url": "/AdminInvoices/UpdateInvoiceStatus?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/AdminInvoices/UpdateInvoiceStatus"
+    },
+    {
+      "file": "src/api/sales/quotation.api.ts",
+      "line": 69,
+      "method": "GET",
+      "url": "/ProductVariant/GetSupplierPricesForVariant",
+      "status": "matched",
+      "backendRoute": "/ProductVariant/GetSupplierPricesForVariant"
+    },
+    {
+      "file": "src/api/sales/repair-order.api.ts",
+      "line": 117,
+      "method": "GET",
+      "url": "/RepairOrders/GetList",
+      "status": "matched",
+      "backendRoute": "/RepairOrders/GetList"
+    },
+    {
+      "file": "src/api/sales/repair-order.api.ts",
+      "line": 130,
+      "method": "GET",
+      "url": "/RepairOrders/GetDetail?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/RepairOrders/GetDetail"
+    },
+    {
+      "file": "src/api/sales/repair-order.api.ts",
+      "line": 136,
+      "method": "POST",
+      "url": "/RepairOrders/Create",
+      "status": "matched",
+      "backendRoute": "/RepairOrders/Create"
+    },
+    {
+      "file": "src/api/sales/repair-order.api.ts",
+      "line": 143,
+      "method": "PUT",
+      "url": "/RepairOrders/Update?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/RepairOrders/Update"
+    },
+    {
+      "file": "src/api/sales/repair-order.api.ts",
+      "line": 150,
+      "method": "POST",
+      "url": "/RepairOrders/IssueParts",
+      "status": "matched",
+      "backendRoute": "/RepairOrders/IssueParts"
+    },
+    {
+      "file": "src/api/sales/repair-order.api.ts",
+      "line": 164,
+      "method": "POST",
+      "url": "/RepairOrders/Complete",
+      "status": "matched",
+      "backendRoute": "/RepairOrders/Complete"
+    },
+    {
+      "file": "src/api/sales/returns.api.ts",
+      "line": 11,
+      "method": "GET",
+      "url": "/Returns/GetReturnRequests",
+      "status": "matched",
+      "backendRoute": "/Returns/GetReturnRequests"
+    },
+    {
+      "file": "src/api/sales/returns.api.ts",
+      "line": 18,
+      "method": "GET",
+      "url": "/Returns/GetReturnRequestDetail?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Returns/GetReturnRequestDetail"
+    },
+    {
+      "file": "src/api/sales/returns.api.ts",
+      "line": 31,
+      "method": "POST",
+      "url": "/Returns/CreateReturnRequest",
+      "status": "matched",
+      "backendRoute": "/Returns/CreateReturnRequest"
+    },
+    {
+      "file": "src/api/sales/returns.api.ts",
+      "line": 45,
+      "method": "PUT",
+      "url": "/Returns/ProcessReturnRequest?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Returns/ProcessReturnRequest"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "line": 23,
+      "method": "GET",
+      "url": "/SalesContracts/GetSalesContracts",
+      "status": "matched",
+      "backendRoute": "/SalesContracts/GetSalesContracts"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "line": 35,
+      "method": "GET",
+      "url": "/SalesContracts/GetSalesContractById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SalesContracts/GetSalesContractById"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "line": 41,
+      "method": "POST",
+      "url": "/SalesContracts/CreateSalesContract",
+      "status": "matched",
+      "backendRoute": "/SalesContracts/CreateSalesContract"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "line": 48,
+      "method": "PUT",
+      "url": "/SalesContracts/UpdateSalesContract?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SalesContracts/UpdateSalesContract"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "line": 55,
+      "method": "DELETE",
+      "url": "/SalesContracts/DeleteSalesContract?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SalesContracts/DeleteSalesContract"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "line": 63,
+      "method": "POST",
+      "url": "/SalesContracts/UploadSalesContractScan?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SalesContracts/UploadSalesContractScan"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "line": 70,
+      "method": "PATCH",
+      "url": "/SalesContracts/UpdateSalesContractStatus?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SalesContracts/UpdateSalesContractStatus"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "line": 77,
+      "method": "POST",
+      "url": "/SalesContracts/SubmitSalesContractForApproval?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SalesContracts/SubmitSalesContractForApproval"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "line": 83,
+      "method": "POST",
+      "url": "/SalesContracts/ApproveSalesContract?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SalesContracts/ApproveSalesContract"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "line": 89,
+      "method": "POST",
+      "url": "/SalesContracts/RejectSalesContract?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SalesContracts/RejectSalesContract"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "line": 96,
+      "method": "GET",
+      "url": "/SalesContracts/GetStatistics",
+      "status": "matched",
+      "backendRoute": "/SalesContracts/GetStatistics"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 24,
+      "method": "GET",
+      "url": "/SalesOrders/GetConfirmedOutputs",
+      "status": "matched",
+      "backendRoute": "/SalesOrders/GetConfirmedOutputs"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 28,
+      "method": "GET",
+      "url": "/SalesOrders/GetUnconfirmedOutputs",
+      "status": "matched",
+      "backendRoute": "/SalesOrders/GetUnconfirmedOutputs"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 32,
+      "method": "GET",
+      "url": "/SalesOrders/GetOutputById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SalesOrders/GetOutputById"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 38,
+      "method": "GET",
+      "url": "/SalesOrders/GetReturnableOutputById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SalesOrders/GetReturnableOutputById"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 44,
+      "method": "GET",
+      "url": "/SalesOrders/GetOutputStatuses",
+      "status": "matched",
+      "backendRoute": "/SalesOrders/GetOutputStatuses"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 50,
+      "method": "GET",
+      "url": "/SalesOrders/GetStatusMap",
+      "status": "matched",
+      "backendRoute": "/SalesOrders/GetStatusMap"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 56,
+      "method": "GET",
+      "url": "/SalesOrders/GetTransitionMap",
+      "status": "matched",
+      "backendRoute": "/SalesOrders/GetTransitionMap"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 62,
+      "method": "GET",
+      "url": "/SalesOrders/GetLockedStatuses",
+      "status": "matched",
+      "backendRoute": "/SalesOrders/GetLockedStatuses"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 68,
+      "method": "GET",
+      "url": "/SalesOrders/GetVehicleAssignmentStatuses",
+      "status": "matched",
+      "backendRoute": "/SalesOrders/GetVehicleAssignmentStatuses"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 74,
+      "method": "GET",
+      "url": "/SalesOrders/GetVehicleAssignmentRequirements?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SalesOrders/GetVehicleAssignmentRequirements"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 81,
+      "method": "POST",
+      "url": "/SalesOrders/CreateOutputForAdmin",
+      "status": "matched",
+      "backendRoute": "/SalesOrders/CreateOutputForAdmin"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 88,
+      "method": "PUT",
+      "url": "/SalesOrders/UpdateOutputForManager?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SalesOrders/UpdateOutputForManager"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 95,
+      "method": "PATCH",
+      "url": "/SalesOrders/UpdateOutputStatus?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SalesOrders/UpdateOutputStatus"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 102,
+      "method": "PATCH",
+      "url": "/SalesOrders/UpdateManyOutputStatus",
+      "status": "matched",
+      "backendRoute": "/SalesOrders/UpdateManyOutputStatus"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 109,
+      "method": "DELETE",
+      "url": "/SalesOrders/DeleteOutput?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SalesOrders/DeleteOutput"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 115,
+      "method": "GET",
+      "url": "/Payment/GetPaymentLink?orderId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Payment/GetPaymentLink"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 121,
+      "method": "GET",
+      "url": "/SalesOrders/GetProvinces",
+      "status": "matched",
+      "backendRoute": "/SalesOrders/GetProvinces"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "line": 127,
+      "method": "GET",
+      "url": "/SalesOrders/GetWards?provinceId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SalesOrders/GetWards"
+    },
+    {
+      "file": "src/api/service/complaint.api.ts",
+      "line": 53,
+      "method": "GET",
+      "url": "/Statistics/GetCustomerServiceAnalytics",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetCustomerServiceAnalytics"
+    },
+    {
+      "file": "src/api/service/complaint.api.ts",
+      "line": 95,
+      "method": "GET",
+      "url": "/Statistics/GetCustomerServiceAnalytics",
+      "status": "matched",
+      "backendRoute": "/Statistics/GetCustomerServiceAnalytics"
+    },
+    {
+      "file": "src/api/service/warranty-claim.api.ts",
+      "line": 66,
+      "method": "GET",
+      "url": "/WarrantyClaims/GetList",
+      "status": "matched",
+      "backendRoute": "/WarrantyClaims/GetList"
+    },
+    {
+      "file": "src/api/service/warranty-claim.api.ts",
+      "line": 73,
+      "method": "GET",
+      "url": "/WarrantyClaims/GetDetail?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/WarrantyClaims/GetDetail"
+    },
+    {
+      "file": "src/api/service/warranty-claim.api.ts",
+      "line": 79,
+      "method": "GET",
+      "url": "/WarrantyClaims/GetHistoryByVehicle?vehicleId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/WarrantyClaims/GetHistoryByVehicle"
+    },
+    {
+      "file": "src/api/service/warranty-claim.api.ts",
+      "line": 95,
+      "method": "POST",
+      "url": "/WarrantyClaims/Create",
+      "status": "matched",
+      "backendRoute": "/WarrantyClaims/Create"
+    },
+    {
+      "file": "src/api/service/warranty-claim.api.ts",
+      "line": 109,
+      "method": "PATCH",
+      "url": "/WarrantyClaims/UpdateStatus?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/WarrantyClaims/UpdateStatus"
+    },
+    {
+      "file": "src/api/service/warranty-claim.api.ts",
+      "line": 116,
+      "method": "DELETE",
+      "url": "/WarrantyClaims/Delete?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/WarrantyClaims/Delete"
+    },
+    {
+      "file": "src/api/service/workshop-payment.api.ts",
+      "line": 67,
+      "method": "GET",
+      "url": "/WorkshopPayments/GetList",
+      "status": "matched",
+      "backendRoute": "/WorkshopPayments/GetList"
+    },
+    {
+      "file": "src/api/service/workshop-payment.api.ts",
+      "line": 78,
+      "method": "GET",
+      "url": "/WorkshopPayments/GetDetail?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/WorkshopPayments/GetDetail"
+    },
+    {
+      "file": "src/api/service/workshop-payment.api.ts",
+      "line": 84,
+      "method": "POST",
+      "url": "/WorkshopPayments/Create",
+      "status": "matched",
+      "backendRoute": "/WorkshopPayments/Create"
+    },
+    {
+      "file": "src/api/service/workshop-payment.api.ts",
+      "line": 91,
+      "method": "PUT",
+      "url": "/WorkshopPayments/Update?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/WorkshopPayments/Update"
+    },
+    {
+      "file": "src/api/service/workshop-payment.api.ts",
+      "line": 98,
+      "method": "GET",
+      "url": "/WorkshopPayments/GetStatistics",
+      "status": "matched",
+      "backendRoute": "/WorkshopPayments/GetStatistics"
+    },
+    {
+      "file": "src/api/setting.api.ts",
+      "line": 34,
+      "method": "GET",
+      "url": "/Setting/GetAllSettings",
+      "status": "matched",
+      "backendRoute": "/Setting/GetAllSettings"
+    },
+    {
+      "file": "src/api/setting.api.ts",
+      "line": 40,
+      "method": "PUT",
+      "url": "/Setting/SetSettings",
+      "status": "matched",
+      "backendRoute": "/Setting/SetSettings"
+    },
+    {
+      "file": "src/api/storeChat/storeChat.api.ts",
+      "line": 55,
+      "method": "GET",
+      "url": "/StoreChatHandoff/GetSessions",
+      "status": "matched",
+      "backendRoute": "/StoreChatHandoff/GetSessions"
+    },
+    {
+      "file": "src/api/storeChat/storeChat.api.ts",
+      "line": 61,
+      "method": "GET",
+      "url": "/StoreChatHandoff/GetFullHistory?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/StoreChatHandoff/GetFullHistory"
+    },
+    {
+      "file": "src/api/storeChat/storeChat.api.ts",
+      "line": 67,
+      "method": "POST",
+      "url": "/StoreChatHandoff/Release?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/StoreChatHandoff/Release"
+    },
+    {
+      "file": "src/api/storeChat/storeChat.api.ts",
+      "line": 73,
+      "method": "DELETE",
+      "url": "/StoreChatHandoff/Delete?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/StoreChatHandoff/Delete"
+    },
+    {
+      "file": "src/api/storeChat/storeChat.api.ts",
+      "line": 79,
+      "method": "GET",
+      "url": "/StoreChatHandoff/SearchProducts",
+      "status": "matched",
+      "backendRoute": "/StoreChatHandoff/SearchProducts"
+    },
+    {
+      "file": "src/api/storeChat/storeChat.api.ts",
+      "line": 86,
+      "method": "GET",
+      "url": "/StoreChatHandoff/GetProductVariants?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/StoreChatHandoff/GetProductVariants"
+    },
+    {
+      "file": "src/api/supplier/debt.api.ts",
+      "line": 5,
+      "method": "GET",
+      "url": "/DebtPayments/GetSuppliersWithDebt",
+      "status": "matched",
+      "backendRoute": "/DebtPayments/GetSuppliersWithDebt"
+    },
+    {
+      "file": "src/api/supplier/debt.api.ts",
+      "line": 12,
+      "method": "GET",
+      "url": "/DebtPayments/ExportSupplierDebts",
+      "status": "matched",
+      "backendRoute": "/DebtPayments/ExportSupplierDebts"
+    },
+    {
+      "file": "src/api/supplier/debt.api.ts",
+      "line": 19,
+      "method": "POST",
+      "url": "/DebtPayments/PaySupplierDebt",
+      "status": "matched",
+      "backendRoute": "/DebtPayments/PaySupplierDebt"
+    },
+    {
+      "file": "src/api/supplier/debt.api.ts",
+      "line": 30,
+      "method": "GET",
+      "url": "/DebtPayments/GetSupplierDebtLogs",
+      "status": "matched",
+      "backendRoute": "/DebtPayments/GetSupplierDebtLogs"
+    },
+    {
+      "file": "src/api/supplier/debt.api.ts",
+      "line": 39,
+      "method": "POST",
+      "url": "/DebtPayments/UploadDebtProofImage",
+      "status": "matched",
+      "backendRoute": "/DebtPayments/UploadDebtProofImage"
+    },
+    {
+      "file": "src/api/supplier/debt.api.ts",
+      "line": 49,
+      "method": "GET",
+      "url": "/DebtPayments/GetDebtLogProofImages?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/DebtPayments/GetDebtLogProofImages"
+    },
+    {
+      "file": "src/api/supplier/debt.api.ts",
+      "line": 55,
+      "method": "PUT",
+      "url": "/DebtPayments/UpdateDebtProofImages?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/DebtPayments/UpdateDebtProofImages"
+    },
+    {
+      "file": "src/api/supplier/debt.api.ts",
+      "line": 64,
+      "method": "GET",
+      "url": "/DebtPayments/GetDebtLogsMissingProofs",
+      "status": "matched",
+      "backendRoute": "/DebtPayments/GetDebtLogsMissingProofs"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "line": 21,
+      "method": "GET",
+      "url": "/SupplierContracts/GetSupplierContracts",
+      "status": "matched",
+      "backendRoute": "/SupplierContracts/GetSupplierContracts"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "line": 34,
+      "method": "GET",
+      "url": "/SupplierContracts/GetSupplierContractById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SupplierContracts/GetSupplierContractById"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "line": 40,
+      "method": "GET",
+      "url": "/SupplierContracts/GetSupplierContractAuditLogs?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SupplierContracts/GetSupplierContractAuditLogs"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "line": 47,
+      "method": "GET",
+      "url": "/SupplierContracts/GetDeletedSupplierContracts",
+      "status": "matched",
+      "backendRoute": "/SupplierContracts/GetDeletedSupplierContracts"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "line": 60,
+      "method": "POST",
+      "url": "/SupplierContracts/CreateSupplierContract",
+      "status": "matched",
+      "backendRoute": "/SupplierContracts/CreateSupplierContract"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "line": 67,
+      "method": "PUT",
+      "url": "/SupplierContracts/UpdateSupplierContract?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SupplierContracts/UpdateSupplierContract"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "line": 74,
+      "method": "PUT",
+      "url": "/SupplierContracts/UpdateSupplierContract?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SupplierContracts/UpdateSupplierContract"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "line": 83,
+      "method": "POST",
+      "url": "/SupplierContracts/UploadSupplierContractFile?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SupplierContracts/UploadSupplierContractFile"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "line": 90,
+      "method": "DELETE",
+      "url": "/SupplierContracts/DeleteSupplierContract?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SupplierContracts/DeleteSupplierContract"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "line": 96,
+      "method": "POST",
+      "url": "/SupplierContracts/RestoreSupplierContract?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/SupplierContracts/RestoreSupplierContract"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "line": 102,
+      "method": "GET",
+      "url": "/SupplierContracts/GetSupplierContractStatistics",
+      "status": "matched",
+      "backendRoute": "/SupplierContracts/GetSupplierContractStatistics"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "line": 108,
+      "method": "GET",
+      "url": "/SupplierContracts/GetSuppliersForSelect",
+      "status": "matched",
+      "backendRoute": "/SupplierContracts/GetSuppliersForSelect"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 12,
+      "method": "GET",
+      "url": "/Supplier/GetSuppliers",
+      "status": "matched",
+      "backendRoute": "/Supplier/GetSuppliers"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 23,
+      "method": "GET",
+      "url": "/Supplier/GetSupplierById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Supplier/GetSupplierById"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 29,
+      "method": "POST",
+      "url": "/Supplier/CreateSupplier",
+      "status": "matched",
+      "backendRoute": "/Supplier/CreateSupplier"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 36,
+      "method": "PUT",
+      "url": "/Supplier/UpdateSupplier?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Supplier/UpdateSupplier"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 43,
+      "method": "DELETE",
+      "url": "/Supplier/DeleteSupplier?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Supplier/DeleteSupplier"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 49,
+      "method": "POST",
+      "url": "/Supplier/RestoreSupplier?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Supplier/RestoreSupplier"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 55,
+      "method": "DELETE",
+      "url": "/Supplier/DeleteSuppliers",
+      "status": "matched",
+      "backendRoute": "/Supplier/DeleteSuppliers"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 62,
+      "method": "POST",
+      "url": "/Supplier/CloneManySuppliers",
+      "status": "matched",
+      "backendRoute": "/Supplier/CloneManySuppliers"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 69,
+      "method": "POST",
+      "url": "/Supplier/RestoreSuppliers",
+      "status": "matched",
+      "backendRoute": "/Supplier/RestoreSuppliers"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 76,
+      "method": "PATCH",
+      "url": "/Supplier/UpdateSupplierStatus?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Supplier/UpdateSupplierStatus"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 83,
+      "method": "PATCH",
+      "url": "/Supplier/UpdateManySupplierStatus",
+      "status": "matched",
+      "backendRoute": "/Supplier/UpdateManySupplierStatus"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 90,
+      "method": "GET",
+      "url": "/Supplier/GetPartnerTypes",
+      "status": "matched",
+      "backendRoute": "/Supplier/GetPartnerTypes"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 97,
+      "method": "GET",
+      "url": "/Supplier/GetSupplierPurchaseHistory?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Supplier/GetSupplierPurchaseHistory"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 108,
+      "method": "GET",
+      "url": "/Supplier/GetSupplierStatistics",
+      "status": "matched",
+      "backendRoute": "/Supplier/GetSupplierStatistics"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 114,
+      "method": "GET",
+      "url": "/Supplier/ExportSuppliers",
+      "status": "matched",
+      "backendRoute": "/Supplier/ExportSuppliers"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 124,
+      "method": "POST",
+      "url": "/Supplier/ImportSuppliers",
+      "status": "matched",
+      "backendRoute": "/Supplier/ImportSuppliers"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 134,
+      "method": "GET",
+      "url": "/Supplier/GetImportTemplate",
+      "status": "matched",
+      "backendRoute": "/Supplier/GetImportTemplate"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "line": 142,
+      "method": "GET",
+      "url": "/Supplier/GetDeletedSuppliers",
+      "status": "matched",
+      "backendRoute": "/Supplier/GetDeletedSuppliers"
+    },
+    {
+      "file": "src/api/vehicle/vehicle.api.ts",
+      "line": 40,
+      "method": "GET",
+      "url": "/Vehicle/GetList",
+      "status": "matched",
+      "backendRoute": "/Vehicle/GetList"
+    },
+    {
+      "file": "src/api/vehicle/vehicle.api.ts",
+      "line": 51,
+      "method": "GET",
+      "url": "/Vehicle/GetById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Vehicle/GetById"
+    },
+    {
+      "file": "src/api/vehicle/vehicle.api.ts",
+      "line": 57,
+      "method": "POST",
+      "url": "/Vehicle/Create",
+      "status": "matched",
+      "backendRoute": "/Vehicle/Create"
+    },
+    {
+      "file": "src/api/vehicle/vehicle.api.ts",
+      "line": 64,
+      "method": "PATCH",
+      "url": "/Vehicle/UpdateLicensePlate?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Vehicle/UpdateLicensePlate"
+    },
+    {
+      "file": "src/api/vehicle/vehicle.api.ts",
+      "line": 71,
+      "method": "GET",
+      "url": "/Vehicle/GetPortfolio",
+      "status": "matched",
+      "backendRoute": "/Vehicle/GetPortfolio"
+    },
+    {
+      "file": "src/api/voucher.api.ts",
+      "line": 11,
+      "method": "GET",
+      "url": "/Voucher/GetVouchers",
+      "status": "matched",
+      "backendRoute": "/Voucher/GetVouchers"
+    },
+    {
+      "file": "src/api/voucher.api.ts",
+      "line": 17,
+      "method": "GET",
+      "url": "/Voucher/GetVoucherById?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Voucher/GetVoucherById"
+    },
+    {
+      "file": "src/api/voucher.api.ts",
+      "line": 22,
+      "method": "GET",
+      "url": "/Voucher/GetVoucherByCode?code={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Voucher/GetVoucherByCode"
+    },
+    {
+      "file": "src/api/voucher.api.ts",
+      "line": 27,
+      "method": "POST",
+      "url": "/Voucher/ValidateVoucher",
+      "status": "matched",
+      "backendRoute": "/Voucher/ValidateVoucher"
+    },
+    {
+      "file": "src/api/voucher.api.ts",
+      "line": 33,
+      "method": "POST",
+      "url": "/Voucher/ApplyVoucher",
+      "status": "matched",
+      "backendRoute": "/Voucher/ApplyVoucher"
+    },
+    {
+      "file": "src/api/voucher.api.ts",
+      "line": 39,
+      "method": "DELETE",
+      "url": "/Voucher/RemoveVoucher?orderVoucherId={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Voucher/RemoveVoucher"
+    },
+    {
+      "file": "src/api/warranty/warranty-category.api.ts",
+      "line": 13,
+      "method": "GET",
+      "url": "/WarrantyTerms/GetList",
+      "status": "matched",
+      "backendRoute": "/WarrantyTerms/GetList"
+    },
+    {
+      "file": "src/api/warranty/warranty-category.api.ts",
+      "line": 23,
+      "method": "GET",
+      "url": "/WarrantyTerms/GetDetail?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/WarrantyTerms/GetDetail"
+    },
+    {
+      "file": "src/api/warranty/warranty-category.api.ts",
+      "line": 28,
+      "method": "GET",
+      "url": "/WarrantyTerms/GetStatistics",
+      "status": "matched",
+      "backendRoute": "/WarrantyTerms/GetStatistics"
+    },
+    {
+      "file": "src/api/warranty/warranty-category.api.ts",
+      "line": 33,
+      "method": "POST",
+      "url": "/WarrantyTerms/Create",
+      "status": "matched",
+      "backendRoute": "/WarrantyTerms/Create"
+    },
+    {
+      "file": "src/api/warranty/warranty-category.api.ts",
+      "line": 39,
+      "method": "PUT",
+      "url": "/WarrantyTerms/Update?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/WarrantyTerms/Update"
+    },
+    {
+      "file": "src/api/warranty/warranty-category.api.ts",
+      "line": 45,
+      "method": "DELETE",
+      "url": "/WarrantyTerms/Delete?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/WarrantyTerms/Delete"
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "line": 129,
+      "method": "GET",
+      "url": "/Commission/GetRecords",
+      "status": "matched",
+      "backendRoute": "/Commission/GetRecords"
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "line": 140,
+      "method": "GET",
+      "url": "/CommissionPolicy/GetPolicies",
+      "status": "matched",
+      "backendRoute": "/CommissionPolicy/GetPolicies"
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "line": 152,
+      "method": "PUT",
+      "url": "/CommissionPolicy/UpdatePolicy?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/CommissionPolicy/UpdatePolicy"
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "line": 157,
+      "method": "POST",
+      "url": "/CommissionPolicy/CreatePolicy",
+      "status": "matched",
+      "backendRoute": "/CommissionPolicy/CreatePolicy"
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "line": 170,
+      "method": "DELETE",
+      "url": "/CommissionPolicy/DeletePolicy?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/CommissionPolicy/DeletePolicy"
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "line": 182,
+      "method": "GET",
+      "url": "/Employee/GetEmployees",
+      "status": "matched",
+      "backendRoute": "/Employee/GetEmployees"
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "line": 194,
+      "method": "PUT",
+      "url": "/Employee/UpdateEmployee?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Employee/UpdateEmployee"
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "line": 199,
+      "method": "POST",
+      "url": "/Employee/CreateEmployee",
+      "status": "matched",
+      "backendRoute": "/Employee/CreateEmployee"
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "line": 212,
+      "method": "GET",
+      "url": "/Commission/GetPayrollSummary",
+      "status": "matched",
+      "backendRoute": "/Commission/GetPayrollSummary"
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "line": 227,
+      "method": "POST",
+      "url": "/Commission/ApprovePayroll",
+      "status": "matched",
+      "backendRoute": "/Commission/ApprovePayroll"
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "line": 241,
+      "method": "GET",
+      "url": "/CommissionPolicy/GetAuditLogs?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/CommissionPolicy/GetAuditLogs"
+    },
+    {
+      "file": "src/common/auth/refresh-token.ts",
+      "line": 11,
+      "method": "POST",
+      "url": "{dynamic}/Auth/RefreshToken",
+      "status": "matched",
+      "backendRoute": "/Auth/RefreshToken"
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "line": 23,
+      "method": "GET",
+      "url": "/Contacts/GetPaginated",
+      "status": "matched",
+      "backendRoute": "/Contacts/GetPaginated"
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "line": 29,
+      "method": "PATCH",
+      "url": "/Contacts/UpdateStatus?id={dynamic}&contactType={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Contacts/UpdateStatus"
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "line": 35,
+      "method": "POST",
+      "url": "/Contacts/Reply",
+      "status": "matched",
+      "backendRoute": "/Contacts/Reply"
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "line": 38,
+      "method": "PATCH",
+      "url": "/Contacts/UpdateInternalNote",
+      "status": "matched",
+      "backendRoute": "/Contacts/UpdateInternalNote"
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "line": 41,
+      "method": "PATCH",
+      "url": "/Contacts/Assign?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Contacts/Assign"
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "line": 47,
+      "method": "POST",
+      "url": "/Contacts/RateSupportCustomer?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Contacts/RateSupportCustomer"
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "line": 53,
+      "method": "POST",
+      "url": "/Contacts/CreateSupportRequest",
+      "status": "matched",
+      "backendRoute": "/Contacts/CreateSupportRequest"
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "line": 59,
+      "method": "POST",
+      "url": "/Contacts/CreateFeedback",
+      "status": "matched",
+      "backendRoute": "/Contacts/CreateFeedback"
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "line": 65,
+      "method": "POST",
+      "url": "/Contacts/CreateJobApplication",
+      "status": "matched",
+      "backendRoute": "/Contacts/CreateJobApplication"
+    },
+    {
+      "file": "src/modules/Admin/view/dashboard/ecommerce/index.vue",
+      "line": 330,
+      "method": "GET",
+      "url": "{dynamic}/Analytics/GetTransactionStream",
+      "status": "matched",
+      "backendRoute": "/Analytics/GetTransactionStream"
+    },
+    {
+      "file": "src/services/analytics.service.ts",
+      "line": 12,
+      "method": "GET",
+      "url": "/Analytics/GetSummary",
+      "status": "matched",
+      "backendRoute": "/Analytics/GetSummary"
+    },
+    {
+      "file": "src/services/analytics.service.ts",
+      "line": 19,
+      "method": "GET",
+      "url": "/Analytics/GetRecentTransactions",
+      "status": "matched",
+      "backendRoute": "/Analytics/GetRecentTransactions"
+    },
+    {
+      "file": "src/services/analytics.service.ts",
+      "line": 25,
+      "method": "GET",
+      "url": "/Analytics/GetPnl",
+      "status": "matched",
+      "backendRoute": "/Analytics/GetPnl"
+    },
+    {
+      "file": "src/services/analytics.service.ts",
+      "line": 32,
+      "method": "GET",
+      "url": "/Analytics/GetStaff",
+      "status": "matched",
+      "backendRoute": "/Analytics/GetStaff"
+    },
+    {
+      "file": "src/services/analytics.service.ts",
+      "line": 44,
+      "method": "GET",
+      "url": "/Expense/GetAll",
+      "status": "matched",
+      "backendRoute": "/Expense/GetAll"
+    },
+    {
+      "file": "src/services/analytics.service.ts",
+      "line": 51,
+      "method": "POST",
+      "url": "/Expense/Create",
+      "status": "matched",
+      "backendRoute": "/Expense/Create"
+    },
+    {
+      "file": "src/services/analytics.service.ts",
+      "line": 58,
+      "method": "PUT",
+      "url": "/Expense/Update?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Expense/Update"
+    },
+    {
+      "file": "src/services/analytics.service.ts",
+      "line": 65,
+      "method": "DELETE",
+      "url": "/Expense/Delete?id={dynamic}",
+      "status": "matched",
+      "backendRoute": "/Expense/Delete"
+    },
+    {
+      "file": "src/services/logistics.service.ts",
+      "line": 8,
+      "method": "GET",
+      "url": "/Logistics/GetDashboard",
+      "status": "matched",
+      "backendRoute": "/Logistics/GetDashboard"
+    }
+  ]
+}

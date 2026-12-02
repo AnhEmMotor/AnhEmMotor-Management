@@ -18,7 +18,8 @@ export interface AuditLogItem {
 export const AuditTrailApi = {
   async getInventoryReceiptLogs(id: number) {
     const rawLogs = await request.get<any[]>({
-      url: `/api/v1/InventoryReceipts/${id}/audit-logs`,
+      url: '/InventoryReceipts/GetInventoryReceiptAuditLogs',
+      params: { id },
     });
     return rawLogs.map((l: any) => {
       const changes: any[] = [];
@@ -163,7 +164,7 @@ export const AuditTrailApi = {
   },
   async getPurchaseRequestLogs(id: number) {
     const rawLogs = await request.get<any[]>({
-      url: `/api/v1/purchase-requests/${id}/audit-logs`,
+      url: `/PurchaseRequests/GetPurchaseRequestAuditLogs?id=${encodeURIComponent(id)}`,
     });
     return rawLogs.map((l: any) => {
       const changes: any[] = [];

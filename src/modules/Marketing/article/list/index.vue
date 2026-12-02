@@ -386,7 +386,7 @@ onActivated(() => {
   padding: 24px;
   color: var(--el-text-color-primary);
   background:
-    radial-gradient(circle at 7% 0%, rgb(232 74 74 / 8%), transparent 28rem),
+    radial-gradient(circle at 7% 0%, rgb(234 88 12 / 8%), transparent 28rem),
     var(--el-bg-color-page);
 }
 
@@ -455,10 +455,10 @@ onActivated(() => {
   color: #fff;
   font-size: 12px;
   font-weight: 750;
-  background: #e84a4a;
+  background: #EA580C;
   border: 0;
   border-radius: 12px;
-  box-shadow: 0 12px 24px rgb(232 74 74 / 22%);
+  box-shadow: 0 12px 24px rgb(234 88 12 / 22%);
   cursor: pointer;
   transition:
     transform 200ms ease,
@@ -469,7 +469,7 @@ onActivated(() => {
 .article-create-button:hover,
 .article-state button:hover {
   background: #d83e3e;
-  box-shadow: 0 15px 28px rgb(232 74 74 / 28%);
+  box-shadow: 0 15px 28px rgb(234 88 12 / 28%);
   transform: translateY(-2px);
 }
 
@@ -483,7 +483,7 @@ onActivated(() => {
 .article-card:focus-visible,
 .article-card__actions button:focus-visible,
 .article-search input:focus-visible {
-  outline: 3px solid rgb(232 74 74 / 25%);
+  outline: 3px solid rgb(234 88 12 / 25%);
   outline-offset: 3px;
 }
 
@@ -530,8 +530,8 @@ onActivated(() => {
 }
 
 .article-search input:focus {
-  border-color: #e84a4a;
-  box-shadow: 0 0 0 4px rgb(232 74 74 / 9%);
+  border-color: #EA580C;
+  box-shadow: 0 0 0 4px rgb(234 88 12 / 9%);
 }
 
 .article-search__clear {
@@ -552,8 +552,8 @@ onActivated(() => {
 }
 
 .article-search__clear:hover {
-  color: #e84a4a;
-  background: rgb(232 74 74 / 9%);
+  color: #EA580C;
+  background: rgb(234 88 12 / 9%);
 }
 
 .article-overview {
@@ -615,7 +615,7 @@ onActivated(() => {
 }
 
 .article-card:hover {
-  border-color: rgb(232 74 74 / 35%);
+  border-color: rgb(234 88 12 / 35%);
   box-shadow: 0 18px 42px rgb(71 85 105 / 14%);
   transform: translateY(-3px);
 }
@@ -647,7 +647,7 @@ onActivated(() => {
   justify-content: space-between;
   padding: 24px;
   color: rgb(255 255 255 / 92%);
-  background: linear-gradient(150deg, rgb(232 74 74 / 94%), rgb(116 26 32 / 96%)), #a92832;
+  background: linear-gradient(150deg, rgb(234 88 12 / 94%), rgb(116 26 32 / 96%)), #a92832;
 }
 
 .article-card__fallback::after {
@@ -841,7 +841,7 @@ onActivated(() => {
 
 .article-card__actions button:hover {
   color: #d83e3e;
-  background: rgb(232 74 74 / 9%);
+  background: rgb(234 88 12 / 9%);
 }
 
 .article-card__actions button:active {
@@ -879,7 +879,7 @@ onActivated(() => {
   margin-bottom: 18px;
   color: #d83e3e;
   font-size: 32px;
-  background: rgb(232 74 74 / 10%);
+  background: rgb(234 88 12 / 10%);
   border-radius: 20px;
   place-items: center;
 }
@@ -995,7 +995,7 @@ onActivated(() => {
 }
 
 .article-pagination :deep(.el-pagination.is-background .el-pager li.is-active) {
-  background: #e84a4a;
+  background: #EA580C;
 }
 
 @keyframes article-shimmer {
@@ -1089,7 +1089,7 @@ onActivated(() => {
 }
 
 :global(html.dark .article-list-page) {
-  background: radial-gradient(circle at 7% 0%, rgb(232 74 74 / 12%), transparent 28rem), #07090d;
+  background: radial-gradient(circle at 7% 0%, rgb(234 88 12 / 12%), transparent 28rem), #07090d;
 }
 
 :global(html.dark .article-list-page .article-hero),
@@ -1112,7 +1112,7 @@ onActivated(() => {
 }
 
 :global(html.dark .article-list-page .article-card:hover) {
-  border-color: rgb(232 74 74 / 50%);
+  border-color: rgb(234 88 12 / 50%);
   box-shadow: 0 18px 44px rgb(0 0 0 / 35%);
 }
 </style>

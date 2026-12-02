@@ -67,8 +67,8 @@ defineProps<{
   width: 40px;
   height: 40px;
   font-size: 22px;
-  color: #ff6b6b;
-  background: rgb(232 74 74 / 18%);
+  color: #EA580C;
+  background: rgb(234 88 12 / 18%);
   border-radius: 12px;
   box-shadow: none;
 }

@@ -65,7 +65,7 @@ export const WorkshopPaymentApi = {
   getList(params: any) {
     const { current, size, ...rest } = params;
     return request.get<WorkshopPaymentList>({
-      url: '/api/v1/WorkshopPayments',
+      url: '/WorkshopPayments/GetList',
       params: {
         Page: current,
         PageSize: size,
@@ -76,27 +76,27 @@ export const WorkshopPaymentApi = {
 
   getDetail(id: number) {
     return request.get<WorkshopPayment>({
-      url: `/api/v1/WorkshopPayments/${id}`,
+      url: `/WorkshopPayments/GetDetail?id=${encodeURIComponent(id)}`,
     });
   },
 
   create(data: CreateWorkshopPaymentPayload) {
     return request.post<number>({
-      url: '/api/v1/WorkshopPayments',
+      url: '/WorkshopPayments/Create',
       data,
     });
   },
 
   update(id: number, data: any) {
     return request.put<any>({
-      url: `/api/v1/WorkshopPayments/${id}`,
+      url: `/WorkshopPayments/Update?id=${encodeURIComponent(id)}`,
       data: { id, ...data },
     });
   },
 
   getStats() {
     return request.get<any>({
-      url: '/api/v1/WorkshopPayments/stats',
+      url: '/WorkshopPayments/GetStatistics',
     });
   },
 };

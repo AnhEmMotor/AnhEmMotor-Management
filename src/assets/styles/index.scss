@@ -8,4 +8,6 @@
 @use './core/reporting-theme';
 @use './core/responsive';
 
+@use './core/brand';
+
 @import '@/modules/Accountant/logic/reporting';

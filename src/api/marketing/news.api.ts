@@ -4,7 +4,7 @@ export const NewsApi = {
   getList(params: any) {
     const { current, size, Filters, Sorts, ...rest } = params;
     return request.get<any>({
-      url: '/api/v1/news',
+      url: '/News/GetList',
       params: {
         Page: current,
         PageSize: size,
@@ -17,40 +17,40 @@ export const NewsApi = {
 
   getById(id: number) {
     return request.get<any>({
-      url: `/api/v1/news/${id}`,
+      url: `/News/GetById?id=${encodeURIComponent(id)}`,
     });
   },
 
   getCategories(params?: any) {
     return request.get<any>({
-      url: '/api/v1/news/categories',
+      url: '/News/GetCategoryList',
       params,
     });
   },
 
   create(data: any) {
     return request.post<any>({
-      url: '/api/v1/news',
+      url: '/News/Create',
       data,
     });
   },
 
   update(id: number, data: any) {
     return request.put<any>({
-      url: `/api/v1/news/${id}`,
+      url: `/News/Update?id=${encodeURIComponent(id)}`,
       data,
     });
   },
 
   delete(id: number) {
     return request.del({
-      url: `/api/v1/news/${id}`,
+      url: `/News/Delete?id=${encodeURIComponent(id)}`,
     });
   },
 
   updateStatus(id: number, data: any) {
     return request.patch<any>({
-      url: `/api/v1/news/${id}/status`,
+      url: `/News/UpdateStatus?id=${encodeURIComponent(id)}`,
       data,
     });
   },
@@ -58,7 +58,7 @@ export const NewsApi = {
   getProductsForSelection(params: any) {
     const { current, size, ...rest } = params;
     return request.get<any>({
-      url: '/api/v1/news/products-for-selection',
+      url: '/News/GetProductsForSelection',
       params: {
         Page: current,
         PageSize: size,
@@ -69,7 +69,7 @@ export const NewsApi = {
 
   uploadCoverImage(data: FormData) {
     return request.post<any>({
-      url: '/api/v1/news/images/cover',
+      url: '/News/UploadCoverImage',
       data,
       headers: {
         'Content-Type': 'multipart/form-data',

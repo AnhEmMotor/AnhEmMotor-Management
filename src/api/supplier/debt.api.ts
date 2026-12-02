@@ -3,21 +3,22 @@ import request from '@/common/utils/http';
 export const DebtApi = {
   getSuppliersWithDebt(params?: any) {
     return request.get<any>({
-      url: '/api/v1/DebtPayments/suppliers',
+      url: '/DebtPayments/GetSuppliersWithDebt',
       params,
     });
   },
 
   exportExcel() {
     return request.get<Blob>({
-      url: '/api/v1/DebtPayments/suppliers/export',
+      url: '/DebtPayments/ExportSupplierDebts',
       responseType: 'blob',
     });
   },
 
   paySupplierDebt(supplierId: number, amount: number, proofImageUrls?: string[]) {
     return request.post<any>({
-      url: `/api/v1/DebtPayments/suppliers/${supplierId}/pay`,
+      url: '/DebtPayments/PaySupplierDebt',
+      params: { supplierId },
       data: {
         amount,
         proofImageUrls,
@@ -27,7 +28,8 @@ export const DebtApi = {
 
   getSupplierDebtLogs(supplierId: number) {
     return request.get<any[]>({
-      url: `/api/v1/DebtPayments/suppliers/${supplierId}/debt-logs`,
+      url: '/DebtPayments/GetSupplierDebtLogs',
+      params: { supplierId },
     });
   },
 
@@ -35,7 +37,7 @@ export const DebtApi = {
     const formData = new FormData();
     formData.append('file', file);
     return request.post<{ mediaFileId: number; url: string }>({
-      url: '/api/v1/DebtPayments/proof-image',
+      url: '/DebtPayments/UploadDebtProofImage',
       data: formData,
       headers: {
         'Content-Type': 'multipart/form-data',
@@ -45,13 +47,13 @@ export const DebtApi = {
 
   getDebtLogProofImages(logId: number) {
     return request.get<string[]>({
-      url: `/api/v1/DebtPayments/debt-logs/${logId}/proof-images`,
+      url: `/DebtPayments/GetDebtLogProofImages?id=${encodeURIComponent(logId)}`,
     });
   },
 
   updateProofImages(logId: number, proofImageUrls: string[]) {
     return request.put<any>({
-      url: `/api/v1/DebtPayments/debt-logs/${logId}/proof-images`,
+      url: `/DebtPayments/UpdateDebtProofImages?id=${encodeURIComponent(logId)}`,
       data: {
         proofImageUrls,
       },
@@ -60,7 +62,7 @@ export const DebtApi = {
 
   getMissingProofs(params?: any) {
     return request.get<any>({
-      url: '/api/v1/DebtPayments/missing-proofs',
+      url: '/DebtPayments/GetDebtLogsMissingProofs',
       params,
     });
   },

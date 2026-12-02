@@ -1252,8 +1252,8 @@ html.dark .supplier-table-card :deep(.el-pagination .el-pager li) {
 }
 
 html.dark .supplier-table-card :deep(.el-pagination .el-pager li.is-active) {
-  background: #e84a4a;
-  border-color: #e84a4a;
+  background: #EA580C;
+  border-color: #EA580C;
 }
 
 html.dark .contract-supplier-container :deep(.el-tag) {

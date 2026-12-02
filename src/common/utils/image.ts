@@ -1,14 +1,22 @@
 import { API_BASE_URL } from '@/config/endpoints';
+
 export const formatImageUrl = (url?: string | null): string => {
   if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:image/')) {
-    return url;
+  const legacyPrefix = '/api/v1/MediaFile/view-image/';
+  const normalized = url.replace(/\\/g, '/');
+  if (/^https?:\/\//i.test(normalized)) {
+    const absolute = new URL(normalized);
+    if (!absolute.pathname.toLowerCase().startsWith(legacyPrefix.toLowerCase())) return url;
+    return `${absolute.origin}/MediaFile/ViewImageWithResize?storagePath=${encodeURIComponent(decodeURIComponent(absolute.pathname.slice(legacyPrefix.length)))}${absolute.search ? '&' + absolute.search.slice(1) : ''}`;
   }
-  const baseUrl = API_BASE_URL;
-  const mediaRoutePrefix = 'api/v1/MediaFile/view-image/';
-  let normalizedUrl = url.replace(/\\/g, '/').replace(/^\//, '');
-  if (!normalizedUrl.startsWith(mediaRoutePrefix)) {
-    normalizedUrl = `${mediaRoutePrefix}${normalizedUrl}`;
+  if (/^(?:data:|blob:)/i.test(normalized)) return url;
+  const path = normalized.replace(/^\//, '');
+  if (path.toLowerCase().startsWith('mediafile/viewimagewithresize?')) {
+    return `${API_BASE_URL}/${path}`;
   }
-  return `${baseUrl.replace(/\/$/, '')}/${normalizedUrl}`;
+  const legacyPath = legacyPrefix.slice(1);
+  const storagePath = path.toLowerCase().startsWith(legacyPath.toLowerCase())
+    ? path.slice(legacyPath.length)
+    : path;
+  return `${API_BASE_URL}/MediaFile/ViewImageWithResize?storagePath=${encodeURIComponent(storagePath)}`;
 };

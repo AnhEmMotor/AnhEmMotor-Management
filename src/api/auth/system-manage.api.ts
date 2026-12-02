@@ -7,7 +7,7 @@ export function fetchGetUserList(params: {
   Sorts?: string;
 }): Promise<Api.Common.PaginatedResponse<any>> {
   return request.get<Api.Common.PaginatedResponse<any>>({
-    url: '/api/v1/UserManager',
+    url: '/UserManager/GetAllUsers',
     params,
   });
 }
@@ -23,7 +23,7 @@ export function fetchCreateUser(data: {
   status?: string;
 }) {
   return request.post<any>({
-    url: '/api/v1/UserManager',
+    url: '/UserManager/CreateUser',
     data,
   });
 }
@@ -38,21 +38,21 @@ export function fetchUpdateUser(
   }
 ) {
   return request.put<any>({
-    url: `/api/v1/UserManager/${userId}`,
+    url: `/UserManager/UpdateUser?userId=${encodeURIComponent(userId)}`,
     data,
   });
 }
 
 export function fetchAssignUserRoles(userId: string, roleIds: string[]) {
   return request.post<any>({
-    url: `/api/v1/UserManager/${userId}/assign-roles`,
+    url: `/UserManager/AssignRoles?userId=${encodeURIComponent(userId)}`,
     data: { roleIds },
   });
 }
 
 export function fetchChangeUserStatus(userId: string, status: string) {
   return request.request<any>({
-    url: `/api/v1/UserManager/${userId}/status`,
+    url: `/UserManager/ChangeUserStatus?userId=${encodeURIComponent(userId)}`,
     method: 'PATCH',
     data: { status },
   });
@@ -60,13 +60,13 @@ export function fetchChangeUserStatus(userId: string, status: string) {
 
 export function fetchDeleteUser(userId: string) {
   return request.del<any>({
-    url: `/api/v1/UserManager/${userId}`,
+    url: `/UserManager/DeleteUser?userId=${encodeURIComponent(userId)}`,
   });
 }
 
 export function fetchChangeUserPassword(userId: string, newPassword: string) {
   return request.post<any>({
-    url: `/api/v1/UserManager/${userId}/change-password`,
+    url: `/UserManager/ChangePassword?userId=${encodeURIComponent(userId)}`,
     data: { newPassword },
   });
 }
@@ -78,14 +78,14 @@ export function fetchGetRoleList(params: {
   Sorts?: string;
 }): Promise<Api.Common.PaginatedResponse<any>> {
   return request.get<Api.Common.PaginatedResponse<any>>({
-    url: '/api/v1/Permission/roles',
+    url: '/Permission/GetAllRoles',
     params,
   });
 }
 
 export function fetchGetAllPermissions() {
   return request.get<any[]>({
-    url: '/api/v1/Permission/permissions',
+    url: '/Permission/GetAllPermissions',
   });
 }
 
@@ -96,13 +96,13 @@ export function fetchGetPermissionStructure() {
     dependencies: Record<string, string[]>;
     metadata: Array<{ id: string; name: string; description: string }>;
   }>({
-    url: '/api/v1/Permission/structure',
+    url: '/Permission/GetPermissionStructure',
   });
 }
 
 export function fetchGetRolePermissions(roleId: string) {
   return request.get<string[]>({
-    url: `/api/v1/Permission/roles/${roleId}/permissions`,
+    url: `/Permission/GetRolePermissions?roleId=${encodeURIComponent(roleId)}`,
   });
 }
 
@@ -112,7 +112,7 @@ export function fetchCreateRole(data: {
   permissions: string[];
 }) {
   return request.post<any>({
-    url: '/api/v1/Permission/roles',
+    url: '/Permission/CreateRole',
     data,
   });
 }
@@ -126,14 +126,14 @@ export function fetchUpdateRole(
   }
 ) {
   return request.put<any>({
-    url: `/api/v1/Permission/roles/${roleId}`,
+    url: `/Permission/UpdateRole?roleId=${encodeURIComponent(roleId)}`,
     data,
   });
 }
 
 export function fetchDeleteRole(roleId: string) {
   return request.del<any>({
-    url: `/api/v1/Permission/roles/${roleId}`,
+    url: `/Permission/DeleteRole?roleId=${encodeURIComponent(roleId)}`,
   });
 }
 
@@ -145,6 +145,6 @@ export function fetchGetMenuList() {
 
 export function fetchGetUserById(userId: string) {
   return request.get<any>({
-    url: `/api/v1/UserManager/${userId}`,
+    url: `/UserManager/GetUserById?userId=${encodeURIComponent(userId)}`,
   });
 }

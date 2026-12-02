@@ -32,13 +32,13 @@ export type SettingsMap = Partial<Record<SettingKey, string | null>>;
 export const SettingApi = {
   getAll() {
     return request.get<SettingsMap>({
-      url: '/api/v1/Setting',
+      url: '/Setting/GetAllSettings',
     });
   },
 
   update(data: SettingsMap) {
     return request.put<SettingsMap>({
-      url: '/api/v1/Setting',
+      url: '/Setting/SetSettings',
       data,
     });
   },

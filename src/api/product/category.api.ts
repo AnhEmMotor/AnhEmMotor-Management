@@ -9,7 +9,7 @@ export const CategoryApi = {
   getList(params: any) {
     const { current, size, ...rest } = params;
     return request.get<ProductCategoryList>({
-      url: '/api/v1/ProductCategory',
+      url: '/ProductCategory/GetProductCategories',
       params: {
         Page: current,
         PageSize: size,
@@ -20,45 +20,45 @@ export const CategoryApi = {
 
   getById(id: number) {
     return request.get<ProductCategory>({
-      url: `/api/v1/ProductCategory/${id}`,
+      url: `/ProductCategory/GetProductCategoryById?id=${encodeURIComponent(id)}`,
     });
   },
 
   create(data: Partial<ProductCategory>) {
     return request.post<ProductCategory>({
-      url: '/api/v1/ProductCategory',
+      url: '/ProductCategory/CreateProductCategory',
       data,
     });
   },
 
   update(id: number, data: Partial<ProductCategory>) {
     return request.put<ProductCategory>({
-      url: `/api/v1/ProductCategory/${id}`,
+      url: `/ProductCategory/UpdateProductCategory?id=${encodeURIComponent(id)}`,
       data,
     });
   },
 
   delete(id: number) {
     return request.del({
-      url: `/api/v1/ProductCategory/${id}`,
+      url: `/ProductCategory/DeleteProductCategory?id=${encodeURIComponent(id)}`,
     });
   },
 
   getStats() {
     return request.get<any>({
-      url: '/api/v1/ProductCategory/stats',
+      url: '/ProductCategory/GetProductCategoryStats',
     });
   },
 
   getManagementTypes() {
     return request.get<ProductManagementType[]>({
-      url: '/api/v1/ProductCategory/management-types',
+      url: '/ProductCategory/GetProductManagementTypes',
     });
   },
 
   export(params: any) {
     return request.get<Blob>({
-      url: '/api/v1/ProductCategory/export',
+      url: '/ProductCategory/ExportProductCategories',
       params,
       responseType: 'blob',
     });

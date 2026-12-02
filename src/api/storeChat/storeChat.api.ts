@@ -53,38 +53,38 @@ export interface StoreChatVariantCard {
 export const StoreChatApi = {
   getSessions() {
     return request.get<StoreChatSessionListItem[]>({
-      url: '/api/v1/store-chat-handoff/sessions',
+      url: '/StoreChatHandoff/GetSessions',
     });
   },
 
   getHistory(sessionId: string) {
     return request.get<StoreChatMessage[]>({
-      url: `/api/v1/store-chat-handoff/sessions/${sessionId}/history`,
+      url: `/StoreChatHandoff/GetFullHistory?id=${encodeURIComponent(sessionId)}`,
     });
   },
 
   release(sessionId: string) {
     return request.post({
-      url: `/api/v1/store-chat-handoff/sessions/${sessionId}/release`,
+      url: `/StoreChatHandoff/Release?id=${encodeURIComponent(sessionId)}`,
     });
   },
 
   deleteSession(sessionId: string) {
     return request.del({
-      url: `/api/v1/store-chat-handoff/sessions/${sessionId}`,
+      url: `/StoreChatHandoff/Delete?id=${encodeURIComponent(sessionId)}`,
     });
   },
 
   searchProducts(keyword: string) {
     return request.get<StoreChatProductSearchItem[]>({
-      url: '/api/v1/store-chat-handoff/products/search',
+      url: '/StoreChatHandoff/SearchProducts',
       params: { keyword, limit: 10 },
     });
   },
 
   getProductVariants(productId: number) {
     return request.get<StoreChatVariantCard[]>({
-      url: `/api/v1/store-chat-handoff/products/${productId}/variants`,
+      url: `/StoreChatHandoff/GetProductVariants?id=${encodeURIComponent(productId)}`,
     });
   },
 };

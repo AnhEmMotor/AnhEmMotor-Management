@@ -1191,7 +1191,7 @@ onMounted(refreshAll);
 
 <style scoped lang="scss">
 .customer-care-page {
-  --care-accent: #e84a4a;
+  --care-accent: #EA580C;
   --care-accent-soft: color-mix(in srgb, var(--care-accent) 10%, transparent);
   --care-page-bg: #f8fafc;
   --care-border: #e2e8f0;

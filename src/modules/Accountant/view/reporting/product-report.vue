@@ -94,7 +94,7 @@ async function renderCharts() {
         {
           type: 'bar',
           data: top.map((r) => r.revenue).reverse(),
-          itemStyle: { color: '#e84a4a', borderRadius: [0, 4, 4, 0] },
+          itemStyle: { color: '#EA580C', borderRadius: [0, 4, 4, 0] },
           barMaxWidth: 30,
         },
       ],

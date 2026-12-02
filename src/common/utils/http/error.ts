@@ -2,6 +2,7 @@ import { ElNotification } from 'element-plus';
 import { isAxiosError, isCancel } from 'axios';
 import { ApiStatus } from './status';
 import { $t } from '@/i18n';
+import { playErrorSound, playSuccessSound } from '@/common/utils/ui/notification-sound';
 
 export interface ErrorResponse {
   code: number;
@@ -116,23 +117,25 @@ export function handleError(error: unknown): never {
 
 export function showError(error: HttpError, showMessage: boolean = true): void {
   if (showMessage) {
+    playErrorSound();
     ElNotification({
       title:
         error.code === ApiStatus.unauthorized ? $t('common.tips') : $t('httpMsg.requestFailed'),
       message: error.message,
       type: 'error',
-      position: 'bottom-right',
+      position: 'top-right',
     });
   }
 }
 
 export function showSuccess(message: string, showMessage: boolean = true): void {
   if (showMessage) {
+    playSuccessSound();
     ElNotification({
       title: $t('common.tips'),
       message: message,
       type: 'success',
-      position: 'bottom-right',
+      position: 'top-right',
     });
   }
 }

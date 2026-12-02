@@ -86,7 +86,7 @@ export interface OrderStatisticsFilterParams {
 export const orderStatisticsApi = {
   getStatistics(params?: OrderStatisticsFilterParams) {
     return request.get<OrderStatisticsResponse>({
-      url: '/api/v1/statistics/order-statistics',
+      url: '/Statistics/GetOrderStatistics',
       params,
     });
   },

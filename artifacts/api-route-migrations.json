@@ -1,0 +1,2472 @@
+{
+  "referenceCount": 411,
+  "fileCount": 65,
+  "changes": [
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/UserManager/${userId}`",
+      "after": "`/UserManager/GetUserById?userId=${encodeURIComponent(userId)}`"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/Permission/roles/${roleId}`",
+      "after": "`/Permission/DeleteRole?roleId=${encodeURIComponent(roleId)}`"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/Permission/roles/${roleId}`",
+      "after": "`/Permission/UpdateRole?roleId=${encodeURIComponent(roleId)}`"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Permission/roles'",
+      "after": "\"/Permission/CreateRole\""
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/Permission/roles/${roleId}/permissions`",
+      "after": "`/Permission/GetRolePermissions?roleId=${encodeURIComponent(roleId)}`"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Permission/structure'",
+      "after": "\"/Permission/GetPermissionStructure\""
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Permission/permissions'",
+      "after": "\"/Permission/GetAllPermissions\""
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Permission/roles'",
+      "after": "\"/Permission/GetAllRoles\""
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/UserManager/${userId}/change-password`",
+      "after": "`/UserManager/ChangePassword?userId=${encodeURIComponent(userId)}`"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/UserManager/${userId}`",
+      "after": "`/UserManager/DeleteUser?userId=${encodeURIComponent(userId)}`"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "method": "PATCH",
+      "before": "`/api/v1/UserManager/${userId}/status`",
+      "after": "`/UserManager/ChangeUserStatus?userId=${encodeURIComponent(userId)}`"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/UserManager/${userId}/assign-roles`",
+      "after": "`/UserManager/AssignRoles?userId=${encodeURIComponent(userId)}`"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/UserManager/${userId}`",
+      "after": "`/UserManager/UpdateUser?userId=${encodeURIComponent(userId)}`"
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/UserManager'",
+      "after": "\"/UserManager/CreateUser\""
+    },
+    {
+      "file": "src/api/auth/system-manage.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/UserManager'",
+      "after": "\"/UserManager/GetAllUsers\""
+    },
+    {
+      "file": "src/api/booking-appointment.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/BookingAppointments/${id}/cancel`",
+      "after": "`/BookingAppointments/Cancel?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/booking-appointment.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/BookingAppointments/${id}/confirm`",
+      "after": "`/BookingAppointments/Confirm?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/booking-appointment.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/BookingAppointments/${id}`",
+      "after": "`/BookingAppointments/Delete?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/booking-appointment.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/BookingAppointments/${id}`",
+      "after": "`/BookingAppointments/Update?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/booking-appointment.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/BookingAppointments'",
+      "after": "\"/BookingAppointments/Create\""
+    },
+    {
+      "file": "src/api/booking-appointment.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/BookingAppointments/${id}`",
+      "after": "`/BookingAppointments/GetDetail?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/booking-appointment.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/BookingAppointments'",
+      "after": "\"/BookingAppointments/GetList\""
+    },
+    {
+      "file": "src/api/chat/chat.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/manager-chat/sessions/${sessionId}`",
+      "after": "`/ManagerChat/UpdateSession?id=${encodeURIComponent(sessionId)}`"
+    },
+    {
+      "file": "src/api/chat/chat.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/manager-chat/sessions'",
+      "after": "\"/ManagerChat/CreateSession\""
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/Contacts/support-request/${id}/employee-rating`",
+      "after": "`/Contacts/RateSupportCustomer?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Contacts/assignable-users'",
+      "after": "\"/Contacts/GetAssignableUsers\""
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "method": "PATCH",
+      "before": "`/api/v1/Contacts/${id}/assign`",
+      "after": "`/Contacts/Assign?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Contacts/job-application'",
+      "after": "\"/Contacts/CreateJobApplication\""
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Contacts/feedback'",
+      "after": "\"/Contacts/CreateFeedback\""
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Contacts/support-request'",
+      "after": "\"/Contacts/CreateSupportRequest\""
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "method": "PATCH",
+      "before": "'/api/v1/Contacts/internal-note'",
+      "after": "\"/Contacts/UpdateInternalNote\""
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Contacts/reply'",
+      "after": "\"/Contacts/Reply\""
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "method": "PATCH",
+      "before": "`/api/v1/Contacts/${id}/status?contactType=${contactType}`",
+      "after": "`/Contacts/UpdateStatus?id=${encodeURIComponent(id)}&contactType=${contactType}`"
+    },
+    {
+      "file": "src/api/customer/contact.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Contacts/paginated'",
+      "after": "\"/Contacts/GetPaginated\""
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/Lead/${id}/360`",
+      "after": "`/Lead/GetProfile360?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Lead'",
+      "after": "\"/Lead/CreateLead\""
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/Lead/${id}/assign`",
+      "after": "`/Lead/AssignLead?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/Lead/${id}`",
+      "after": "`/Lead/DeleteLead?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/Lead/${id}/activities`",
+      "after": "`/Lead/AddActivity?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Lead/pipeline'",
+      "after": "\"/Lead/GetPipeline\""
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/Lead/${id}`",
+      "after": "`/Lead/UpdateLead?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/Lead/${id}`",
+      "after": "`/Lead/GetLeadById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/customer/lead.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Lead'",
+      "after": "\"/Lead/GetLeads\""
+    },
+    {
+      "file": "src/api/customer/loyalty.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Loyalty/members'",
+      "after": "\"/Loyalty/GetMembers\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/order-statistics'",
+      "after": "\"/Statistics/GetOrderStatistics\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/warehouse-report'",
+      "after": "\"/Statistics/GetAdminWarehouseReport\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/workshop-dashboard-overview'",
+      "after": "\"/Statistics/GetWorkshopDashboardOverview\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/admin/analytics/recent-audit-logs'",
+      "after": "\"/Analytics/GetRecentAuditLogs\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/customer-service-analytics'",
+      "after": "\"/Statistics/GetCustomerServiceAnalytics\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/customer-analytics'",
+      "after": "\"/Statistics/GetCustomerAnalytics\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/daily-revenue/detail'",
+      "after": "\"/Statistics/GetDailyRevenueDetail\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/Statistics/product-stock-price/${variantId}`",
+      "after": "`/Statistics/GetProductStockAndPrice?variantId=${encodeURIComponent(variantId)}`"
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/warehouse-report'",
+      "after": "\"/Statistics/GetAdminWarehouseReport\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/product-report'",
+      "after": "\"/Statistics/GetAdminProductReport\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/revenue-analysis'",
+      "after": "\"/Statistics/GetAdminRevenueAnalysis\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/order-status-counts'",
+      "after": "\"/Statistics/GetOrderStatusCounts\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/monthly-revenue-profit'",
+      "after": "\"/Statistics/GetMonthlyRevenueProfit\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/daily-revenue'",
+      "after": "\"/Statistics/GetDailyRevenue\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/dashboard-overview'",
+      "after": "\"/Statistics/GetAdminDashboardOverview\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/dashboard-stats'",
+      "after": "\"/Statistics/GetDashboardStats\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/customer-analytics'",
+      "after": "\"/Statistics/GetCustomerAnalytics\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/daily-category-revenue'",
+      "after": "\"/Statistics/GetDailyCategoryRevenue\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/revenue-by-category'",
+      "after": "\"/Statistics/GetRevenueByCategory\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/analytics/transactions/recent'",
+      "after": "\"/Analytics/GetRecentTransactions\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/analytics/staff-performance'",
+      "after": "\"/Analytics/GetStaff\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/monthly-revenue-profit'",
+      "after": "\"/Statistics/GetMonthlyRevenueProfit\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/analytics/dashboard/summary'",
+      "after": "\"/Analytics/GetSummary\""
+    },
+    {
+      "file": "src/api/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/admin/analytics/dashboard-kpis'",
+      "after": "\"/Analytics/GetKpis\""
+    },
+    {
+      "file": "src/api/deposit-setting.api.ts",
+      "method": "PUT",
+      "before": "'/api/v1/DepositSetting'",
+      "after": "\"/DepositSetting/UpdateSettings\""
+    },
+    {
+      "file": "src/api/deposit-setting.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/DepositSetting/history'",
+      "after": "\"/DepositSetting/GetHistory\""
+    },
+    {
+      "file": "src/api/deposit-setting.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/DepositSetting'",
+      "after": "\"/DepositSetting/GetSettings\""
+    },
+    {
+      "file": "src/api/finance/finance-contract.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/FinanceContracts/UpdateCavetState'",
+      "after": "\"/FinanceContracts/UpdateCavetState\""
+    },
+    {
+      "file": "src/api/finance/finance-contract.api.ts",
+      "method": "PUT",
+      "before": "'/api/v1/FinanceContracts/UpdateFinanceContract'",
+      "after": "\"/FinanceContracts/UpdateFinanceContract\""
+    },
+    {
+      "file": "src/api/finance/finance-contract.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/FinanceContracts`",
+      "after": "\"/FinanceContracts/CreateFinanceContract\""
+    },
+    {
+      "file": "src/api/finance/finance-contract.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/FinanceContracts/UpdateDisbursementPayment'",
+      "after": "\"/FinanceContracts/UpdateDisbursementPayment\""
+    },
+    {
+      "file": "src/api/finance/finance-contract.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/FinanceContracts/UploadDisbursementEvidence'",
+      "after": "\"/FinanceContracts/UploadDisbursementEvidence\""
+    },
+    {
+      "file": "src/api/finance/finance-contract.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/FinanceContracts`",
+      "after": "\"/FinanceContracts/GetFinanceContractsList\""
+    },
+    {
+      "file": "src/api/finance/finance-contract.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/FinanceContracts/GetFinanceContractDetail'",
+      "after": "\"/FinanceContracts/GetFinanceContractDetail\""
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/InventoryReceipts/restore'",
+      "after": "\"/InventoryReceipts/RestoreManyInventoryReceipts\""
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/InventoryReceipts/deleted'",
+      "after": "\"/InventoryReceipts/GetDeletedInventoryReceipts\""
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "method": "DELETE",
+      "before": "'/api/v1/InventoryReceipts'",
+      "after": "\"/InventoryReceipts/DeleteManyInventoryReceipts\""
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/InventoryReceipts/import-template'",
+      "after": "\"/InventoryReceipts/GetImportTemplate\""
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/InventoryReceipts/export'",
+      "after": "\"/InventoryReceipts/ExportInventoryReceipts\""
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/InventoryReceipts/import'",
+      "after": "\"/InventoryReceipts/ImportInventoryReceipts\""
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "method": "PATCH",
+      "before": "`/api/v1/InventoryReceipts/${id}/notes`",
+      "after": "`/InventoryReceipts/UpdateInventoryReceiptNotes?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "method": "PATCH",
+      "before": "`/api/v1/InventoryReceipts/${id}/status`",
+      "after": "`/InventoryReceipts/UpdateInventoryReceiptStatus?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/InventoryReceipts/${id}/send`",
+      "after": "`/InventoryReceipts/SendInventoryReceipt?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/InventoryReceipts/${id}`",
+      "after": "`/InventoryReceipts/DeleteInventoryReceipt?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/InventoryReceipts/${id}`",
+      "after": "`/InventoryReceipts/UpdateInventoryReceipt?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/InventoryReceipts'",
+      "after": "\"/InventoryReceipts/CreateInventoryReceipt\""
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/InventoryReceipts/statistics'",
+      "after": "\"/InventoryReceipts/GetInventoryReceiptStats\""
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/InventoryReceipts/status'",
+      "after": "\"/InventoryReceipts/GetInventoryReceiptStatuses\""
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/InventoryReceipts/${id}`",
+      "after": "`/InventoryReceipts/GetInventoryReceiptById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/inventory/inventory-receipt.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/InventoryReceipts'",
+      "after": "\"/InventoryReceipts/GetInventoryReceipts\""
+    },
+    {
+      "file": "src/api/inventory/inventory-report.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/InventoryLedgers/export'",
+      "after": "\"/InventoryLedgers/ExportInventoryLedger\""
+    },
+    {
+      "file": "src/api/inventory/inventory-report.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/InventoryLedgers'",
+      "after": "\"/InventoryLedgers/GetInventoryLedger\""
+    },
+    {
+      "file": "src/api/inventory/inventory-report.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/InventoryReport/export'",
+      "after": "\"/InventoryReport/ExportInventoryReport\""
+    },
+    {
+      "file": "src/api/inventory/inventory-report.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/InventoryReport/details'",
+      "after": "\"/InventoryReport/GetInventoryReportDetail\""
+    },
+    {
+      "file": "src/api/inventory/inventory-report.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/InventoryReport'",
+      "after": "\"/InventoryReport/GetInventoryReportSummary\""
+    },
+    {
+      "file": "src/api/inventory/inventory.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/InventoryReport'",
+      "after": "\"/InventoryReport/GetInventoryReportSummary\""
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/purchase-requests/import-template'",
+      "after": "\"/PurchaseRequests/GetImportTemplate\""
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/purchase-requests/import'",
+      "after": "\"/PurchaseRequests/ImportPurchaseRequests\""
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/purchase-requests/export'",
+      "after": "\"/PurchaseRequests/ExportPurchaseRequests\""
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/purchase-requests/deleted'",
+      "after": "\"/PurchaseRequests/GetDeletedPurchaseRequests\""
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/purchase-requests/restore-many'",
+      "after": "\"/PurchaseRequests/RestoreManyPurchaseRequests\""
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/purchase-requests/restore/${id}`",
+      "after": "`/PurchaseRequests/RestorePurchaseRequest?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/purchase-requests/clone-many'",
+      "after": "\"/PurchaseRequests/CloneManyPurchaseRequests\""
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "DELETE",
+      "before": "'/api/v1/purchase-requests/delete-many'",
+      "after": "\"/PurchaseRequests/DeleteManyPurchaseRequests\""
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/purchase-requests/${id}/audit-logs`",
+      "after": "`/PurchaseRequests/GetPurchaseRequestAuditLogs?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/purchase-requests/status'",
+      "after": "\"/PurchaseRequests/GetPurchaseRequestStatuses\""
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "PATCH",
+      "before": "`/api/v1/purchase-requests/${id}/status`",
+      "after": "`/PurchaseRequests/ApproveReject?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/purchase-requests/${id}/send`",
+      "after": "`/PurchaseRequests/Send?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/purchase-requests/${id}`",
+      "after": "`/PurchaseRequests/Delete?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/purchase-requests/${id}`",
+      "after": "`/PurchaseRequests/Update?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/purchase-requests'",
+      "after": "\"/PurchaseRequests/Create\""
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/purchase-requests/approved/${id}`",
+      "after": "`/PurchaseRequests/GetApprovedById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/purchase-requests/${id}`",
+      "after": "`/PurchaseRequests/GetById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/purchase-requests/approved'",
+      "after": "\"/PurchaseRequests/GetApproved\""
+    },
+    {
+      "file": "src/api/inventory/purchase-request.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/purchase-requests'",
+      "after": "\"/PurchaseRequests/GetAll\""
+    },
+    {
+      "file": "src/api/logistics/dashboard.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/logistics/carriers/${id}/test-connection`",
+      "after": "`/Logistics/TestCarrierConnection?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/logistics/dashboard.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/logistics/carriers/${id}`",
+      "after": "`/Logistics/UpdateCarrierPartner?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/logistics/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/logistics/carriers'",
+      "after": "\"/Logistics/GetCarriers\""
+    },
+    {
+      "file": "src/api/logistics/dashboard.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/logistics/dashboard'",
+      "after": "\"/Logistics/GetDashboard\""
+    },
+    {
+      "file": "src/api/logistics/fulfillment.ts",
+      "method": "GET",
+      "before": "'/api/v1/logistics/delivery-statuses'",
+      "after": "\"/Logistics/GetDeliveryStatuses\""
+    },
+    {
+      "file": "src/api/logistics/fulfillment.ts",
+      "method": "GET",
+      "before": "'/api/v1/logistics/fulfillment'",
+      "after": "\"/Logistics/GetFulfillmentOrders\""
+    },
+    {
+      "file": "src/api/logistics/fulfillment.ts",
+      "method": "PUT",
+      "before": "`/api/v1/logistics/fulfillment/items/${itemId}/toggle-pick`",
+      "after": "`/Logistics/ToggleItemPick?itemId=${encodeURIComponent(itemId)}`"
+    },
+    {
+      "file": "src/api/logistics/fulfillment.ts",
+      "method": "PUT",
+      "before": "`/api/v1/logistics/fulfillment/${id}/tracking`",
+      "after": "`/Logistics/UpdateTracking?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/logistics/fulfillment.ts",
+      "method": "PUT",
+      "before": "`/api/v1/logistics/fulfillment/${id}/status`",
+      "after": "`/Logistics/UpdateStatus?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/logistics/fulfillment.ts",
+      "method": "GET",
+      "before": "`/api/v1/logistics/fulfillment/${id}`",
+      "after": "`/Logistics/GetFulfillmentDetail?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/logistics/returns.ts",
+      "method": "POST",
+      "before": "`/api/v1/logistics/returns/${id}/reject`",
+      "after": "`/Logistics/RejectReturn?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/logistics/returns.ts",
+      "method": "POST",
+      "before": "`/api/v1/logistics/returns/${id}/inspect`",
+      "after": "`/Logistics/InspectReturn?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/logistics/returns.ts",
+      "method": "GET",
+      "before": "`/api/v1/logistics/returns/${id}`",
+      "after": "`/Logistics/GetReturnDetail?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/logistics/returns.ts",
+      "method": "GET",
+      "before": "'/api/v1/logistics/returns'",
+      "after": "\"/Logistics/GetReturns\""
+    },
+    {
+      "file": "src/api/logistics/tracking.ts",
+      "method": "GET",
+      "before": "`/api/v1/logistics/active-shipments`",
+      "after": "\"/Logistics/GetActiveShipments\""
+    },
+    {
+      "file": "src/api/logistics/tracking.ts",
+      "method": "GET",
+      "before": "`/api/v1/logistics/tracking/${searchQuery}`",
+      "after": "`/Logistics/GetTracking?search=${encodeURIComponent(searchQuery)}`"
+    },
+    {
+      "file": "src/api/marketing/banner.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/banners/${id}`",
+      "after": "`/Banner/Delete?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/marketing/banner.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/banners/${id}`",
+      "after": "`/Banner/Update?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/marketing/banner.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/banners'",
+      "after": "\"/Banner/Create\""
+    },
+    {
+      "file": "src/api/marketing/banner.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/banners/${id}`",
+      "after": "`/Banner/GetById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/marketing/banner.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/banners'",
+      "after": "\"/Banner/GetListByFullParam\""
+    },
+    {
+      "file": "src/api/marketing/comment.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/news-comments/news/${newsId}`",
+      "after": "`/NewsComments/GetByNewsId?newsId=${encodeURIComponent(newsId)}`"
+    },
+    {
+      "file": "src/api/marketing/comment.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/news-comments'",
+      "after": "\"/NewsComments/GetAll\""
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "method": "GET",
+      "before": "'/api/v1/analytics/realtime'",
+      "after": "\"/GoogleAnalytics/GetRealtime\""
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "method": "GET",
+      "before": "'/api/v1/analytics/devices'",
+      "after": "\"/GoogleAnalytics/GetDeviceBreakdown\""
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "method": "GET",
+      "before": "'/api/v1/analytics/browsers'",
+      "after": "\"/GoogleAnalytics/GetBrowserBreakdown\""
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "method": "GET",
+      "before": "'/api/v1/analytics/operating-systems'",
+      "after": "\"/GoogleAnalytics/GetOperatingSystemBreakdown\""
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "method": "GET",
+      "before": "'/api/v1/analytics/pages/titles'",
+      "after": "\"/GoogleAnalytics/GetTopPageTitles\""
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "method": "GET",
+      "before": "'/api/v1/analytics/pages'",
+      "after": "\"/GoogleAnalytics/GetTopPages\""
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "method": "GET",
+      "before": "'/api/v1/analytics/sources'",
+      "after": "\"/GoogleAnalytics/GetTopSources\""
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "method": "GET",
+      "before": "'/api/v1/analytics/daily'",
+      "after": "\"/GoogleAnalytics/GetDailySeries\""
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "method": "GET",
+      "before": "'/api/v1/analytics/overview'",
+      "after": "\"/GoogleAnalytics/GetOverview\""
+    },
+    {
+      "file": "src/api/marketing/ga4.ts",
+      "method": "GET",
+      "before": "'/api/v1/analytics/public-config'",
+      "after": "\"/GoogleAnalytics/GetPublicConfig\""
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/news/images/cover'",
+      "after": "\"/News/UploadCoverImage\""
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/news/products-for-selection'",
+      "after": "\"/News/GetProductsForSelection\""
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "method": "PATCH",
+      "before": "`/api/v1/news/${id}/status`",
+      "after": "`/News/UpdateStatus?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/news/${id}`",
+      "after": "`/News/Delete?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/news/${id}`",
+      "after": "`/News/Update?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/news'",
+      "after": "\"/News/Create\""
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/news/categories'",
+      "after": "\"/News/GetCategoryList\""
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/news/${id}`",
+      "after": "`/News/GetById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/marketing/news.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/news'",
+      "after": "\"/News/GetList\""
+    },
+    {
+      "file": "src/api/marketing/visitorTracking.ts",
+      "method": "GET",
+      "before": "'/api/v1/Marketing/product-views'",
+      "after": "\"/Marketing/GetProductViewHistory\""
+    },
+    {
+      "file": "src/api/marketing/voucher.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/voucher/${id}`",
+      "after": "`/Voucher/DeleteVoucher?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/marketing/voucher.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/voucher/${id}`",
+      "after": "`/Voucher/UpdateVoucher?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/marketing/voucher.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/voucher'",
+      "after": "\"/Voucher/CreateVoucher\""
+    },
+    {
+      "file": "src/api/marketing/voucher.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/voucher/${id}`",
+      "after": "`/Voucher/GetVoucherById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/marketing/voucher.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/voucher'",
+      "after": "\"/Voucher/GetVouchers\""
+    },
+    {
+      "file": "src/api/operations/audit-trail.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/purchase-requests/${id}/audit-logs`",
+      "after": "`/PurchaseRequests/GetPurchaseRequestAuditLogs?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/operations/audit-trail.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/InventoryReceipts/GetInventoryReceiptAuditLogs'",
+      "after": "\"/InventoryReceipts/GetInventoryReceiptAuditLogs\""
+    },
+    {
+      "file": "src/api/operations/comment.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/news-comments/news/${newsId}`",
+      "after": "`/NewsComments/GetByNewsId?newsId=${encodeURIComponent(newsId)}`"
+    },
+    {
+      "file": "src/api/operations/comment.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/news-comments'",
+      "after": "\"/NewsComments/GetAll\""
+    },
+    {
+      "file": "src/api/operations/commission-policy.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/hr/commission-policies/${id}`",
+      "after": "`/CommissionPolicy/DeletePolicy?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/operations/commission-policy.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/hr/commission-policies/${id}`",
+      "after": "`/CommissionPolicy/UpdatePolicy?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/operations/commission-policy.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/hr/commission-policies'",
+      "after": "\"/CommissionPolicy/CreatePolicy\""
+    },
+    {
+      "file": "src/api/operations/commission-policy.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/hr/commission-policies/${id}`",
+      "after": "`/CommissionPolicy/GetPolicyById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/operations/commission-policy.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/hr/commission-policies'",
+      "after": "\"/CommissionPolicy/GetPolicies\""
+    },
+    {
+      "file": "src/api/operations/conversion-tool.api.ts",
+      "method": "DELETE",
+      "before": "'/api/v1/ConversionTool/Delete'",
+      "after": "\"/ConversionTool/Delete\""
+    },
+    {
+      "file": "src/api/operations/conversion-tool.api.ts",
+      "method": "PUT",
+      "before": "'/api/v1/ConversionTool/Update'",
+      "after": "\"/ConversionTool/Update\""
+    },
+    {
+      "file": "src/api/operations/conversion-tool.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/ConversionTool/Create'",
+      "after": "\"/ConversionTool/Create\""
+    },
+    {
+      "file": "src/api/operations/conversion-tool.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/ConversionTool/GetById'",
+      "after": "\"/ConversionTool/GetById\""
+    },
+    {
+      "file": "src/api/operations/conversion-tool.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/ConversionTool/GetListByFullParam'",
+      "after": "\"/ConversionTool/GetListByFullParam\""
+    },
+    {
+      "file": "src/api/operations/employee.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/hr/employees/${id}`",
+      "after": "`/Employee/DeleteEmployee?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/operations/employee.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/hr/employees/${id}`",
+      "after": "`/Employee/UpdateEmployee?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/operations/employee.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/hr/employees'",
+      "after": "\"/Employee/CreateEmployee\""
+    },
+    {
+      "file": "src/api/operations/employee.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/hr/employees/${id}`",
+      "after": "`/Employee/GetEmployeeById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/operations/employee.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/hr/employees'",
+      "after": "\"/Employee/GetEmployees\""
+    },
+    {
+      "file": "src/api/operations/expense.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/expenses'",
+      "after": "\"/Expense/GetAll\""
+    },
+    {
+      "file": "src/api/operations/file.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/MediaFile/manual/upload?targetFileName=${targetFileName}`",
+      "after": "`/MediaFile/UploadManualImage?targetFileName=${targetFileName}`"
+    },
+    {
+      "file": "src/api/operations/file.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/MediaFile/banner/upload'",
+      "after": "\"/MediaFile/UploadBannerImage\""
+    },
+    {
+      "file": "src/api/operations/file.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/MediaFile/news/upload'",
+      "after": "\"/MediaFile/UploadNewsImage\""
+    },
+    {
+      "file": "src/api/operations/file.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/MediaFile/product/upload'",
+      "after": "\"/MediaFile/UploadProductImage\""
+    },
+    {
+      "file": "src/api/operations/kpi.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/hr/kpis/${id}`",
+      "after": "`/EmployeeKPI/Delete?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/operations/kpi.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/hr/kpis/${id}`",
+      "after": "`/EmployeeKPI/Update?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/operations/kpi.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/hr/kpis'",
+      "after": "\"/EmployeeKPI/Create\""
+    },
+    {
+      "file": "src/api/operations/kpi.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/hr/kpis'",
+      "after": "\"/EmployeeKPI/GetAll\""
+    },
+    {
+      "file": "src/api/operations/lead.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/lead/pipeline'",
+      "after": "\"/Lead/GetPipeline\""
+    },
+    {
+      "file": "src/api/operations/order-statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/statistics/order-statistics'",
+      "after": "\"/Statistics/GetOrderStatistics\""
+    },
+    {
+      "file": "src/api/operations/payroll.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/hr/commissions/approve-payroll'",
+      "after": "\"/Commission/ApprovePayroll\""
+    },
+    {
+      "file": "src/api/operations/payroll.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/hr/payroll/${id}/approve`",
+      "after": "`/Payroll/Approve?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/operations/payroll.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/hr/payroll/summary?month=${month}&year=${year}`",
+      "after": "`/Payroll/GetSummary?month=${month}&year=${year}`"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/dashboard-stats'",
+      "after": "\"/Statistics/GetDashboardStats\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/customer-analytics'",
+      "after": "\"/Statistics/GetCustomerAnalytics\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/analytics/transactions/recent'",
+      "after": "\"/Analytics/GetRecentTransactions\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/analytics/staff-performance'",
+      "after": "\"/Analytics/GetStaff\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/monthly-revenue-profit'",
+      "after": "\"/Statistics/GetMonthlyRevenueProfit\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/analytics/dashboard/summary'",
+      "after": "\"/Analytics/GetSummary\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/admin/analytics/dashboard-kpis'",
+      "after": "\"/Analytics/GetKpis\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/customer-service-analytics'",
+      "after": "\"/Statistics/GetCustomerServiceAnalytics\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/customer-analytics'",
+      "after": "\"/Statistics/GetCustomerAnalytics\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/daily-revenue/detail'",
+      "after": "\"/Statistics/GetDailyRevenueDetail\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/Statistics/product-stock-price/${variantId}`",
+      "after": "`/Statistics/GetProductStockAndPrice?variantId=${encodeURIComponent(variantId)}`"
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/warehouse-report'",
+      "after": "\"/Statistics/GetAdminWarehouseReport\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/product-report'",
+      "after": "\"/Statistics/GetAdminProductReport\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/revenue-analysis'",
+      "after": "\"/Statistics/GetAdminRevenueAnalysis\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/order-status-counts'",
+      "after": "\"/Statistics/GetOrderStatusCounts\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/monthly-revenue-profit'",
+      "after": "\"/Statistics/GetMonthlyRevenueProfit\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/daily-revenue'",
+      "after": "\"/Statistics/GetDailyRevenue\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/dashboard-overview'",
+      "after": "\"/Statistics/GetAdminDashboardOverview\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/workshop-dashboard-overview'",
+      "after": "\"/Statistics/GetWorkshopDashboardOverview\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/contract-overview'",
+      "after": "\"/Statistics/GetContractOverview\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/invoice-overview'",
+      "after": "\"/Statistics/GetInvoiceOverview\""
+    },
+    {
+      "file": "src/api/operations/statistics.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Statistics/workshop-overview'",
+      "after": "\"/Statistics/GetWorkshopOverview\""
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/Brand/${id}`",
+      "after": "`/Brand/Delete?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/Brand/${id}`",
+      "after": "`/Brand/Update?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Brand'",
+      "after": "\"/Brand/Create\""
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/Brand/${id}`",
+      "after": "`/Brand/GetById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/product/brand.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Brand'",
+      "after": "\"/Brand/GetListByFullParam\""
+    },
+    {
+      "file": "src/api/product/category.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/ProductCategory/export'",
+      "after": "\"/ProductCategory/ExportProductCategories\""
+    },
+    {
+      "file": "src/api/product/category.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/ProductCategory/management-types'",
+      "after": "\"/ProductCategory/GetProductManagementTypes\""
+    },
+    {
+      "file": "src/api/product/category.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/ProductCategory/stats'",
+      "after": "\"/ProductCategory/GetProductCategoryStats\""
+    },
+    {
+      "file": "src/api/product/category.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/ProductCategory/${id}`",
+      "after": "`/ProductCategory/DeleteProductCategory?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/product/category.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/ProductCategory/${id}`",
+      "after": "`/ProductCategory/UpdateProductCategory?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/product/category.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/ProductCategory'",
+      "after": "\"/ProductCategory/CreateProductCategory\""
+    },
+    {
+      "file": "src/api/product/category.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/ProductCategory/${id}`",
+      "after": "`/ProductCategory/GetProductCategoryById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/product/category.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/ProductCategory'",
+      "after": "\"/ProductCategory/GetProductCategories\""
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Option/predefined'",
+      "after": "\"/Option/GetPredefinedOptions\""
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/ProductVariant/GetActiveVariantLiteProductsForOutput'",
+      "after": "\"/ProductVariant/GetActiveVariantLiteProductsForOutput\""
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/ProductVariant/GetActiveVariantLiteProductsForInventoryReceipt'",
+      "after": "\"/ProductVariant/GetActiveVariantLiteProductsForInventoryReceipt\""
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/Product/${id}`",
+      "after": "`/Product/DeleteProduct?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/Product/${id}`",
+      "after": "`/Product/UpdateProduct?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Product'",
+      "after": "\"/Product/CreateProduct\""
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/Product/${id}/for-manager`",
+      "after": "`/ProductVariant/GetVariantByIdForManager?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Product/export'",
+      "after": "\"/Product/ExportProducts\""
+    },
+    {
+      "file": "src/api/product/product.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Product/for-manager'",
+      "after": "\"/Product/GetProductsForManager\""
+    },
+    {
+      "file": "src/api/product/service-category.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/ProductCategory/for-manager'",
+      "after": "\"/ProductCategory/GetProductCategoriesForManager\""
+    },
+    {
+      "file": "src/api/product/technology.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/Technologies/${id}`",
+      "after": "`/Technologies/Delete?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/product/technology.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/Technologies/${id}`",
+      "after": "`/Technologies/Update?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/product/technology.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Technologies/categories'",
+      "after": "\"/Technologies/CreateCategory\""
+    },
+    {
+      "file": "src/api/product/technology.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Technologies'",
+      "after": "\"/Technologies/Create\""
+    },
+    {
+      "file": "src/api/product/technology.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Technologies/categories'",
+      "after": "\"/Technologies/GetCategories\""
+    },
+    {
+      "file": "src/api/product/technology.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Technologies'",
+      "after": "\"/Technologies/GetAll\""
+    },
+    {
+      "file": "src/api/purchase-invoice/purchase-invoice.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/purchaseinvoices'",
+      "after": "\"/PurchaseInvoices/Create\""
+    },
+    {
+      "file": "src/api/purchase-invoice/purchase-invoice.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/purchaseinvoices/${id}`",
+      "after": "`/PurchaseInvoices/GetById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/purchase-invoice/purchase-invoice.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/purchaseinvoices'",
+      "after": "\"/PurchaseInvoices/GetAll\""
+    },
+    {
+      "file": "src/api/sales/booking.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/Bookings/${id}`",
+      "after": "`/Bookings/Delete?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/booking.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/Bookings/${id}`",
+      "after": "`/Bookings/Update?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/booking.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Bookings'",
+      "after": "\"/Bookings/Create\""
+    },
+    {
+      "file": "src/api/sales/booking.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Bookings/confirm'",
+      "after": "\"/Bookings/Confirm\""
+    },
+    {
+      "file": "src/api/sales/booking.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Bookings'",
+      "after": "\"/Bookings/GetAll\""
+    },
+    {
+      "file": "src/api/sales/invoice.api.ts",
+      "method": "PATCH",
+      "before": "`/api/v1/Admin/invoices/${id}/status`",
+      "after": "`/AdminInvoices/UpdateInvoiceStatus?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/invoice.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/Admin/invoices/${id}`",
+      "after": "`/AdminInvoices/UpdateInvoice?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/invoice.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Admin/invoices'",
+      "after": "\"/AdminInvoices/CreateInvoice\""
+    },
+    {
+      "file": "src/api/sales/invoice.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/Admin/invoices/${id}`",
+      "after": "`/AdminInvoices/GetInvoiceDetail?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/invoice.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Admin/invoices'",
+      "after": "\"/AdminInvoices/GetInvoices\""
+    },
+    {
+      "file": "src/api/sales/invoice.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/client/invoices/${id}`",
+      "after": "`/Client/GetInvoiceDetail?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/invoice.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/client/invoices'",
+      "after": "\"/Client/GetMyInvoices\""
+    },
+    {
+      "file": "src/api/sales/quotation.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/ProductVariant/GetSupplierPricesForVariant'",
+      "after": "\"/ProductVariant/GetSupplierPricesForVariant\""
+    },
+    {
+      "file": "src/api/sales/repair-order.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/RepairOrders/complete'",
+      "after": "\"/RepairOrders/Complete\""
+    },
+    {
+      "file": "src/api/sales/repair-order.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/RepairOrders/issue-parts'",
+      "after": "\"/RepairOrders/IssueParts\""
+    },
+    {
+      "file": "src/api/sales/repair-order.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/RepairOrders/${id}`",
+      "after": "`/RepairOrders/Update?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/repair-order.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/RepairOrders'",
+      "after": "\"/RepairOrders/Create\""
+    },
+    {
+      "file": "src/api/sales/repair-order.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/RepairOrders/${id}`",
+      "after": "`/RepairOrders/GetDetail?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/repair-order.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/RepairOrders'",
+      "after": "\"/RepairOrders/GetList\""
+    },
+    {
+      "file": "src/api/sales/returns.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/sales/returns/${id}/process`",
+      "after": "`/Returns/ProcessReturnRequest?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/returns.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/sales/returns'",
+      "after": "\"/Returns/CreateReturnRequest\""
+    },
+    {
+      "file": "src/api/sales/returns.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/sales/returns/${id}`",
+      "after": "`/Returns/GetReturnRequestDetail?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/returns.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/sales/returns'",
+      "after": "\"/Returns/GetReturnRequests\""
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/contracts/sales/statistics'",
+      "after": "\"/SalesContracts/GetStatistics\""
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/contracts/sales/${contractId}/reject`",
+      "after": "`/SalesContracts/RejectSalesContract?id=${encodeURIComponent(contractId)}`"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/contracts/sales/${contractId}/approve`",
+      "after": "`/SalesContracts/ApproveSalesContract?id=${encodeURIComponent(contractId)}`"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/contracts/sales/${contractId}/submit-for-approval`",
+      "after": "`/SalesContracts/SubmitSalesContractForApproval?id=${encodeURIComponent(contractId)}`"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "method": "PATCH",
+      "before": "`/api/v1/contracts/sales/${contractId}/status`",
+      "after": "`/SalesContracts/UpdateSalesContractStatus?id=${encodeURIComponent(contractId)}`"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/contracts/sales/${contractId}/scanned-file`",
+      "after": "`/SalesContracts/UploadSalesContractScan?id=${encodeURIComponent(contractId)}`"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/contracts/sales/${id}`",
+      "after": "`/SalesContracts/DeleteSalesContract?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/contracts/sales/${id}`",
+      "after": "`/SalesContracts/UpdateSalesContract?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/contracts/sales'",
+      "after": "\"/SalesContracts/CreateSalesContract\""
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/contracts/sales/${id}`",
+      "after": "`/SalesContracts/GetSalesContractById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/sales-contract.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/contracts/sales'",
+      "after": "\"/SalesContracts/GetSalesContracts\""
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/SalesOrders/wards/${provinceId}`",
+      "after": "`/SalesOrders/GetWards?provinceId=${encodeURIComponent(provinceId)}`"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/SalesOrders/provinces'",
+      "after": "\"/SalesOrders/GetProvinces\""
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/Payment/${id}/link`",
+      "after": "`/Payment/GetPaymentLink?orderId=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/SalesOrders/${id}`",
+      "after": "`/SalesOrders/DeleteOutput?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "method": "PATCH",
+      "before": "'/api/v1/SalesOrders/status'",
+      "after": "\"/SalesOrders/UpdateManyOutputStatus\""
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "method": "PATCH",
+      "before": "`/api/v1/SalesOrders/${id}/status`",
+      "after": "`/SalesOrders/UpdateOutputStatus?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/SalesOrders/for-manager/${id}`",
+      "after": "`/SalesOrders/UpdateOutputForManager?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/SalesOrders/by-manager'",
+      "after": "\"/SalesOrders/CreateOutputForAdmin\""
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/SalesOrders/${id}/vehicle-assignment-requirements`",
+      "after": "`/SalesOrders/GetVehicleAssignmentRequirements?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/SalesOrders/vehicle-assignment-statuses'",
+      "after": "\"/SalesOrders/GetVehicleAssignmentStatuses\""
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/SalesOrders/locked-statuses'",
+      "after": "\"/SalesOrders/GetLockedStatuses\""
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/SalesOrders/transition-map'",
+      "after": "\"/SalesOrders/GetTransitionMap\""
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/SalesOrders/status-map'",
+      "after": "\"/SalesOrders/GetStatusMap\""
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/SalesOrders/status'",
+      "after": "\"/SalesOrders/GetOutputStatuses\""
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/SalesOrders/${id}/returnable-items`",
+      "after": "`/SalesOrders/GetReturnableOutputById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/SalesOrders/${id}`",
+      "after": "`/SalesOrders/GetOutputById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/service/complaint.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/statistics/customer-service-analytics'",
+      "after": "\"/Statistics/GetCustomerServiceAnalytics\""
+    },
+    {
+      "file": "src/api/service/complaint.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/statistics/customer-service-analytics'",
+      "after": "\"/Statistics/GetCustomerServiceAnalytics\""
+    },
+    {
+      "file": "src/api/service/warranty-claim.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/WarrantyClaims/${id}`",
+      "after": "`/WarrantyClaims/Delete?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/service/warranty-claim.api.ts",
+      "method": "PATCH",
+      "before": "`/api/v1/WarrantyClaims/${id}/status`",
+      "after": "`/WarrantyClaims/UpdateStatus?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/service/warranty-claim.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/WarrantyClaims'",
+      "after": "\"/WarrantyClaims/Create\""
+    },
+    {
+      "file": "src/api/service/warranty-claim.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/WarrantyClaims/vehicle/${vehicleId}/history`",
+      "after": "`/WarrantyClaims/GetHistoryByVehicle?vehicleId=${encodeURIComponent(vehicleId)}`"
+    },
+    {
+      "file": "src/api/service/warranty-claim.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/WarrantyClaims/${id}`",
+      "after": "`/WarrantyClaims/GetDetail?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/service/warranty-claim.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/WarrantyClaims'",
+      "after": "\"/WarrantyClaims/GetList\""
+    },
+    {
+      "file": "src/api/service/workshop-payment.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/WorkshopPayments/stats'",
+      "after": "\"/WorkshopPayments/GetStatistics\""
+    },
+    {
+      "file": "src/api/service/workshop-payment.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/WorkshopPayments/${id}`",
+      "after": "`/WorkshopPayments/Update?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/service/workshop-payment.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/WorkshopPayments'",
+      "after": "\"/WorkshopPayments/Create\""
+    },
+    {
+      "file": "src/api/service/workshop-payment.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/WorkshopPayments/${id}`",
+      "after": "`/WorkshopPayments/GetDetail?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/service/workshop-payment.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/WorkshopPayments'",
+      "after": "\"/WorkshopPayments/GetList\""
+    },
+    {
+      "file": "src/api/setting.api.ts",
+      "method": "PUT",
+      "before": "'/api/v1/Setting'",
+      "after": "\"/Setting/SetSettings\""
+    },
+    {
+      "file": "src/api/setting.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Setting'",
+      "after": "\"/Setting/GetAllSettings\""
+    },
+    {
+      "file": "src/api/storeChat/storeChat.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/store-chat-handoff/products/${productId}/variants`",
+      "after": "`/StoreChatHandoff/GetProductVariants?id=${encodeURIComponent(productId)}`"
+    },
+    {
+      "file": "src/api/storeChat/storeChat.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/store-chat-handoff/products/search'",
+      "after": "\"/StoreChatHandoff/SearchProducts\""
+    },
+    {
+      "file": "src/api/storeChat/storeChat.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/store-chat-handoff/sessions/${sessionId}`",
+      "after": "`/StoreChatHandoff/Delete?id=${encodeURIComponent(sessionId)}`"
+    },
+    {
+      "file": "src/api/storeChat/storeChat.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/store-chat-handoff/sessions/${sessionId}/release`",
+      "after": "`/StoreChatHandoff/Release?id=${encodeURIComponent(sessionId)}`"
+    },
+    {
+      "file": "src/api/storeChat/storeChat.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/store-chat-handoff/sessions/${sessionId}/history`",
+      "after": "`/StoreChatHandoff/GetFullHistory?id=${encodeURIComponent(sessionId)}`"
+    },
+    {
+      "file": "src/api/storeChat/storeChat.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/store-chat-handoff/sessions'",
+      "after": "\"/StoreChatHandoff/GetSessions\""
+    },
+    {
+      "file": "src/api/supplier/debt.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/DebtPayments/missing-proofs'",
+      "after": "\"/DebtPayments/GetDebtLogsMissingProofs\""
+    },
+    {
+      "file": "src/api/supplier/debt.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/DebtPayments/debt-logs/${logId}/proof-images`",
+      "after": "`/DebtPayments/UpdateDebtProofImages?id=${encodeURIComponent(logId)}`"
+    },
+    {
+      "file": "src/api/supplier/debt.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/DebtPayments/debt-logs/${logId}/proof-images`",
+      "after": "`/DebtPayments/GetDebtLogProofImages?id=${encodeURIComponent(logId)}`"
+    },
+    {
+      "file": "src/api/supplier/debt.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/DebtPayments/proof-image'",
+      "after": "\"/DebtPayments/UploadDebtProofImage\""
+    },
+    {
+      "file": "src/api/supplier/debt.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/DebtPayments/GetSupplierDebtLogs'",
+      "after": "\"/DebtPayments/GetSupplierDebtLogs\""
+    },
+    {
+      "file": "src/api/supplier/debt.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/DebtPayments/PaySupplierDebt'",
+      "after": "\"/DebtPayments/PaySupplierDebt\""
+    },
+    {
+      "file": "src/api/supplier/debt.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/DebtPayments/suppliers/export'",
+      "after": "\"/DebtPayments/ExportSupplierDebts\""
+    },
+    {
+      "file": "src/api/supplier/debt.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/DebtPayments/suppliers'",
+      "after": "\"/DebtPayments/GetSuppliersWithDebt\""
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/SupplierContracts/suppliers-for-select'",
+      "after": "\"/SupplierContracts/GetSuppliersForSelect\""
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/SupplierContracts/statistics'",
+      "after": "\"/SupplierContracts/GetSupplierContractStatistics\""
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/SupplierContracts/restore/${id}`",
+      "after": "`/SupplierContracts/RestoreSupplierContract?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/SupplierContracts/${id}`",
+      "after": "`/SupplierContracts/DeleteSupplierContract?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/SupplierContracts/${id}/file`",
+      "after": "`/SupplierContracts/UploadSupplierContractFile?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/SupplierContracts/${id}`",
+      "after": "`/SupplierContracts/UpdateSupplierContract?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/SupplierContracts/${id}`",
+      "after": "`/SupplierContracts/UpdateSupplierContract?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/SupplierContracts'",
+      "after": "\"/SupplierContracts/CreateSupplierContract\""
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/SupplierContracts/deleted'",
+      "after": "\"/SupplierContracts/GetDeletedSupplierContracts\""
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/SupplierContracts/${id}/audit-logs`",
+      "after": "`/SupplierContracts/GetSupplierContractAuditLogs?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/SupplierContracts/${id}`",
+      "after": "`/SupplierContracts/GetSupplierContractById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/supplier/supplier-contract.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/SupplierContracts'",
+      "after": "\"/SupplierContracts/GetSupplierContracts\""
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Supplier/deleted'",
+      "after": "\"/Supplier/GetDeletedSuppliers\""
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Supplier/import-template'",
+      "after": "\"/Supplier/GetImportTemplate\""
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Supplier/import'",
+      "after": "\"/Supplier/ImportSuppliers\""
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Supplier/export'",
+      "after": "\"/Supplier/ExportSuppliers\""
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Supplier/statistics'",
+      "after": "\"/Supplier/GetSupplierStatistics\""
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/Supplier/${supplierId}/purchase-history`",
+      "after": "`/Supplier/GetSupplierPurchaseHistory?id=${encodeURIComponent(supplierId)}`"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Supplier/partner-types'",
+      "after": "\"/Supplier/GetPartnerTypes\""
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "PATCH",
+      "before": "'/api/v1/Supplier/update-status-many'",
+      "after": "\"/Supplier/UpdateManySupplierStatus\""
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "PATCH",
+      "before": "`/api/v1/Supplier/${id}/status`",
+      "after": "`/Supplier/UpdateSupplierStatus?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Supplier/restore-many'",
+      "after": "\"/Supplier/RestoreSuppliers\""
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Supplier/clone-many'",
+      "after": "\"/Supplier/CloneManySuppliers\""
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "DELETE",
+      "before": "'/api/v1/Supplier/delete-many'",
+      "after": "\"/Supplier/DeleteSuppliers\""
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/Supplier/restore/${id}`",
+      "after": "`/Supplier/RestoreSupplier?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/Supplier/${id}`",
+      "after": "`/Supplier/DeleteSupplier?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/Supplier/${id}`",
+      "after": "`/Supplier/UpdateSupplier?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Supplier'",
+      "after": "\"/Supplier/CreateSupplier\""
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/Supplier/${id}`",
+      "after": "`/Supplier/GetSupplierById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/supplier/supplier.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Supplier'",
+      "after": "\"/Supplier/GetSuppliers\""
+    },
+    {
+      "file": "src/api/vehicle/vehicle.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Vehicle/portfolio'",
+      "after": "\"/Vehicle/GetPortfolio\""
+    },
+    {
+      "file": "src/api/vehicle/vehicle.api.ts",
+      "method": "PATCH",
+      "before": "`/api/v1/Vehicle/${id}/license-plate`",
+      "after": "`/Vehicle/UpdateLicensePlate?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/vehicle/vehicle.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Vehicle'",
+      "after": "\"/Vehicle/Create\""
+    },
+    {
+      "file": "src/api/vehicle/vehicle.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/Vehicle/${id}`",
+      "after": "`/Vehicle/GetById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/vehicle/vehicle.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Vehicle'",
+      "after": "\"/Vehicle/GetList\""
+    },
+    {
+      "file": "src/api/voucher.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/voucher/apply/${orderVoucherId}`",
+      "after": "`/Voucher/RemoveVoucher?orderVoucherId=${encodeURIComponent(orderVoucherId)}`"
+    },
+    {
+      "file": "src/api/voucher.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/voucher/apply'",
+      "after": "\"/Voucher/ApplyVoucher\""
+    },
+    {
+      "file": "src/api/voucher.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/voucher/validate'",
+      "after": "\"/Voucher/ValidateVoucher\""
+    },
+    {
+      "file": "src/api/voucher.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/voucher/code/${code}`",
+      "after": "`/Voucher/GetVoucherByCode?code=${encodeURIComponent(code)}`"
+    },
+    {
+      "file": "src/api/voucher.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/voucher/${id}`",
+      "after": "`/Voucher/GetVoucherById?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/voucher.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/voucher'",
+      "after": "\"/Voucher/GetVouchers\""
+    },
+    {
+      "file": "src/api/warranty/warranty-category.api.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/WarrantyTerms/${id}`",
+      "after": "`/WarrantyTerms/Delete?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/warranty/warranty-category.api.ts",
+      "method": "PUT",
+      "before": "`/api/v1/WarrantyTerms/${id}`",
+      "after": "`/WarrantyTerms/Update?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/warranty/warranty-category.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/WarrantyTerms'",
+      "after": "\"/WarrantyTerms/Create\""
+    },
+    {
+      "file": "src/api/warranty/warranty-category.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/WarrantyTerms/statistics'",
+      "after": "\"/WarrantyTerms/GetStatistics\""
+    },
+    {
+      "file": "src/api/warranty/warranty-category.api.ts",
+      "method": "GET",
+      "before": "`/api/v1/WarrantyTerms/${id}`",
+      "after": "`/WarrantyTerms/GetDetail?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/api/warranty/warranty-category.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/WarrantyTerms'",
+      "after": "\"/WarrantyTerms/GetList\""
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "method": "GET",
+      "before": "`/api/hr/commission-policies/${id}/audit-logs`",
+      "after": "`/CommissionPolicy/GetAuditLogs?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "method": "POST",
+      "before": "'/api/hr/commissions/approve-payroll'",
+      "after": "\"/Commission/ApprovePayroll\""
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "method": "GET",
+      "before": "'/api/hr/commissions/payroll-summary'",
+      "after": "\"/Commission/GetPayrollSummary\""
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "method": "POST",
+      "before": "'/api/hr/employees'",
+      "after": "\"/Employee/CreateEmployee\""
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "method": "PUT",
+      "before": "`/api/hr/employees/${id}`",
+      "after": "`/Employee/UpdateEmployee?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "method": "GET",
+      "before": "'/api/hr/employees'",
+      "after": "\"/Employee/GetEmployees\""
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "method": "DELETE",
+      "before": "`/api/hr/commission-policies/${id}`",
+      "after": "`/CommissionPolicy/DeletePolicy?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "method": "POST",
+      "before": "'/api/hr/commission-policies'",
+      "after": "\"/CommissionPolicy/CreatePolicy\""
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "method": "PUT",
+      "before": "`/api/hr/commission-policies/${id}`",
+      "after": "`/CommissionPolicy/UpdatePolicy?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "method": "GET",
+      "before": "'/api/hr/commission-policies'",
+      "after": "\"/CommissionPolicy/GetPolicies\""
+    },
+    {
+      "file": "src/application/store/hr.ts",
+      "method": "GET",
+      "before": "'/api/hr/commissions'",
+      "after": "\"/Commission/GetRecords\""
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Contacts/job-application'",
+      "after": "\"/Contacts/CreateJobApplication\""
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Contacts/feedback'",
+      "after": "\"/Contacts/CreateFeedback\""
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Contacts/support-request'",
+      "after": "\"/Contacts/CreateSupportRequest\""
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "method": "POST",
+      "before": "`/api/v1/Contacts/support-request/${id}/employee-rating`",
+      "after": "`/Contacts/RateSupportCustomer?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "method": "PATCH",
+      "before": "`/api/v1/Contacts/${id}/assign`",
+      "after": "`/Contacts/Assign?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "method": "PATCH",
+      "before": "'/api/v1/Contacts/internal-note'",
+      "after": "\"/Contacts/UpdateInternalNote\""
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "method": "POST",
+      "before": "'/api/v1/Contacts/reply'",
+      "after": "\"/Contacts/Reply\""
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "method": "PATCH",
+      "before": "`/api/v1/Contacts/${id}/status?contactType=${contactType}`",
+      "after": "`/Contacts/UpdateStatus?id=${encodeURIComponent(id)}&contactType=${contactType}`"
+    },
+    {
+      "file": "src/infrastructure/api/contact.api.ts",
+      "method": "GET",
+      "before": "'/api/v1/Contacts/paginated'",
+      "after": "\"/Contacts/GetPaginated\""
+    },
+    {
+      "file": "src/modules/Admin/view/contract/sales/contract-preview.vue",
+      "method": "POST",
+      "before": "`/api/v1/contracts/sales/${contractData.value.id}/scanned-file`",
+      "after": "`/SalesContracts/UploadSalesContractScan?id=${encodeURIComponent(contractData.value.id)}`"
+    },
+    {
+      "file": "src/modules/Order/view/order/contract/contract-preview.vue",
+      "method": "POST",
+      "before": "`/api/v1/contracts/sales/${contractData.value.id}/scanned-file`",
+      "after": "`/SalesContracts/UploadSalesContractScan?id=${encodeURIComponent(contractData.value.id)}`"
+    },
+    {
+      "file": "src/services/analytics.service.ts",
+      "method": "DELETE",
+      "before": "`/api/v1/expenses/${id}`",
+      "after": "`/Expense/Delete?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/services/analytics.service.ts",
+      "method": "PUT",
+      "before": "`/api/v1/expenses/${id}`",
+      "after": "`/Expense/Update?id=${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "src/services/analytics.service.ts",
+      "method": "POST",
+      "before": "`/api/v1/expenses`",
+      "after": "\"/Expense/Create\""
+    },
+    {
+      "file": "src/services/analytics.service.ts",
+      "method": "GET",
+      "before": "`/api/v1/expenses`",
+      "after": "\"/Expense/GetAll\""
+    },
+    {
+      "file": "src/services/analytics.service.ts",
+      "method": "GET",
+      "before": "`${API_BASE}/analytics/staff-performance`",
+      "after": "\"/Analytics/GetStaff\""
+    },
+    {
+      "file": "src/services/analytics.service.ts",
+      "method": "GET",
+      "before": "`${API_BASE}/analytics/pnl`",
+      "after": "\"/Analytics/GetPnl\""
+    },
+    {
+      "file": "src/services/analytics.service.ts",
+      "method": "GET",
+      "before": "`${API_BASE}/analytics/transactions/recent`",
+      "after": "\"/Analytics/GetRecentTransactions\""
+    },
+    {
+      "file": "src/services/analytics.service.ts",
+      "method": "GET",
+      "before": "`${API_BASE}/analytics/dashboard/summary`",
+      "after": "\"/Analytics/GetSummary\""
+    },
+    {
+      "file": "src/services/logistics.service.ts",
+      "method": "GET",
+      "before": "'/api/v1/logistics/dashboard'",
+      "after": "\"/Logistics/GetDashboard\""
+    }
+  ]
+}

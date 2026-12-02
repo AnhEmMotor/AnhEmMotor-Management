@@ -147,7 +147,12 @@ export class MenuProcessor {
         ? this.normalizeMenuPaths(item.children, fullPath)
         : item.children;
 
-      const redirect = item.redirect || this.resolveDefaultRedirect(children);
+      let redirect = item.redirect || this.resolveDefaultRedirect(children);
+      if (typeof redirect === 'string' && redirect.startsWith(fullPath + '/')) {
+        const exists = (routes: AppRouteRecord[]): boolean =>
+          routes.some((route) => route.path === redirect || exists(route.children || []));
+        if (!exists(children || [])) redirect = this.resolveDefaultRedirect(children);
+      }
 
       return {
         ...item,

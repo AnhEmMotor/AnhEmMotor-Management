@@ -15,12 +15,12 @@ export interface NewsCommentResponse {
 export const commentApi = {
   getAll() {
     return request.get<NewsCommentResponse[]>({
-      url: '/api/v1/news-comments',
+      url: '/NewsComments/GetAll',
     });
   },
   getByNewsId(newsId: number) {
     return request.get<NewsCommentResponse[]>({
-      url: `/api/v1/news-comments/news/${newsId}`,
+      url: `/NewsComments/GetByNewsId?newsId=${encodeURIComponent(newsId)}`,
     });
   },
 };

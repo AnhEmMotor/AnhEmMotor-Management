@@ -54,7 +54,7 @@ const fastEnterConfig: FastEnterConfig = {
       name: 'kỹthuậtchiếctrì',
       description: 'kỹthuậtchiếctrìvớihỏiđềngượchồi',
       icon: 'ri:user-location-line',
-      iconColor: '#ff6b6b',
+      iconColor: '#EA580C',
       enabled: true,
       order: 6,
       link: WEB_LINKS.COMMUNITY,

@@ -17,13 +17,13 @@ export interface Booking {
 export const BookingApi = {
   getList() {
     return request.get<Booking[]>({
-      url: '/api/v1/Bookings',
+      url: '/Bookings/GetAll',
     });
   },
 
   confirm(id: number) {
     return request.post<void>({
-      url: '/api/v1/Bookings/confirm',
+      url: '/Bookings/Confirm',
       data: { bookingId: id },
     });
   },
@@ -39,7 +39,7 @@ export const BookingApi = {
     bookingType: string;
   }) {
     return request.post<number>({
-      url: '/api/v1/Bookings',
+      url: '/Bookings/Create',
       data,
     });
   },
@@ -60,14 +60,14 @@ export const BookingApi = {
     }
   ) {
     return request.put<boolean>({
-      url: `/api/v1/Bookings/${id}`,
+      url: `/Bookings/Update?id=${encodeURIComponent(id)}`,
       data,
     });
   },
 
   delete(id: number) {
     return request.del<boolean>({
-      url: `/api/v1/Bookings/${id}`,
+      url: `/Bookings/Delete?id=${encodeURIComponent(id)}`,
     });
   },
 };

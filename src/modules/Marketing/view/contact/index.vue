@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { API_BASE_URL } from '@/config/endpoints';
+import { formatImageUrl } from '@/common/utils/image';
 
 import { ref, watch, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
@@ -185,12 +185,7 @@ const cvFileName = computed(() => {
   return cvFileUrl.value.split('/').pop() ?? cvFileUrl.value;
 });
 
-const getFullCvUrl = (url: string | undefined) => {
-  if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  const baseUrl = API_BASE_URL;
-  return `${baseUrl}/api/v1/MediaFile/view-image/${url}`;
-};
+const getFullCvUrl = (url: string | undefined) => formatImageUrl(url);
 
 const handleReply = async () => {
   if (!replyDraft.value.trim() || !contactStore.activeItem) return;

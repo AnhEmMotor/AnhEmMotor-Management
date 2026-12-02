@@ -2,16 +2,16 @@ import { formatDateOnly } from '@/common/utils/date';
 import request from '@/common/utils/http';
 
 enum Api {
-  PublicConfig = '/api/v1/analytics/public-config',
-  Overview = '/api/v1/analytics/overview',
-  Daily = '/api/v1/analytics/daily',
-  Sources = '/api/v1/analytics/sources',
-  Pages = '/api/v1/analytics/pages',
-  PageTitles = '/api/v1/analytics/pages/titles',
-  OperatingSystems = '/api/v1/analytics/operating-systems',
-  Browsers = '/api/v1/analytics/browsers',
-  Devices = '/api/v1/analytics/devices',
-  Realtime = '/api/v1/analytics/realtime',
+  PublicConfig = '/GoogleAnalytics/GetPublicConfig',
+  Overview = '/GoogleAnalytics/GetOverview',
+  Daily = '/GoogleAnalytics/GetDailySeries',
+  Sources = '/GoogleAnalytics/GetTopSources',
+  Pages = '/GoogleAnalytics/GetTopPages',
+  PageTitles = '/GoogleAnalytics/GetTopPageTitles',
+  OperatingSystems = '/GoogleAnalytics/GetOperatingSystemBreakdown',
+  Browsers = '/GoogleAnalytics/GetBrowserBreakdown',
+  Devices = '/GoogleAnalytics/GetDeviceBreakdown',
+  Realtime = '/GoogleAnalytics/GetRealtime',
 }
 
 export interface Ga4PublicConfig {

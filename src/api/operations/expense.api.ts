@@ -14,7 +14,7 @@ export interface ExpenseResponse {
 export const expenseApi = {
   getAll() {
     return request.get<ExpenseResponse[]>({
-      url: '/api/v1/expenses',
+      url: '/Expense/GetAll',
     });
   },
 };

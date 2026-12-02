@@ -3,10 +3,16 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --art-color: #000;
+  --brand-primary: #14283f;
+  --brand-secondary: #24496b;
+  --brand-accent: #ea580c;
+  --brand-action: #c2410c;
+  --brand-background: #f5f7fa;
+  --main-color: var(--brand-accent);
+  --art-color: var(--brand-primary);
   --theme-color: var(--main-color);
-  --art-primary: oklch(70% 0.23 260deg);
-  --art-secondary: oklch(72% 0.19 231.6deg);
+  --art-primary: var(--brand-primary);
+  --art-secondary: var(--brand-secondary);
   --art-error: oklch(73% 0.15 25.3deg);
   --art-info: oklch(58% 0.03 254.1deg);
   --art-success: oklch(78% 0.17 166.1deg);
@@ -18,13 +24,13 @@
   --art-gray-400: #dbdfe1;
   --art-gray-500: #949eb7;
   --art-gray-600: #7987a1;
-  --art-gray-700: #4d5875;
-  --art-gray-800: #383853;
-  --art-gray-900: #323251;
-  --art-card-border: rgb(0 0 0 / 8%);
+  --art-gray-700: #24496b;
+  --art-gray-800: #24496b;
+  --art-gray-900: #14283f;
+  --art-card-border: #dfe7ef;
   --default-border: #e2e8ee;
   --default-border-dashed: #dbdfe9;
-  --default-bg-color: #fafbfc;
+  --default-bg-color: var(--brand-background);
   --default-box-color: #fff;
   --art-hover-color: #edeff0;
   --art-active-color: #f2f4f5;
@@ -60,6 +66,9 @@ html.dark {
   --color-el-active-color: var(--art-active-color);
   --color-primary: var(--art-primary);
   --color-secondary: var(--art-secondary);
+  --color-accent: var(--brand-accent);
+  --color-action: var(--brand-action);
+  --color-background: var(--brand-background);
   --color-error: var(--art-error);
   --color-info: var(--art-info);
   --color-success: var(--art-success);

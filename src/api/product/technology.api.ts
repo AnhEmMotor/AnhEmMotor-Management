@@ -4,14 +4,14 @@ import type { Technology } from '@/domain/product/technology.types';
 export const TechnologyApi = {
   getList: (params?: { category_id?: number; brand_id?: number }) => {
     return request.get<Technology[]>({
-      url: '/api/v1/Technologies',
+      url: '/Technologies/GetAll',
       params,
     });
   },
 
   getCategories: () => {
     return request.get<any[]>({
-      url: '/api/v1/Technologies/categories',
+      url: '/Technologies/GetCategories',
     });
   },
 
@@ -24,14 +24,14 @@ export const TechnologyApi = {
     defaultImageUrl?: string;
   }) => {
     return request.post<Technology>({
-      url: '/api/v1/Technologies',
+      url: '/Technologies/Create',
       data,
     });
   },
 
   createCategory: (data: { name: string }) => {
     return request.post<any>({
-      url: '/api/v1/Technologies/categories',
+      url: '/Technologies/CreateCategory',
       data,
     });
   },
@@ -49,14 +49,14 @@ export const TechnologyApi = {
     }
   ) => {
     return request.put<Technology>({
-      url: `/api/v1/Technologies/${id}`,
+      url: `/Technologies/Update?id=${encodeURIComponent(id)}`,
       data,
     });
   },
 
   delete: (id: number) => {
     return request.del({
-      url: `/api/v1/Technologies/${id}`,
+      url: `/Technologies/Delete?id=${encodeURIComponent(id)}`,
     });
   },
 };

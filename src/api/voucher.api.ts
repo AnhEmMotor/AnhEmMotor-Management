@@ -9,31 +9,35 @@ import type {
 export const VoucherApi = {
   getList(params?: any) {
     return request.get<{ items: VoucherItem[]; totalCount: number }>({
-      url: '/api/v1/voucher',
+      url: '/Voucher/GetVouchers',
       params,
     });
   },
   getById(id: number) {
-    return request.get<VoucherItem>({ url: `/api/v1/voucher/${id}` });
+    return request.get<VoucherItem>({
+      url: `/Voucher/GetVoucherById?id=${encodeURIComponent(id)}`,
+    });
   },
   getByCode(code: string) {
-    return request.get<VoucherItem>({ url: `/api/v1/voucher/code/${code}` });
+    return request.get<VoucherItem>({
+      url: `/Voucher/GetVoucherByCode?code=${encodeURIComponent(code)}`,
+    });
   },
   validate(voucherId: number, outputId?: number, orderTotal?: number) {
     return request.post<VoucherValidateResponse>({
-      url: '/api/v1/voucher/validate',
+      url: '/Voucher/ValidateVoucher',
       data: { voucherId, outputId, orderTotal },
     });
   },
   apply(voucherId: number, outputId: number) {
     return request.post<OrderVoucherApplyResult>({
-      url: '/api/v1/voucher/apply',
+      url: '/Voucher/ApplyVoucher',
       data: { voucherId, outputId },
     });
   },
   remove(orderVoucherId: number) {
     return request.del<OrderVoucherRemoveResult>({
-      url: `/api/v1/voucher/apply/${orderVoucherId}`,
+      url: `/Voucher/RemoveVoucher?orderVoucherId=${encodeURIComponent(orderVoucherId)}`,
     });
   },
 };

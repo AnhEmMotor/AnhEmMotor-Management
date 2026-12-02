@@ -30,29 +30,29 @@ export interface EmployeeUpsertRequest {
 export const EmployeeApi = {
   getList() {
     return request.get<EmployeeResponse[]>({
-      url: '/api/v1/hr/employees',
+      url: '/Employee/GetEmployees',
     });
   },
   getById(id: number) {
     return request.get<EmployeeResponse>({
-      url: `/api/v1/hr/employees/${id}`,
+      url: `/Employee/GetEmployeeById?id=${encodeURIComponent(id)}`,
     });
   },
   create(data: EmployeeUpsertRequest) {
     return request.post<number>({
-      url: '/api/v1/hr/employees',
+      url: '/Employee/CreateEmployee',
       data,
     });
   },
   update(id: number, data: EmployeeUpsertRequest) {
     return request.put<number>({
-      url: `/api/v1/hr/employees/${id}`,
+      url: `/Employee/UpdateEmployee?id=${encodeURIComponent(id)}`,
       data,
     });
   },
   delete(id: number) {
     return request.del<number>({
-      url: `/api/v1/hr/employees/${id}`,
+      url: `/Employee/DeleteEmployee?id=${encodeURIComponent(id)}`,
     });
   },
 };

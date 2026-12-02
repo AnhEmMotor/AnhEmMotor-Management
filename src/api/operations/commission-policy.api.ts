@@ -18,29 +18,29 @@ export interface CommissionPolicyResponse {
 export const commissionPolicyApi = {
   getAll() {
     return request.get<CommissionPolicyResponse[]>({
-      url: '/api/v1/hr/commission-policies',
+      url: '/CommissionPolicy/GetPolicies',
     });
   },
   getById(id: number) {
     return request.get<CommissionPolicyResponse>({
-      url: `/api/v1/hr/commission-policies/${id}`,
+      url: `/CommissionPolicy/GetPolicyById?id=${encodeURIComponent(id)}`,
     });
   },
   create(data: Partial<CommissionPolicyResponse>) {
     return request.post<CommissionPolicyResponse>({
-      url: '/api/v1/hr/commission-policies',
+      url: '/CommissionPolicy/CreatePolicy',
       data,
     });
   },
   update(id: number, data: Partial<CommissionPolicyResponse>) {
     return request.put<CommissionPolicyResponse>({
-      url: `/api/v1/hr/commission-policies/${id}`,
+      url: `/CommissionPolicy/UpdatePolicy?id=${encodeURIComponent(id)}`,
       data,
     });
   },
   delete(id: number) {
     return request.del({
-      url: `/api/v1/hr/commission-policies/${id}`,
+      url: `/CommissionPolicy/DeletePolicy?id=${encodeURIComponent(id)}`,
     });
   },
 };

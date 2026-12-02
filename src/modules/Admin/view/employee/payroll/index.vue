@@ -278,8 +278,8 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .hr-payroll-container {
-  --payroll-red: #e84a4a;
-  --payroll-red-dark: #c53a3a;
+  --payroll-red: #EA580C;
+  --payroll-red-dark: #C2410C;
   --payroll-red-soft: color-mix(in srgb, var(--payroll-red) 10%, transparent);
 
   display: flex;
@@ -505,7 +505,7 @@ onMounted(() => {
 }
 
 .payroll-approve-all:not(:disabled):hover {
-  box-shadow: 0 8px 18px rgb(232 74 74 / 22%);
+  box-shadow: 0 8px 18px rgb(234 88 12 / 22%);
   transform: translateY(-1px);
 }
 

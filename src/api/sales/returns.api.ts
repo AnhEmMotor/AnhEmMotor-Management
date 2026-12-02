@@ -9,14 +9,14 @@ import type {
 
 export function getReturnRequests(params?: any) {
   return request.get<ReturnRequestListResponse>({
-    url: '/api/v1/sales/returns',
+    url: '/Returns/GetReturnRequests',
     params,
   });
 }
 
 export function getReturnRequestDetail(id: number) {
   return request.get<ReturnRequestDetail>({
-    url: `/api/v1/sales/returns/${id}`,
+    url: `/Returns/GetReturnRequestDetail?id=${encodeURIComponent(id)}`,
   });
 }
 
@@ -29,7 +29,7 @@ export interface ProcessReturnRequest {
 
 export function createReturnRequest(data: CreateReturnRequestCommand) {
   return request.post<ReturnRequestDetail>({
-    url: '/api/v1/sales/returns',
+    url: '/Returns/CreateReturnRequest',
     data,
   });
 }
@@ -43,7 +43,7 @@ export function createCancelRequest(data: CreateCancelRequestCommand) {
 
 export function processReturnRequest(id: number, data: ProcessReturnRequest) {
   return request.put<ReturnRequestDetail>({
-    url: `/api/v1/sales/returns/${id}/process`,
+    url: `/Returns/ProcessReturnRequest?id=${encodeURIComponent(id)}`,
     data,
   });
 }

@@ -668,7 +668,7 @@ watch(
                     v-model="formData.description"
                     height="400px"
                     :upload-config="{
-                      server: `${VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT}/api/v1/product/images/content`,
+                      server: `${VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT}/Product/UploadContentImage`,
                       isCustomUpload: true,
                     }"
                     placeholder="Nhập mô tả chi tiết..."

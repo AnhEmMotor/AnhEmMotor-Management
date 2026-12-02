@@ -6,7 +6,7 @@ export const LogisticsService = {
   ...LogisticsApis,
   async getDashboard(range: string): Promise<LogisticsDashboardResponse> {
     const res = await request.get<LogisticsDashboardResponse>({
-      url: '/api/v1/logistics/dashboard',
+      url: '/Logistics/GetDashboard',
       params: { range },
     });
     return (res as any).data || res;

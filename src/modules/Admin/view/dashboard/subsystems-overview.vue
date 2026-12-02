@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, watch } from 'vue';
+import { reactive, computed, watchEffect } from 'vue';
 import { RouterLink } from 'vue-router';
 import {
-  fetchWorkshopDashboardOverview,
-  fetchWarehouseOverview,
-  fetchCustomerAnalytics,
-  fetchDashboardKpis,
-  fetchDashboardStats,
-} from '@/api/dashboard.api';
+  useWorkshopOverviewQuery,
+  useWarehouseOverviewQuery,
+  useCustomerAnalyticsQuery,
+  useDashboardKpisQuery,
+  useDashboardStatsQuery,
+} from '@/queries/dashboard.query';
 
 const props = defineProps<{ timeFilter?: string }>();
 
@@ -31,8 +31,8 @@ const customerData = reactive({
 });
 
 const customColors = [
-  { color: '#f59e0b', percentage: 40 },
-  { color: '#3b82f6', percentage: 70 },
+  { color: '#EA580C', percentage: 40 },
+  { color: '#24496B', percentage: 70 },
   { color: '#10b981', percentage: 100 },
 ];
 
@@ -42,58 +42,55 @@ const completionRate = computed(() => {
   return Math.min(100, Math.max(0, rate));
 });
 
-async function loadData() {
-  try {
-    const [workshop, warehouse, customer, kpis, stats] = await Promise.all([
-      fetchWorkshopDashboardOverview().catch(() => null),
-      fetchWarehouseOverview().catch(() => null),
-      fetchCustomerAnalytics().catch(() => null),
-      fetchDashboardKpis(props.timeFilter).catch(() => null),
-      fetchDashboardStats().catch(() => null),
-    ]);
+const workshopQuery = useWorkshopOverviewQuery();
+const warehouseQuery = useWarehouseOverviewQuery();
+const customerQuery = useCustomerAnalyticsQuery();
+const kpisQuery = useDashboardKpisQuery(() => props.timeFilter);
+const statsQuery = useDashboardStatsQuery();
 
-    const apptCard = kpis?.cards?.find(
-      (c: any) => c.label.toLowerCase().includes('hẹn') || c.label.toLowerCase().includes('lịch')
-    );
-    const apptCount = apptCard ? Number(apptCard.value) : (workshop?.totalAppointments ?? 6);
+watchEffect(() => {
+  const workshop = workshopQuery.data.value;
+  const warehouse = warehouseQuery.data.value;
+  const customer = customerQuery.data.value;
+  const kpis = kpisQuery.data.value;
+  const stats = statsQuery.data.value;
 
-    if (workshop) {
-      workshopData.totalTickets =
-        workshop.totalTickets && workshop.totalTickets > 0 ? workshop.totalTickets : apptCount;
-      workshopData.inProgressTickets = workshop.inProgressTickets ?? 0;
-      workshopData.completedTickets = workshop.completedTickets ?? (apptCount > 0 ? apptCount : 0);
-      workshopData.todayAppointments =
-        workshop.todayAppointments && workshop.todayAppointments > 0
-          ? workshop.todayAppointments
-          : apptCount;
-    }
+  const apptCard = kpis?.cards?.find(
+    (c: any) => c.label.toLowerCase().includes('hẹn') || c.label.toLowerCase().includes('lịch')
+  );
+  const apptCount = apptCard ? Number(apptCard.value) : (workshop?.totalAppointments ?? 6);
 
-    if (warehouse) {
-      warehouseData.totalVehicles = warehouse.summary?.totalStock ?? 0;
-      warehouseData.lowStockCount = warehouse.summary?.lowStockCount ?? 0;
-      warehouseData.totalParts = warehouse.warehouseTableData?.length ?? 0;
-    }
-    if (stats?.currentInventoryCount !== undefined && stats.currentInventoryCount > 0) {
-      warehouseData.totalVehicles = stats.currentInventoryCount;
-    }
-    if (kpis?.alerts?.inventory) {
-      const alertLow =
-        (kpis.alerts.inventory.lowStockVehicles ?? 0) + (kpis.alerts.inventory.lowStockParts ?? 0);
-      if (alertLow > 0) warehouseData.lowStockCount = alertLow;
-    }
-
-    if (customer?.kpi) {
-      customerData.totalLeads = customer.kpi.totalLeads ?? 0;
-      customerData.hotLeads = customer.kpi.hotLeads ?? 0;
-      customerData.newCustomers = customer.kpi.newCustomers ?? 0;
-    }
-  } catch (e) {
-    console.error('Failed to load subsystems data:', e);
+  if (workshop) {
+    workshopData.totalTickets =
+      workshop.totalTickets && workshop.totalTickets > 0 ? workshop.totalTickets : apptCount;
+    workshopData.inProgressTickets = workshop.inProgressTickets ?? 0;
+    workshopData.completedTickets = workshop.completedTickets ?? (apptCount > 0 ? apptCount : 0);
+    workshopData.todayAppointments =
+      workshop.todayAppointments && workshop.todayAppointments > 0
+        ? workshop.todayAppointments
+        : apptCount;
   }
-}
 
-onMounted(loadData);
-watch(() => props.timeFilter, loadData);
+  if (warehouse) {
+    warehouseData.totalVehicles = warehouse.summary?.totalStock ?? 0;
+    warehouseData.lowStockCount = warehouse.summary?.lowStockCount ?? 0;
+    warehouseData.totalParts = warehouse.warehouseTableData?.length ?? 0;
+  }
+  if (stats?.currentInventoryCount !== undefined && stats.currentInventoryCount > 0) {
+    warehouseData.totalVehicles = stats.currentInventoryCount;
+  }
+  if (kpis?.alerts?.inventory) {
+    const alertLow =
+      (kpis.alerts.inventory.lowStockVehicles ?? 0) + (kpis.alerts.inventory.lowStockParts ?? 0);
+    if (alertLow > 0) warehouseData.lowStockCount = alertLow;
+  }
+
+  if (customer?.kpi) {
+    customerData.totalLeads = customer.kpi.totalLeads ?? 0;
+    customerData.hotLeads = customer.kpi.hotLeads ?? 0;
+    customerData.newCustomers = customer.kpi.newCustomers ?? 0;
+  }
+});
 </script>
 
 <template>
@@ -302,18 +299,18 @@ watch(() => props.timeFilter, loadData);
   flex-shrink: 0;
 
   &--purple {
-    background: rgb(139 92 246 / 12%);
-    color: #8b5cf6;
+    background: rgb(36 73 107 / 12%);
+    color: #24496b;
   }
 
   &--orange {
-    background: rgb(245 158 11 / 12%);
-    color: #f59e0b;
+    background: rgb(234 88 12 / 12%);
+    color: #ea580c;
   }
 
   &--pink {
-    background: rgb(236 72 153 / 12%);
-    color: #ec4899;
+    background: rgb(36 73 107 / 12%);
+    color: #24496b;
   }
 }
 
@@ -422,7 +419,7 @@ watch(() => props.timeFilter, loadData);
   }
 
   &--orange {
-    background: #f59e0b;
+    background: #ea580c;
   }
 
   &--red {

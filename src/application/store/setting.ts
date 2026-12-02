@@ -21,15 +21,13 @@ export const useSettingStore = defineStore(
           parsed.menuOpenWidth = 260;
           changed = true;
         }
-        if (parsed.systemThemeColor === '#5D87FF') {
-          parsed.systemThemeColor = '#E84A4A';
-          changed = true;
-        }
         if (changed) {
           localStorage.setItem('setting', JSON.stringify(parsed));
         }
       }
     } catch (e) {}
+
+    const brandPaletteVersion = ref(0);
 
     const menuType = ref(SETTING_DEFAULT_CONFIG.menuType);
 
@@ -235,6 +233,7 @@ export const useSettingStore = defineStore(
     };
 
     return {
+      brandPaletteVersion,
       menuType,
       menuOpenWidth,
       systemThemeType,

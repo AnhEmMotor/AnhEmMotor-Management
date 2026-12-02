@@ -269,7 +269,7 @@ const customUploadRequest = async (options: UploadRequestOptions) => {
     const uploadError = Object.assign(new Error('Sales contract scan upload failed'), {
       status: 0,
       method: 'POST',
-      url: `/api/v1/contracts/sales/${contractData.value.id}/scanned-file`,
+      url: `/SalesContracts/UploadSalesContractScan?id=${encodeURIComponent(contractData.value.id)}`,
     });
     options.onError(uploadError as Parameters<typeof options.onError>[0]);
   } finally {
@@ -854,15 +854,15 @@ const formatDate = (dateString: string) => {
 }
 
 .bg-report-red {
-  background-color: #e84a4a !important;
+  background-color: #ea580c !important;
 }
 
 .text-report-red {
-  color: #ff6b6b !important;
+  color: #ea580c !important;
 }
 
 .border-report-red {
-  border-color: #e84a4a !important;
+  border-color: #ea580c !important;
 }
 
 .bg-report-gray {
@@ -874,7 +874,7 @@ const formatDate = (dateString: string) => {
 }
 
 .pipeline-track-active {
-  background-color: #e84a4a;
+  background-color: #ea580c;
 }
 
 .step-circle {
@@ -884,15 +884,15 @@ const formatDate = (dateString: string) => {
 
   &.step-circle--done {
     background-color: var(--el-fill-color-blank);
-    border-color: #e84a4a;
-    color: #e84a4a;
+    border-color: #ea580c;
+    color: #ea580c;
   }
 
   &.step-circle--active {
-    background-color: #e84a4a;
-    border-color: #e84a4a;
+    background-color: #ea580c;
+    border-color: #ea580c;
     color: #fff;
-    box-shadow: 0 0 0 3px rgb(232 74 74 / 25%);
+    box-shadow: 0 0 0 3px rgb(234 88 12 / 25%);
   }
 
   &.step-circle--pending {
@@ -1014,7 +1014,7 @@ const formatDate = (dateString: string) => {
 }
 
 :global(html.dark .contract-preview-container .step-circle--done) {
-  color: #ff6b6b;
+  color: #ea580c;
   background-color: #1e2028;
 }
 

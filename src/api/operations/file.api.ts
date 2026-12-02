@@ -6,7 +6,7 @@ export const FileApi = {
     formData.append('file', file);
 
     return request.post<any>({
-      url: '/api/v1/MediaFile/product/upload',
+      url: '/MediaFile/UploadProductImage',
       data: formData,
       headers: {
         'Content-Type': 'multipart/form-data',
@@ -19,7 +19,7 @@ export const FileApi = {
     formData.append('file', file);
 
     return request.post<any>({
-      url: '/api/v1/MediaFile/news/upload',
+      url: '/MediaFile/UploadNewsImage',
       data: formData,
       headers: {
         'Content-Type': 'multipart/form-data',
@@ -32,7 +32,7 @@ export const FileApi = {
     formData.append('file', file);
 
     return request.post<any>({
-      url: '/api/v1/MediaFile/banner/upload',
+      url: '/MediaFile/UploadBannerImage',
       data: formData,
       headers: {
         'Content-Type': 'multipart/form-data',
@@ -45,7 +45,7 @@ export const FileApi = {
     formData.append('file', file);
 
     return request.post<any>({
-      url: `/api/v1/MediaFile/manual/upload?targetFileName=${targetFileName}`,
+      url: `/MediaFile/UploadManualImage?targetFileName=${targetFileName}`,
       data: formData,
       headers: {
         'Content-Type': 'multipart/form-data',

@@ -9,7 +9,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 async function requestAccessToken(): Promise<string> {
   const response = await axios.post<unknown>(
-    `${API_BASE_URL}/api/v1/auth/refresh-token`,
+    `${API_BASE_URL}/Auth/RefreshToken`,
     {},
     {
       withCredentials: import.meta.env.VITE_WITH_CREDENTIALS !== 'false',

@@ -67,8 +67,9 @@ export const QuotationApi = {
 
   getApprovedPrices(variantId: number, colorId?: number) {
     return request.get<PurchaseRequestQuotedPriceResponse[]>({
-      url: `/api/v1/Product/variant/${variantId}/supplier-prices`,
+      url: '/ProductVariant/GetSupplierPricesForVariant',
       params: {
+        variantId,
         colorId,
       },
     });

@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { reactive, onMounted, watch } from 'vue';
-import { fetchDashboardKpis, fetchDashboardStats } from '@/api/dashboard.api';
-import { fetchGetUserList } from '@/api/auth/system-manage.api';
+import { reactive, watchEffect } from 'vue';
 import type { DashboardKpisCard } from '@/api/dashboard.api';
+import {
+  useDashboardKpisQuery,
+  useDashboardStatsQuery,
+  useUserCountQuery,
+} from '@/queries/dashboard.query';
 
 const props = defineProps<{ timeFilter?: string }>();
 
@@ -34,38 +37,34 @@ function itemMatches(card: DashboardKpisCard, key: string): boolean {
   return false;
 }
 
-async function load() {
-  try {
-    const userRes = await fetchGetUserList({ Page: 1, PageSize: 1 });
+const userCountQuery = useUserCountQuery();
+const kpisQuery = useDashboardKpisQuery(() => props.timeFilter);
+const statsQuery = useDashboardStatsQuery();
+
+watchEffect(() => {
+  const userRes = userCountQuery.data.value;
+  if (userRes) {
     const totalUsers =
       (userRes as typeof userRes & { totalCount?: number }).totalCount ?? userRes.total;
     if (typeof totalUsers === 'number') {
       list[0].num = fmt(totalUsers);
     }
-  } catch (e) {
-    console.error('Lỗi khi lấy tổng tài khoản', e);
   }
 
-  try {
-    const kpis = await fetchDashboardKpis(props.timeFilter);
-    const kpisCards = kpis?.cards ?? [];
-    for (let i = 1; i < list.length; i++) {
-      const candidate = kpisCards.find((c) => itemMatches(c, list[i].name));
-      if (candidate) list[i].num = fmt(Number(candidate.value));
-    }
+  const kpisCards = kpisQuery.data.value?.cards ?? [];
+  for (let i = 1; i < list.length; i++) {
+    const candidate = kpisCards.find((c) => itemMatches(c, list[i].name));
+    if (candidate) list[i].num = fmt(Number(candidate.value));
+  }
 
-    try {
-      const stats = await fetchDashboardStats();
-      if (list[2].num === '---' || list[2].num === '0')
-        list[2].num = fmt(stats.newCustomersCount ?? 0);
-      if (list[3].num === '---' || list[3].num === '0')
-        list[3].num = fmt(stats.pendingOrdersCount ?? 0);
-    } catch {}
-  } catch {}
-}
-
-onMounted(load);
-watch(() => props.timeFilter, load);
+  const stats = statsQuery.data.value;
+  if (stats) {
+    if (list[2].num === '---' || list[2].num === '0')
+      list[2].num = fmt(stats.newCustomersCount ?? 0);
+    if (list[3].num === '---' || list[3].num === '0')
+      list[3].num = fmt(stats.pendingOrdersCount ?? 0);
+  }
+});
 </script>
 
 <template>
@@ -137,8 +136,8 @@ watch(() => props.timeFilter, load);
   flex-shrink: 0;
 
   &--amber {
-    background: rgb(245 158 11 / 12%);
-    color: #f59e0b;
+    background: rgb(234 88 12 / 12%);
+    color: #ea580c;
   }
 }
 
@@ -189,13 +188,13 @@ watch(() => props.timeFilter, load);
     flex-shrink: 0;
 
     .customer-stat--amber & {
-      background: rgb(245 158 11 / 12%);
-      color: #f59e0b;
+      background: rgb(234 88 12 / 12%);
+      color: #ea580c;
     }
 
     .customer-stat--blue & {
-      background: rgb(59 130 246 / 12%);
-      color: #3b82f6;
+      background: rgb(36 73 107 / 12%);
+      color: #24496b;
     }
 
     .customer-stat--green & {

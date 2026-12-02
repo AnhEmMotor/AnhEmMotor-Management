@@ -311,7 +311,7 @@ function renderCharts() {
             data: statusData.value.map((item) => item.value),
             barMaxWidth: 34,
             itemStyle: {
-              color: '#e84a4a',
+              color: '#EA580C',
               borderRadius: [0, 6, 6, 0],
             },
             label: {
@@ -366,7 +366,7 @@ function renderCharts() {
             },
           },
         ],
-        color: ['#f59e0b', '#e84a4a', '#3b82f6', '#22c55e', '#8b5cf6'],
+        color: ['#f59e0b', '#EA580C', '#3b82f6', '#22c55e', '#8b5cf6'],
       },
       true
     );
@@ -413,7 +413,7 @@ function renderCharts() {
             },
           },
         ],
-        color: ['#3b82f6', '#22c55e', '#f59e0b', '#e84a4a', '#8b5cf6'],
+        color: ['#3b82f6', '#22c55e', '#f59e0b', '#EA580C', '#8b5cf6'],
       },
       true
     );

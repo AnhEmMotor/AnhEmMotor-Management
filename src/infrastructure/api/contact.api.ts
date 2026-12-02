@@ -21,49 +21,49 @@ export const ContactApi = {
     pageSize?: number;
   }) {
     return request.get<PaginatedContactResponse>({
-      url: '/api/v1/Contacts/paginated',
+      url: '/Contacts/GetPaginated',
       params,
     });
   },
   updateStatus(id: number, contactType: string, data: Contact.UpdateStatusRequest) {
     return request.patch<void>({
-      url: `/api/v1/Contacts/${id}/status?contactType=${contactType}`,
+      url: `/Contacts/UpdateStatus?id=${encodeURIComponent(id)}&contactType=${contactType}`,
       data,
     });
   },
   reply(data: Contact.CreateReplyPayload) {
-    return request.post<void>({ url: '/api/v1/Contacts/reply', data });
+    return request.post<void>({ url: '/Contacts/Reply', data });
   },
   updateInternalNote(data: Contact.UpdateInternalNotePayload) {
-    return request.patch<void>({ url: '/api/v1/Contacts/internal-note', data });
+    return request.patch<void>({ url: '/Contacts/UpdateInternalNote', data });
   },
   assign(id: number, assignedUserId: string | null) {
     return request.patch<void>({
-      url: `/api/v1/Contacts/${id}/assign`,
+      url: `/Contacts/Assign?id=${encodeURIComponent(id)}`,
       data: { assignedUserId },
     });
   },
   rateCustomer(id: number, data: Contact.SupportRatingPayload) {
     return request.post<void>({
-      url: `/api/v1/Contacts/support-request/${id}/employee-rating`,
+      url: `/Contacts/RateSupportCustomer?id=${encodeURIComponent(id)}`,
       data,
     });
   },
   createSupportRequest(data: Contact.CreateSupportRequestPayload) {
     return request.post<Contact.CreateSupportRequestResponse>({
-      url: '/api/v1/Contacts/support-request',
+      url: '/Contacts/CreateSupportRequest',
       data: { request: data },
     });
   },
   createFeedback(data: Contact.CreateFeedbackPayload) {
     return request.post<number>({
-      url: '/api/v1/Contacts/feedback',
+      url: '/Contacts/CreateFeedback',
       data: { request: data },
     });
   },
   createJobApplication(data: Contact.CreateJobApplicationPayload) {
     return request.post<number>({
-      url: '/api/v1/Contacts/job-application',
+      url: '/Contacts/CreateJobApplication',
       data: { request: data },
     });
   },

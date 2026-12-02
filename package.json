@@ -20,6 +20,8 @@
     "type-check": "vue-tsc --noEmit",
     "lint:style": "stylelint \"src/**/*.{vue,css,scss}\"",
     "format:check": "prettier --check src/",
+    "test:api-transport": "node scripts/test-api-transport.mjs",
+    "audit:api": "node scripts/audit-api-routes.mjs",
     "audit:standards": "node scripts/audit-coding-standards.mjs"
   },
   "config": {

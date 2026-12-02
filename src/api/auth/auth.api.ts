@@ -2,47 +2,47 @@ import request from '@/common/utils/http';
 
 export function fetchLogin(params: Api.Auth.LoginParams) {
   return request.post<Api.Auth.LoginResponse>({
-    url: '/api/v1/auth/login/for-manager',
+    url: '/Auth/LoginForManager',
     params,
   });
 }
 
 export function fetchGoogleLogin(params: Api.Auth.GoogleLoginParams) {
   return request.post<Api.Auth.LoginResponse>({
-    url: '/api/v1/auth/google',
+    url: '/Auth/GoogleLogin',
     params,
   });
 }
 
 export function fetchFacebookLogin(params: Api.Auth.FacebookLoginParams) {
   return request.post<Api.Auth.LoginResponse>({
-    url: '/api/v1/auth/facebook',
+    url: '/Auth/FacebookLogin',
     params,
   });
 }
 
 export function fetchExternalAuthConfig() {
   return request.get<Api.Auth.ExternalAuthConfigResponse>({
-    url: '/api/v1/auth/external-config',
+    url: '/Auth/GetExternalAuthConfig',
   });
 }
 
 export function fetchGetUserInfo() {
   return request.get<any>({
-    url: '/api/v1/user/me',
+    url: '/User/GetCurrentUser',
   });
 }
 
 export function fetchForgotPassword(params: { email: string }) {
   return request.post<unknown>({
-    url: '/api/v1/auth/forgot-password',
+    url: '/Auth/ForgotPassword',
     params,
   });
 }
 
 export function fetchResetPassword(params: { email: string; token: string; newPassword: string }) {
   return request.post<unknown>({
-    url: '/api/v1/auth/reset-password',
+    url: '/Auth/ResetPassword',
     params,
   });
 }

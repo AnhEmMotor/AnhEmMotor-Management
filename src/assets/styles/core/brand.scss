@@ -1,0 +1,75 @@
+// Shared surfaces and typography for every management module.
+html:not(.dark) {
+  --el-bg-color: #fff;
+  --el-bg-color-page: var(--brand-background);
+  --el-bg-color-overlay: #fff;
+  --el-text-color-primary: var(--brand-primary);
+  --el-text-color-regular: var(--brand-secondary);
+  --el-text-color-secondary: #64748b;
+  --el-border-color: #dfe7ef;
+  --el-border-color-light: #e4ebf2;
+  --el-border-color-lighter: #edf2f7;
+  --el-fill-color-light: #f5f7fa;
+  --el-fill-color-lighter: #f8fafc;
+
+  body {
+    background: var(--brand-background);
+  }
+
+  .el-table {
+    --el-table-header-bg-color: #f5f7fa;
+    --el-table-header-text-color: var(--brand-secondary);
+    --el-table-text-color: var(--brand-primary);
+    --el-table-row-hover-bg-color: #edf2f7;
+  }
+}
+
+// Use the same navigation colors across the supported menu layouts.
+.layout-sidebar {
+  .menu-left,
+  .dual-menu-left {
+    background-color: var(--brand-primary) !important;
+    background-image:
+      linear-gradient(180deg, rgb(20 40 63 / 4%) 35%, rgb(20 40 63 / 34%) 100%),
+      url('@/assets/images/theme/motorcycle-sidebar-v1.jpg') !important;
+    background-repeat: no-repeat !important;
+    background-position: center bottom !important;
+    background-size: cover !important;
+  }
+
+  .menu-left > .header {
+    background: rgb(20 40 63 / 94%) !important;
+    border-bottom: 1px solid rgb(255 255 255 / 12%);
+  }
+
+  .el-menu {
+    background: transparent !important;
+  }
+
+  .el-sub-menu__title,
+  .el-menu-item {
+    text-shadow: 0 1px 4px rgb(20 40 63 / 65%);
+  }
+
+  .menu-left > .header p,
+  .menu-name,
+  .menu-icon .art-svg-icon,
+  .el-sub-menu__icon-arrow {
+    color: #f5f7fa !important;
+  }
+
+  .el-sub-menu__title,
+  .el-menu-item {
+    color: #f5f7fa !important;
+  }
+
+  .el-menu-item.is-active,
+  .el-menu-item:hover,
+  .el-sub-menu__title:hover {
+    background: var(--brand-secondary) !important;
+  }
+
+  .el-menu-item.is-active::before {
+    background: var(--brand-accent) !important;
+  }
+}

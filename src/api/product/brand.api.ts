@@ -5,7 +5,7 @@ export const BrandApi = {
   getList(params: any) {
     const { current, size, ...rest } = params;
     return request.get<BrandList>({
-      url: '/api/v1/Brand',
+      url: '/Brand/GetListByFullParam',
       params: {
         Page: current,
         PageSize: size,
@@ -16,27 +16,29 @@ export const BrandApi = {
 
   getById(id: number) {
     return request.get<Brand>({
-      url: `/api/v1/Brand/${id}`,
+      url: `/Brand/GetById?id=${encodeURIComponent(id)}`,
     });
   },
 
   create(data: Partial<Brand>) {
     return request.post<Brand>({
-      url: '/api/v1/Brand',
-      data,
+      url: '/Brand/Create',
+      params: data,
+      paramsAsQuery: true,
     });
   },
 
   update(id: number, data: Partial<Brand>) {
     return request.put<Brand>({
-      url: `/api/v1/Brand/${id}`,
-      data,
+      url: '/Brand/Update',
+      params: { ...data, id },
+      paramsAsQuery: true,
     });
   },
 
   delete(id: number) {
     return request.del({
-      url: `/api/v1/Brand/${id}`,
+      url: `/Brand/Delete?id=${encodeURIComponent(id)}`,
     });
   },
 

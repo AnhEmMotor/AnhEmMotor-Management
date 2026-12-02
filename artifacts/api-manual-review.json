@@ -1,0 +1,39 @@
+{
+  "reviewedDynamicCalls": [
+    {
+      "file": "src/api/sales/sales-order.api.ts",
+      "finding": "getPagedList receives GetConfirmedOutputs and GetUnconfirmedOutputs, both checked by audit."
+    },
+    {
+      "file": "src/application/store/user.ts",
+      "finding": "SSE uses API_BASE_URL + /User/GetCurrentUser; GET route is present in Swagger."
+    },
+    {
+      "file": "src/components/core/forms/art-wang-editor/index.vue",
+      "finding": "Default upload uses /News/UploadContentImage; product editor callers use /Product/UploadContentImage. Both POST routes are present; arbitrary custom server props remain runtime configurable."
+    },
+    {
+      "file": "src/components/core/theme/theme-svg/index.vue",
+      "finding": "fetch(props.src) loads SVG assets, outside backend API contract."
+    },
+    {
+      "file": "src/modules/Order/view/logistics/tracking/index.vue",
+      "finding": "fetch(url) uses external router.project-osrm.org, outside backend API contract."
+    }
+  ],
+  "realtimeConnections": [
+    {
+      "url": "/hubs/manager-chat",
+      "finding": "Matches MapHub<ManagerChatHub> in backend Program.cs."
+    },
+    {
+      "url": "/hubs/store-chat",
+      "finding": "Matches MapHub<StoreChatHub> in backend Program.cs."
+    }
+  ],
+  "limitations": [
+    "No authenticated create/update/delete operations executed.",
+    "Response DTOs and business validation are not exhaustively verified by route audit.",
+    "35 frontend call sites have no corresponding route in the current backend Swagger; see api-route-audit.json."
+  ]
+}

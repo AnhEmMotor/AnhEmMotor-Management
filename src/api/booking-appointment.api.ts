@@ -29,14 +29,14 @@ export interface BookingAppointment {
 export const BookingAppointmentApi = {
   getList(params?: BookingAppointmentApiParams) {
     return request.get<{ items: BookingAppointment[]; totalCount: number }>({
-      url: '/api/v1/BookingAppointments',
+      url: '/BookingAppointments/GetList',
       params,
     });
   },
 
   getDetail(id: number) {
     return request.get<BookingAppointment>({
-      url: `/api/v1/BookingAppointments/${id}`,
+      url: `/BookingAppointments/GetDetail?id=${encodeURIComponent(id)}`,
     });
   },
 
@@ -52,7 +52,7 @@ export const BookingAppointmentApi = {
     notes?: string;
   }) {
     return request.post<number>({
-      url: '/api/v1/BookingAppointments',
+      url: '/BookingAppointments/Create',
       data,
     });
   },
@@ -72,27 +72,27 @@ export const BookingAppointmentApi = {
     }
   ) {
     return request.put<boolean>({
-      url: `/api/v1/BookingAppointments/${id}`,
+      url: `/BookingAppointments/Update?id=${encodeURIComponent(id)}`,
       data,
     });
   },
 
   delete(id: number) {
     return request.del<boolean>({
-      url: `/api/v1/BookingAppointments/${id}`,
+      url: `/BookingAppointments/Delete?id=${encodeURIComponent(id)}`,
     });
   },
 
   confirm(id: number, appointmentAt?: string) {
     return request.post<boolean>({
-      url: `/api/v1/BookingAppointments/${id}/confirm`,
+      url: `/BookingAppointments/Confirm?id=${encodeURIComponent(id)}`,
       data: { appointmentAt },
     });
   },
 
   cancel(id: number, cancelReason?: string) {
     return request.post<boolean>({
-      url: `/api/v1/BookingAppointments/${id}/cancel`,
+      url: `/BookingAppointments/Cancel?id=${encodeURIComponent(id)}`,
       data: { cancelReason },
     });
   },

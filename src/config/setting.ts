@@ -15,11 +15,11 @@ export const SETTING_DEFAULT_CONFIG = {
 
   dualMenuShowText: false,
 
-  systemThemeType: SystemThemeEnum.AUTO,
+  systemThemeType: SystemThemeEnum.LIGHT,
 
-  systemThemeMode: SystemThemeEnum.AUTO,
+  systemThemeMode: SystemThemeEnum.LIGHT,
 
-  menuThemeType: MenuThemeEnum.DESIGN,
+  menuThemeType: MenuThemeEnum.DARK,
 
   systemThemeColor: AppConfig.systemMainColor[0],
 

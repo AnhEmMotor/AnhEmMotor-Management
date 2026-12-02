@@ -1,6 +1,7 @@
 import { useSettingStore } from '@/application/store/setting';
 import { SystemThemeEnum } from '@/common/enums/appEnum';
 import AppConfig from '@/config';
+import { SETTING_DEFAULT_CONFIG } from '@/config/setting';
 import type { SystemThemeTypes } from '@/types/store';
 import { getDarkColor, getLightColor, setElementThemeColor } from '@/common/utils/ui';
 import { usePreferredDark } from '@vueuse/core';
@@ -82,6 +83,18 @@ export function useTheme() {
 
 export function initializeTheme() {
   const settingStore = useSettingStore();
+  // Run after Pinia hydration so saved appearance cannot restore the old palette.
+  if (settingStore.brandPaletteVersion !== 2) {
+    settingStore.$patch({
+      systemThemeColor: SETTING_DEFAULT_CONFIG.systemThemeColor,
+      menuThemeType: SETTING_DEFAULT_CONFIG.menuThemeType,
+      systemThemeType: SETTING_DEFAULT_CONFIG.systemThemeType,
+      systemThemeMode: SETTING_DEFAULT_CONFIG.systemThemeMode,
+      brandPaletteVersion: 2,
+    });
+    localStorage.setItem('sys-theme', SystemThemeEnum.LIGHT);
+    settingStore.$persist();
+  }
   const prefersDark = usePreferredDark();
 
   const applyThemeByMode = () => {

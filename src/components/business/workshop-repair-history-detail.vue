@@ -404,7 +404,7 @@ onMounted(loadOrderDetail);
 
 <style scoped lang="scss">
 .repair-history-detail {
-  --report-red: #e84a4a;
+  --report-red: #EA580C;
   --report-red-soft: color-mix(in srgb, var(--report-red) 10%, var(--el-bg-color));
 
   min-height: 100%;

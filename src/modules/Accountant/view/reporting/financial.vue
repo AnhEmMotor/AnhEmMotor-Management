@@ -330,7 +330,7 @@ onMounted(() => {
 .reporting-page__summary-period {
   font-size: 12px;
   font-weight: 600;
-  color: #ff6b6b;
+  color: #EA580C;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }

@@ -53,7 +53,7 @@ const DEFAULT_UPLOAD_CONFIG = {
 const uploadServer = computed(
   () =>
     props.uploadConfig?.server ||
-    `${VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT}/api/v1/news/images/content`
+    `${VITE_PUBLIC_API_URL_FOR_BROWSER_CLIENT}/News/UploadContentImage`
 );
 
 const mergedUploadConfig = computed(() => ({

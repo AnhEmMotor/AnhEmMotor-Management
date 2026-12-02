@@ -32,28 +32,28 @@ export interface FulfillmentDetailResponse {
 
 export function getFulfillmentDetail(id: number) {
   return request.get<FulfillmentDetailResponse>({
-    url: `/api/v1/logistics/fulfillment/${id}`,
+    url: `/Logistics/GetFulfillmentDetail?id=${encodeURIComponent(id)}`,
     showErrorMessage: false,
   });
 }
 
 export function updateParcelStatus(id: number, newStatus: number) {
   return request.put({
-    url: `/api/v1/logistics/fulfillment/${id}/status`,
+    url: `/Logistics/UpdateStatus?id=${encodeURIComponent(id)}`,
     data: { newStatus },
   });
 }
 
 export function updateTrackingNumber(id: number, trackingNumber: string) {
   return request.put({
-    url: `/api/v1/logistics/fulfillment/${id}/tracking`,
+    url: `/Logistics/UpdateTracking?id=${encodeURIComponent(id)}`,
     data: { trackingNumber },
   });
 }
 
 export function toggleItemPick(itemId: number, isPicked: boolean) {
   return request.put({
-    url: `/api/v1/logistics/fulfillment/items/${itemId}/toggle-pick`,
+    url: `/Logistics/ToggleItemPick?itemId=${encodeURIComponent(itemId)}`,
     data: { isPicked },
   });
 }
@@ -67,7 +67,7 @@ export interface FulfillmentOrdersParams {
 
 export function getFulfillmentOrders(params?: FulfillmentOrdersParams) {
   return request.get<FulfillmentDetailResponse[]>({
-    url: '/api/v1/logistics/fulfillment',
+    url: '/Logistics/GetFulfillmentOrders',
     params,
   });
 }
@@ -80,6 +80,6 @@ export interface DeliveryStatusDto {
 
 export function getDeliveryStatuses() {
   return request.get<DeliveryStatusDto[]>({
-    url: '/api/v1/logistics/delivery-statuses',
+    url: '/Logistics/GetDeliveryStatuses',
   });
 }

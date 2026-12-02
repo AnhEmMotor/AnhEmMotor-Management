@@ -75,10 +75,10 @@ const appConfig: SystemConfig = {
     },
     {
       theme: MenuThemeEnum.DARK,
-      background: '#191A23',
-      systemNameColor: '#D9DADB',
-      iconColor: '#BABBBD',
-      textColor: '#BABBBD',
+      background: '#14283F',
+      systemNameColor: '#FFFFFF',
+      iconColor: '#CBD5E1',
+      textColor: '#F5F7FA',
       img: configImages.menuStyles.dark,
     },
     {
@@ -96,21 +96,12 @@ const appConfig: SystemConfig = {
       theme: MenuThemeEnum.DARK,
       background: '#161618',
       systemNameColor: '#DDDDDD',
-      iconColor: '#BABBBD',
+      iconColor: '#CBD5E1',
       textColor: 'rgba(255, 255, 255, 0.7)',
     },
   ],
 
-  systemMainColor: [
-    '#E84A4A',
-    '#5D87FF',
-    '#B48DF3',
-    '#1D84FF',
-    '#60C041',
-    '#38C0FC',
-    '#F9901F',
-    '#FF80C8',
-  ] as const,
+  systemMainColor: ['#C2410C', '#14283F', '#24496B', '#EA580C'] as const,
 
   fastEnter: fastEnterConfig,
 

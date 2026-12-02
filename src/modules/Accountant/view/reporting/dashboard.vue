@@ -387,12 +387,12 @@ function updateCharts() {
           type: 'line',
           smooth: true,
           data: data.map((d) => d.totalRevenue),
-          itemStyle: { color: '#e84a4a' },
-          lineStyle: { color: '#e84a4a', width: 2.5 },
+          itemStyle: { color: '#EA580C' },
+          lineStyle: { color: '#EA580C', width: 2.5 },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(232, 74, 74, 0.32)' },
-              { offset: 1, color: 'rgba(232, 74, 74, 0.02)' },
+              { offset: 0, color: 'rgba(234, 88, 12, 0.32)' },
+              { offset: 1, color: 'rgba(234, 88, 12, 0.02)' },
             ]),
           },
         },
@@ -404,7 +404,7 @@ function updateCharts() {
     const data = brandDistributionData.value.slice(0, 6);
     brandChart.setOption({
       backgroundColor: 'transparent',
-      color: ['#e84a4a', '#ff6b6b', '#f97316', '#22c55e', '#3b82f6', '#a855f7'],
+      color: ['#EA580C', '#EA580C', '#f97316', '#22c55e', '#3b82f6', '#a855f7'],
       textStyle: { color: chartTextColor() },
       tooltip: {
         trigger: 'item',
@@ -875,8 +875,8 @@ onUnmounted(() => {
 }
 
 .dashboard-report__summary-item--revenue {
-  border-color: rgb(232 74 74 / 24%);
-  background: linear-gradient(135deg, rgb(232 74 74 / 10%), var(--el-fill-color-lighter));
+  border-color: rgb(234 88 12 / 24%);
+  background: linear-gradient(135deg, rgb(234 88 12 / 10%), var(--el-fill-color-lighter));
 
   strong {
     color: #d63f3f;
@@ -892,8 +892,8 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   border-radius: 9px;
-  color: #e84a4a;
-  background: rgb(232 74 74 / 12%);
+  color: #EA580C;
+  background: rgb(234 88 12 / 12%);
   font-size: 18px;
 }
 

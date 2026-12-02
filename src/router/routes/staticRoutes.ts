@@ -37,12 +37,6 @@ export const staticRoutes: AppRouteRecordRaw[] = [
     meta: { title: 'Workspace', isHideTab: true },
   },
   {
-    path: '/manual',
-    name: 'ManualIndex',
-    component: () => import('@view/manual/index.vue'),
-    meta: { title: 'Hướng dẫn sử dụng', isHideTab: true },
-  },
-  {
     path: '/403',
     name: 'Exception403',
     component: () => import('@view/error/403.vue'),
@@ -68,5 +62,11 @@ export const staticRoutes: AppRouteRecordRaw[] = [
         meta: { title: 'iframe' },
       },
     ],
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'Exception404',
+    component: () => import('@view/error/404.vue'),
+    meta: { title: '404', isHideTab: true },
   },
 ];

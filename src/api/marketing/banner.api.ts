@@ -5,7 +5,7 @@ export const BannerApi = {
   getList(params: any) {
     const { current, size, ...rest } = params;
     return request.get<BannerList>({
-      url: '/api/v1/banners',
+      url: '/Banner/GetListByFullParam',
       params: {
         Page: current || 1,
         PageSize: size || 10,
@@ -16,27 +16,29 @@ export const BannerApi = {
 
   getById(id: number) {
     return request.get<Banner>({
-      url: `/api/v1/banners/${id}`,
+      url: `/Banner/GetById?id=${encodeURIComponent(id)}`,
     });
   },
 
   create(data: Partial<Banner>) {
     return request.post<number>({
-      url: '/api/v1/banners',
-      data,
+      url: '/Banner/Create',
+      params: data,
+      paramsAsQuery: true,
     });
   },
 
   update(id: number, data: Partial<Banner>) {
     return request.put<void>({
-      url: `/api/v1/banners/${id}`,
-      data,
+      url: '/Banner/Update',
+      params: { ...data, id },
+      paramsAsQuery: true,
     });
   },
 
   delete(id: number) {
     return request.del<void>({
-      url: `/api/v1/banners/${id}`,
+      url: `/Banner/Delete?id=${encodeURIComponent(id)}`,
     });
   },
 

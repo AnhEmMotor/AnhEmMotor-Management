@@ -50,8 +50,8 @@ withDefaults(
   width: 36px;
   height: 36px;
   font-size: 20px;
-  color: #ff6b6b;
-  background: rgb(232 74 74 / 16%);
+  color: #EA580C;
+  background: rgb(234 88 12 / 16%);
   border-radius: 10px;
 }
 

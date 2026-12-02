@@ -19,7 +19,7 @@ export const ServiceCategoryApi = {
   getList(params?: any) {
     const { current, size, ...rest } = params || {};
     return request.get<ServiceCategoryList>({
-      url: '/api/v1/ProductCategory/for-manager',
+      url: '/ProductCategory/GetProductCategoriesForManager',
       params: {
         Page: current,
         PageSize: size,
@@ -29,7 +29,7 @@ export const ServiceCategoryApi = {
   },
   getById(id: number) {
     return request.get<ServiceCategoryResponse>({
-      url: `/ServiceCategories/${id}`,
+      url: `/ProductCategory/GetProductCategoryById?id=${encodeURIComponent(id)}`,
     });
   },
 };

@@ -41,14 +41,14 @@ export interface TrackingResponse {
 
 export function getShipmentTracking(searchQuery: string) {
   return request.get<TrackingResponse>({
-    url: `/api/v1/logistics/tracking/${searchQuery}`,
+    url: `/Logistics/GetTracking?search=${encodeURIComponent(searchQuery)}`,
     showErrorMessage: false,
   });
 }
 
 export function getActiveShipments() {
   return request.get<ActiveShipmentItem[]>({
-    url: `/api/v1/logistics/active-shipments`,
+    url: '/Logistics/GetActiveShipments',
     showErrorMessage: false,
   });
 }

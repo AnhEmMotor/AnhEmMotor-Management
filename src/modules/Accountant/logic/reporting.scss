@@ -7,9 +7,9 @@
   --report-text: var(--el-text-color-primary);
   --report-muted: var(--el-text-color-secondary);
   --report-muted-strong: var(--el-text-color-regular);
-  --report-red: #e84a4a;
-  --report-red-light: #ff6b6b;
-  --report-red-dark: #c53a3a;
+  --report-red: #ea580c;
+  --report-red-light: #ea580c;
+  --report-red-dark: #c2410c;
   --report-input-bg: var(--el-fill-color-blank);
   --report-radio-bg: var(--el-fill-color-blank);
   --pnl-income-text: #16a34a;
@@ -24,10 +24,10 @@
   --pnl-net-text: #7c3aed;
   --pnl-net-bg: rgb(139 92 246 / 16%);
   --el-color-primary: var(--report-red);
-  --el-color-primary-light-3: #f26f6f;
-  --el-color-primary-light-5: #f58f8f;
-  --el-color-primary-light-7: rgb(232 74 74 / 24%);
-  --el-color-primary-light-9: rgb(232 74 74 / 14%);
+  --el-color-primary-light-3: #ea580c;
+  --el-color-primary-light-5: #f4ac86;
+  --el-color-primary-light-7: rgb(234 88 12 / 24%);
+  --el-color-primary-light-9: rgb(234 88 12 / 14%);
   --el-color-primary-dark-2: var(--report-red-dark);
   --el-bg-color: var(--report-panel);
   --el-bg-color-overlay: var(--report-panel);
@@ -39,7 +39,7 @@
   --el-border-color-lighter: var(--report-border);
   --el-text-color-primary: var(--report-text);
   --el-text-color-regular: var(--report-muted-strong);
-  --el-text-color-secondary: #f26f6f;
+  --el-text-color-secondary: #64748b;
   --el-table-header-bg-color: var(--report-panel-soft);
   --el-table-tr-bg-color: var(--report-panel);
   --el-table-row-hover-bg-color: var(--el-fill-color-light);
@@ -138,7 +138,7 @@
   margin-right: 0 !important;
   margin-left: 8px !important;
   color: var(--report-red-light) !important;
-  background: rgb(232 74 74 / 16%) !important;
+  background: rgb(234 88 12 / 16%) !important;
 }
 
 .reporting-kpi-grid .art-card > .flex-1 {
@@ -201,8 +201,8 @@
 }
 
 .reporting-page .el-button--primary {
-  --el-button-bg-color: var(--report-red);
-  --el-button-border-color: var(--report-red);
+  --el-button-bg-color: #c2410c;
+  --el-button-border-color: #c2410c;
   --el-button-hover-bg-color: var(--report-red-light);
   --el-button-hover-border-color: var(--report-red-light);
   --el-button-active-bg-color: var(--report-red-dark);
@@ -369,9 +369,9 @@
 }
 
 .reporting-dialog.el-dialog {
-  --el-color-primary: #e84a4a;
-  --el-color-primary-light-3: #f26f6f;
-  --el-color-primary-dark-2: #c53a3a;
+  --el-color-primary: #ea580c;
+  --el-color-primary-light-3: #ea580c;
+  --el-color-primary-dark-2: #c2410c;
 
   background: var(--el-bg-color, #fff);
   border-radius: 14px;
@@ -392,12 +392,12 @@
 }
 
 .reporting-dialog .el-button--primary {
-  --el-button-bg-color: #e84a4a;
-  --el-button-border-color: #e84a4a;
-  --el-button-hover-bg-color: #ff6b6b;
-  --el-button-hover-border-color: #ff6b6b;
-  --el-button-active-bg-color: #c53a3a;
-  --el-button-active-border-color: #c53a3a;
+  --el-button-bg-color: #c2410c;
+  --el-button-border-color: #c2410c;
+  --el-button-hover-bg-color: #ea580c;
+  --el-button-hover-border-color: #ea580c;
+  --el-button-active-bg-color: #c2410c;
+  --el-button-active-border-color: #c2410c;
 }
 
 @media (width >= 768px) {
@@ -559,7 +559,7 @@ html.dark {
   .reporting-date-popper .el-year-table td.current:not(.disabled) .cell,
   .reporting-select-popper .el-select-dropdown__item.is-selected {
     color: #fff;
-    background: #e84a4a;
+    background: #ea580c;
   }
 
   .reporting-date-popper .el-date-table td.available:hover,

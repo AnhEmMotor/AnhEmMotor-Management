@@ -10,7 +10,7 @@ export const InventoryReceiptApi = {
   getList(params: any) {
     const { current, size, ...rest } = params;
     return request.get<InventoryReceiptList>({
-      url: '/api/v1/InventoryReceipts',
+      url: '/InventoryReceipts/GetInventoryReceipts',
       params: {
         Page: current,
         PageSize: size,
@@ -34,13 +34,13 @@ export const InventoryReceiptApi = {
 
   getById(id: number) {
     return request.get<InventoryReceipt>({
-      url: `/api/v1/InventoryReceipts/${id}`,
+      url: `/InventoryReceipts/GetInventoryReceiptById?id=${encodeURIComponent(id)}`,
     });
   },
 
   getStatuses() {
     return request.get<Record<string, string>>({
-      url: '/api/v1/InventoryReceipts/status',
+      url: '/InventoryReceipts/GetInventoryReceiptStatuses',
     });
   },
 
@@ -50,46 +50,46 @@ export const InventoryReceiptApi = {
       processingReceipts: number;
       totalValue: number;
     }>({
-      url: '/api/v1/InventoryReceipts/statistics',
+      url: '/InventoryReceipts/GetInventoryReceiptStats',
     });
   },
 
   create(data: CreateInventoryReceipt) {
     return request.post<InventoryReceipt>({
-      url: '/api/v1/InventoryReceipts',
+      url: '/InventoryReceipts/CreateInventoryReceipt',
       data,
     });
   },
 
   update(id: number, data: UpdateInventoryReceipt) {
     return request.put<InventoryReceipt>({
-      url: `/api/v1/InventoryReceipts/${id}`,
+      url: `/InventoryReceipts/UpdateInventoryReceipt?id=${encodeURIComponent(id)}`,
       data,
     });
   },
 
   delete(id: number) {
     return request.del({
-      url: `/api/v1/InventoryReceipts/${id}`,
+      url: `/InventoryReceipts/DeleteInventoryReceipt?id=${encodeURIComponent(id)}`,
     });
   },
 
   send(id: number) {
     return request.post<InventoryReceipt>({
-      url: `/api/v1/InventoryReceipts/${id}/send`,
+      url: `/InventoryReceipts/SendInventoryReceipt?id=${encodeURIComponent(id)}`,
     });
   },
 
   updateStatus(id: number, statusId: string) {
     return request.patch<InventoryReceipt>({
-      url: `/api/v1/InventoryReceipts/${id}/status`,
+      url: `/InventoryReceipts/UpdateInventoryReceiptStatus?id=${encodeURIComponent(id)}`,
       data: { statusId },
     });
   },
 
   updateNotes(id: number, notes: string | null) {
     return request.patch<InventoryReceipt>({
-      url: `/api/v1/InventoryReceipts/${id}/notes`,
+      url: `/InventoryReceipts/UpdateInventoryReceiptNotes?id=${encodeURIComponent(id)}`,
       data: { notes },
     });
   },
@@ -98,7 +98,7 @@ export const InventoryReceiptApi = {
     const formData = new FormData();
     formData.append('file', file);
     return request.post<any>({
-      url: '/api/v1/InventoryReceipts/import',
+      url: '/InventoryReceipts/ImportInventoryReceipts',
       data: formData,
       headers: {
         'Content-Type': 'multipart/form-data',
@@ -108,7 +108,7 @@ export const InventoryReceiptApi = {
 
   exportExcel(params?: any) {
     return request.get<Blob>({
-      url: '/api/v1/InventoryReceipts/export',
+      url: '/InventoryReceipts/ExportInventoryReceipts',
       params,
       responseType: 'blob',
     });
@@ -116,7 +116,7 @@ export const InventoryReceiptApi = {
 
   downloadImportTemplate(purchaseRequestId: number) {
     return request.get<Blob>({
-      url: '/api/v1/InventoryReceipts/import-template',
+      url: '/InventoryReceipts/GetImportTemplate',
       params: { purchaseRequestId },
       responseType: 'blob',
     });
@@ -124,7 +124,7 @@ export const InventoryReceiptApi = {
 
   deleteMany(ids: number[]) {
     return request.del({
-      url: '/api/v1/InventoryReceipts',
+      url: '/InventoryReceipts/DeleteManyInventoryReceipts',
       data: { ids },
     });
   },
@@ -132,7 +132,7 @@ export const InventoryReceiptApi = {
   getDeletedList(params: any) {
     const { current, size, ...rest } = params;
     return request.get<InventoryReceiptList>({
-      url: '/api/v1/InventoryReceipts/deleted',
+      url: '/InventoryReceipts/GetDeletedInventoryReceipts',
       params: {
         Page: current,
         PageSize: size,
@@ -143,7 +143,7 @@ export const InventoryReceiptApi = {
 
   restoreMany(ids: number[]) {
     return request.post({
-      url: '/api/v1/InventoryReceipts/restore',
+      url: '/InventoryReceipts/RestoreManyInventoryReceipts',
       data: { ids },
     });
   },

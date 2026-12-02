@@ -63,6 +63,7 @@ const targetStatusId = ref('');
 const vehicleRequirements = ref<VehicleAssignmentRequirement | null>(null);
 const selectedVehicleIdsByOutputInfo = reactive<Record<number, number[]>>({});
 
+const shippingAddressError = ref('');
 const provinces = ref<{ provinceId: number; provinceName: string }[]>([]);
 const wards = ref<{ wardCode: string; wardName: string }[]>([]);
 
@@ -208,16 +209,18 @@ onMounted(async () => {
     fetchOrders(),
     searchCustomers(''),
     searchProducts(''),
-    fetchProvinces(),
   ]);
 });
 
 async function fetchProvinces() {
+  if (provinces.value.length) return;
+  shippingAddressError.value = '';
   try {
     const res = await SalesOrderApi.getProvinces();
     provinces.value = res || [];
   } catch (error) {
-    console.error('Failed to fetch provinces', error);
+    shippingAddressError.value =
+      'Chưa tải được danh sách tỉnh/thành. Bạn có thể nhập địa chỉ giao hàng và thử lại sau.';
   }
 }
 
@@ -229,7 +232,7 @@ async function handleProvinceChange(provinceId: number | undefined) {
       const res = await SalesOrderApi.getWards(provinceId);
       wards.value = res || [];
     } catch (error) {
-      console.error('Failed to fetch wards', error);
+      shippingAddressError.value = 'Chưa tải được danh sách phường/xã. Vui lòng thử lại sau.';
     }
   }
 }
@@ -597,9 +600,13 @@ function fillForm(order: SalesOrder) {
   formData.wardCode = order.wardCode;
 
   if (formData.provinceId) {
-    SalesOrderApi.getWards(formData.provinceId).then((res) => {
-      wards.value = res || [];
-    });
+    SalesOrderApi.getWards(formData.provinceId)
+      .then((res) => {
+        wards.value = res || [];
+      })
+      .catch(() => {
+        shippingAddressError.value = 'Chưa tải được danh sách phường/xã. Vui lòng thử lại sau.';
+      });
   } else {
     wards.value = [];
   }
@@ -878,6 +885,7 @@ function formatDateTime(value?: string) {
 
     <ElDialog
       v-model="dialogVisible"
+      @open="fetchProvinces"
       :title="dialogTitle"
       width="980px"
       append-to-body
@@ -885,6 +893,14 @@ function formatDateTime(value?: string) {
       class="rounded-xl overflow-hidden"
     >
       <ElForm ref="formRef" :model="formData" label-width="auto" class="mt-3">
+        <ElAlert
+          v-if="shippingAddressError"
+          :title="shippingAddressError"
+          type="warning"
+          show-icon
+          :closable="false"
+          class="mb-4"
+        />
         <ElAlert
           v-if="lockedHint"
           :title="lockedHint"
@@ -939,7 +955,7 @@ function formatDateTime(value?: string) {
                 clearable
                 placeholder="Chọn Tỉnh/Thành phố"
                 class="w-full"
-                :disabled="isDeliveryInfoLocked"
+                :disabled="isDeliveryInfoLocked || !!shippingAddressError"
                 @change="handleProvinceChange"
               >
                 <ElOption
@@ -960,7 +976,7 @@ function formatDateTime(value?: string) {
                 clearable
                 placeholder="Chọn Phường/Xã"
                 class="w-full"
-                :disabled="isDeliveryInfoLocked || !formData.provinceId"
+                :disabled="isDeliveryInfoLocked || !!shippingAddressError || !formData.provinceId"
               >
                 <ElOption
                   v-for="w in wards"

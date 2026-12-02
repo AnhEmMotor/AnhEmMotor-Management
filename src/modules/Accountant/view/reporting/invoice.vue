@@ -217,7 +217,7 @@ function renderCharts() {
         {
           type: 'bar',
           data: productData.value.map((r) => r.value),
-          itemStyle: { color: '#e84a4a', borderRadius: [0, 4, 4, 0] },
+          itemStyle: { color: '#EA580C', borderRadius: [0, 4, 4, 0] },
           barWidth: '40%',
         },
       ],
@@ -228,7 +228,7 @@ function renderCharts() {
     if (!paymentChart) paymentChart = echarts.init(paymentChartRef.value);
     paymentChart.setOption({
       backgroundColor: 'transparent',
-      color: ['#e84a4a', '#3b82f6', '#22c55e', '#f97316', '#a855f7'],
+      color: ['#EA580C', '#3b82f6', '#22c55e', '#f97316', '#a855f7'],
       textStyle: { color: chartTextColor, fontSize: 13 },
       tooltip: { trigger: 'item', formatter: '{b}: {c}%' },
       legend: { bottom: 0, textStyle: { color: chartTextColor } },

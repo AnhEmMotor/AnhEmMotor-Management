@@ -20,6 +20,7 @@ let unauthorizedTimer: NodeJS.Timeout | null = null;
 interface ExtendedAxiosRequestConfig extends AxiosRequestConfig {
   showErrorMessage?: boolean;
   showSuccessMessage?: boolean;
+  paramsAsQuery?: boolean;
 }
 
 const { VITE_WITH_CREDENTIALS } = import.meta.env;
@@ -120,7 +121,7 @@ axiosInstance.interceptors.response.use(
         if (
           originalRequest &&
           !originalRequest._retry &&
-          !originalRequest.url?.toLowerCase().startsWith('/api/v1/auth/')
+          !/^\/(?:api\/v1\/)?auth\//i.test(originalRequest.url || '')
         ) {
           originalRequest._retry = true;
           const userStore = useUserStore();
@@ -267,6 +268,7 @@ async function request<T = any>(config: ExtendedAxiosRequestConfig): Promise<T> 
   if (
     ['POST', 'PUT'].includes(config.method?.toUpperCase() || '') &&
     config.params &&
+    !config.paramsAsQuery &&
     !config.data
   ) {
     config.data = config.params;

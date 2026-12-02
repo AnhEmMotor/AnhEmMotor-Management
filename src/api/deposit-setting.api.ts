@@ -18,19 +18,19 @@ export interface DepositSettingHistoryResponse {
 export const DepositSettingApi = {
   getSettings() {
     return request.get<DepositSettingItemDto[]>({
-      url: '/api/v1/DepositSetting',
+      url: '/DepositSetting/GetSettings',
     });
   },
 
   getHistory() {
     return request.get<DepositSettingHistoryResponse[]>({
-      url: '/api/v1/DepositSetting/history',
+      url: '/DepositSetting/GetHistory',
     });
   },
 
   updateSettings(settings: DepositSettingItemDto[]) {
     return request.put<boolean>({
-      url: '/api/v1/DepositSetting',
+      url: '/DepositSetting/UpdateSettings',
       data: { settings },
     });
   },

@@ -11,23 +11,23 @@ export interface LogisticsDashboardResponse {
 export const logisticsDashboardApi = {
   getOverview() {
     return request.get<LogisticsDashboardResponse>({
-      url: '/api/v1/logistics/dashboard',
+      url: '/Logistics/GetDashboard',
     });
   },
   getCarriers() {
     return request.get<Array<{ id: number; name: string; code: string }>>({
-      url: '/api/v1/logistics/carriers',
+      url: '/Logistics/GetCarriers',
     });
   },
   updateCarrier(id: number, data: { name?: string; code?: string }) {
     return request.put({
-      url: `/api/v1/logistics/carriers/${id}`,
+      url: `/Logistics/UpdateCarrierPartner?id=${encodeURIComponent(id)}`,
       data,
     });
   },
   testCarrierConnection(id: number) {
     return request.post({
-      url: `/api/v1/logistics/carriers/${id}/test-connection`,
+      url: `/Logistics/TestCarrierConnection?id=${encodeURIComponent(id)}`,
     });
   },
 };

@@ -126,7 +126,7 @@ export const useHRStore = defineStore('hr', {
     async fetchCommissions() {
       this.loading = true;
       try {
-        const data = await api.get<any>({ url: '/api/hr/commissions' });
+        const data = await api.get<any>({ url: '/Commission/GetRecords' });
         this.commissions = data;
       } catch (err: any) {
         this.error = err.message;
@@ -137,7 +137,7 @@ export const useHRStore = defineStore('hr', {
     async fetchCommissionPolicies() {
       this.loading = true;
       try {
-        const data = await api.get<any>({ url: '/api/hr/commission-policies' });
+        const data = await api.get<any>({ url: '/CommissionPolicy/GetPolicies' });
         this.policies = data;
       } catch (err: any) {
         this.error = err.message;
@@ -150,11 +150,11 @@ export const useHRStore = defineStore('hr', {
       try {
         if (id) {
           await api.put({
-            url: `/api/hr/commission-policies/${id}`,
+            url: `/CommissionPolicy/UpdatePolicy?id=${encodeURIComponent(id)}`,
             data: payload,
           });
         } else {
-          await api.post({ url: '/api/hr/commission-policies', data: payload });
+          await api.post({ url: '/CommissionPolicy/CreatePolicy', data: payload });
         }
         await this.fetchCommissionPolicies();
       } catch (err: any) {
@@ -167,7 +167,7 @@ export const useHRStore = defineStore('hr', {
     async deleteCommissionPolicy(id: number) {
       this.loading = true;
       try {
-        await api.del({ url: `/api/hr/commission-policies/${id}` });
+        await api.del({ url: `/CommissionPolicy/DeletePolicy?id=${encodeURIComponent(id)}` });
         await this.fetchCommissionPolicies();
       } catch (err: any) {
         this.error = err.message;
@@ -179,7 +179,7 @@ export const useHRStore = defineStore('hr', {
     async fetchEmployees() {
       this.loading = true;
       try {
-        const data = await api.get<any>({ url: '/api/hr/employees' });
+        const data = await api.get<any>({ url: '/Employee/GetEmployees' });
         this.employees = data;
       } catch (err: any) {
         this.error = err.message;
@@ -191,9 +191,12 @@ export const useHRStore = defineStore('hr', {
       this.loading = true;
       try {
         if (id) {
-          await api.put({ url: `/api/hr/employees/${id}`, data: payload });
+          await api.put({
+            url: `/Employee/UpdateEmployee?id=${encodeURIComponent(id)}`,
+            data: payload,
+          });
         } else {
-          await api.post({ url: '/api/hr/employees', data: payload });
+          await api.post({ url: '/Employee/CreateEmployee', data: payload });
         }
         await this.fetchEmployees();
       } catch (err: any) {
@@ -207,7 +210,7 @@ export const useHRStore = defineStore('hr', {
       this.loading = true;
       try {
         const data = await api.get<any>({
-          url: '/api/hr/commissions/payroll-summary',
+          url: '/Commission/GetPayrollSummary',
           params: { month, year },
         });
         return data;
@@ -222,7 +225,7 @@ export const useHRStore = defineStore('hr', {
       this.loading = true;
       try {
         await api.post({
-          url: '/api/hr/commissions/approve-payroll',
+          url: '/Commission/ApprovePayroll',
           data: payload,
         });
       } catch (err: any) {
@@ -236,7 +239,7 @@ export const useHRStore = defineStore('hr', {
       this.loading = true;
       try {
         const data = await api.get<any>({
-          url: `/api/hr/commission-policies/${id}/audit-logs`,
+          url: `/CommissionPolicy/GetAuditLogs?id=${encodeURIComponent(id)}`,
         });
         return Array.isArray(data) ? data : [];
       } catch (err: any) {

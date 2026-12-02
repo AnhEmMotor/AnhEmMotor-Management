@@ -1,6 +1,5 @@
 import type { AppRouteRecord } from '@/types/router';
 import { Permissions } from '@/domain/constants/permissions';
-import { marketingManualRoutes } from '@/router/modules/marketing-manual';
 
 export const marketingMenu: AppRouteRecord[] = [
   {
@@ -260,7 +259,6 @@ export const marketingMenu: AppRouteRecord[] = [
         },
       },
 
-      ...marketingManualRoutes,
     ],
   },
 ];

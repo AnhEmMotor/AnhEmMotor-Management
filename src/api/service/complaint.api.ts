@@ -51,7 +51,7 @@ export const ComplaintApi = {
     filters?: string;
   }): Promise<{ items: ComplaintListItem[]; totalCount: number }> {
     const res = await request.get<CustomerServiceAnalyticsResponse>({
-      url: '/api/v1/statistics/customer-service-analytics',
+      url: '/Statistics/GetCustomerServiceAnalytics',
     });
 
     let complaints = (res.complaints ?? []).map((c) => ({
@@ -93,7 +93,7 @@ export const ComplaintApi = {
 
   async getById(id: number): Promise<ComplaintDetail> {
     const res = await request.get<CustomerServiceAnalyticsResponse>({
-      url: '/api/v1/statistics/customer-service-analytics',
+      url: '/Statistics/GetCustomerServiceAnalytics',
     });
     const c = (res.complaints ?? []).find((x) => x.id === id);
     if (!c) throw new Error('Not found');

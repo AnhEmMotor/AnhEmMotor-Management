@@ -11,7 +11,7 @@ export const PurchaseRequestApi = {
   getList(params: any) {
     const { current, size, ...rest } = params;
     return request.get<PurchaseRequestList>({
-      url: '/api/v1/purchase-requests',
+      url: '/PurchaseRequests/GetAll',
       params: {
         Page: current,
         PageSize: size,
@@ -23,7 +23,7 @@ export const PurchaseRequestApi = {
   getApprovedList(params: any) {
     const { current, size, ...rest } = params;
     return request.get<PurchaseRequestList>({
-      url: '/api/v1/purchase-requests/approved',
+      url: '/PurchaseRequests/GetApproved',
       params: {
         Page: current,
         PageSize: size,
@@ -34,85 +34,85 @@ export const PurchaseRequestApi = {
 
   getById(id: number) {
     return request.get<PurchaseRequestDetailResponse>({
-      url: `/api/v1/purchase-requests/${id}`,
+      url: `/PurchaseRequests/GetById?id=${encodeURIComponent(id)}`,
     });
   },
 
   getApprovedById(id: number, excludePurchaseOrderId?: number) {
     return request.get<ApprovedPurchaseRequestDetailResponse>({
-      url: `/api/v1/purchase-requests/approved/${id}`,
+      url: `/PurchaseRequests/GetApprovedById?id=${encodeURIComponent(id)}`,
       params: { excludePurchaseOrderId },
     });
   },
 
   create(data: CreatePurchaseRequest) {
     return request.post<PurchaseRequestDetailResponse>({
-      url: '/api/v1/purchase-requests',
+      url: '/PurchaseRequests/Create',
       data,
     });
   },
 
   update(id: number, data: Omit<UpdatePurchaseRequest, 'id'>) {
     return request.put<PurchaseRequestDetailResponse>({
-      url: `/api/v1/purchase-requests/${id}`,
+      url: `/PurchaseRequests/Update?id=${encodeURIComponent(id)}`,
       data,
     });
   },
 
   delete(id: number) {
     return request.del({
-      url: `/api/v1/purchase-requests/${id}`,
+      url: `/PurchaseRequests/Delete?id=${encodeURIComponent(id)}`,
     });
   },
 
   send(id: number) {
     return request.post<void>({
-      url: `/api/v1/purchase-requests/${id}/send`,
+      url: `/PurchaseRequests/Send?id=${encodeURIComponent(id)}`,
     });
   },
 
   approveReject(id: number, status: string) {
     return request.patch<void>({
-      url: `/api/v1/purchase-requests/${id}/status`,
+      url: `/PurchaseRequests/ApproveReject?id=${encodeURIComponent(id)}`,
       data: { status },
     });
   },
 
   getStatuses() {
     return request.get<Record<string, string>>({
-      url: '/api/v1/purchase-requests/status',
+      url: '/PurchaseRequests/GetPurchaseRequestStatuses',
     });
   },
 
   getAuditLogs(id: number) {
     return request.get<any[]>({
-      url: `/api/v1/purchase-requests/${id}/audit-logs`,
+      url: `/PurchaseRequests/GetPurchaseRequestAuditLogs?id=${encodeURIComponent(id)}`,
     });
   },
 
   deleteMany(ids: number[]) {
     return request.del({
-      url: '/api/v1/purchase-requests/delete-many',
+      url: '/PurchaseRequests/DeleteManyPurchaseRequests',
       data: { ids },
     });
   },
 
   cloneMany(ids: number[]) {
     return request.post<number>({
-      url: '/api/v1/purchase-requests/clone-many',
+      url: '/PurchaseRequests/CloneManyPurchaseRequests',
       data: { ids },
     });
   },
 
   restore(id: number) {
     return request.post<void>({
-      url: `/api/v1/purchase-requests/restore/${id}`,
+      url: `/PurchaseRequests/RestorePurchaseRequest?id=${encodeURIComponent(id)}`,
     });
   },
 
   restoreMany(ids: number[]) {
     return request.post<number>({
-      url: '/api/v1/purchase-requests/restore-many',
+      url: '/PurchaseRequests/RestoreManyPurchaseRequests',
       data: { ids },
     });
   },
@@ -120,7 +120,7 @@ export const PurchaseRequestApi = {
   getDeletedList(params: any) {
     const { current, size, ...rest } = params;
     return request.get<PurchaseRequestList>({
-      url: '/api/v1/purchase-requests/deleted',
+      url: '/PurchaseRequests/GetDeletedPurchaseRequests',
       params: {
         Page: current,
         PageSize: size,
@@ -131,7 +131,7 @@ export const PurchaseRequestApi = {
 
   exportExcel(params: any) {
     return request.get<Blob>({
-      url: '/api/v1/purchase-requests/export',
+      url: '/PurchaseRequests/ExportPurchaseRequests',
       params,
       responseType: 'blob',
     });
@@ -141,7 +141,7 @@ export const PurchaseRequestApi = {
     const formData = new FormData();
     formData.append('file', file);
     return request.post<Blob>({
-      url: '/api/v1/purchase-requests/import',
+      url: '/PurchaseRequests/ImportPurchaseRequests',
       data: formData,
       headers: {
         'Content-Type': 'multipart/form-data',
@@ -152,7 +152,7 @@ export const PurchaseRequestApi = {
 
   downloadImportTemplate() {
     return request.get<Blob>({
-      url: '/api/v1/purchase-requests/import-template',
+      url: '/PurchaseRequests/GetImportTemplate',
       responseType: 'blob',
     });
   },

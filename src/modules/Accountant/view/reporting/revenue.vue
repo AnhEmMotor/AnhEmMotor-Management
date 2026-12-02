@@ -97,12 +97,12 @@ function renderCharts() {
           type: 'line',
           smooth: true,
           data: data.value.revenueTrend.map((r) => r.totalRevenue),
-          itemStyle: { color: '#e84a4a' },
-          lineStyle: { color: '#e84a4a' },
+          itemStyle: { color: '#EA580C' },
+          lineStyle: { color: '#EA580C' },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(232, 74, 74, 0.32)' },
-              { offset: 1, color: 'rgba(232, 74, 74, 0)' },
+              { offset: 0, color: 'rgba(234, 88, 12, 0.32)' },
+              { offset: 1, color: 'rgba(234, 88, 12, 0)' },
             ]),
           },
         },
@@ -132,7 +132,7 @@ function renderCharts() {
         {
           type: 'bar',
           data: top.map((r) => r.revenue).reverse(),
-          itemStyle: { color: '#e84a4a' },
+          itemStyle: { color: '#EA580C' },
         },
       ],
     });
@@ -141,7 +141,7 @@ function renderCharts() {
     if (!paymentChart) paymentChart = echarts.init(paymentChartRef.value);
     paymentChart.setOption({
       backgroundColor: 'transparent',
-      color: ['#e84a4a', '#ff6b6b', '#f97316', '#22c55e', '#3b82f6', '#a855f7'],
+      color: ['#EA580C', '#EA580C', '#f97316', '#22c55e', '#3b82f6', '#a855f7'],
       textStyle: { color: chartTextColor },
       tooltip: { trigger: 'item' },
       legend: { bottom: 0, textStyle: { color: chartTextColor } },

@@ -19,7 +19,7 @@ export const SupplierContractApi = {
   getList(params: SupplierContractListParams) {
     const { current, size, filters, sorts, ...rest } = params;
     return request.get<PagedResult<SupplierContractDto>>({
-      url: '/api/v1/SupplierContracts',
+      url: '/SupplierContracts/GetSupplierContracts',
       params: {
         Page: current,
         PageSize: size,
@@ -32,20 +32,20 @@ export const SupplierContractApi = {
 
   getById(id: string) {
     return request.get<SupplierContractDto>({
-      url: `/api/v1/SupplierContracts/${id}`,
+      url: `/SupplierContracts/GetSupplierContractById?id=${encodeURIComponent(id)}`,
     });
   },
 
   getAuditLogs(id: string) {
     return request.get<SupplierContractAuditLogDto[]>({
-      url: `/api/v1/SupplierContracts/${id}/audit-logs`,
+      url: `/SupplierContracts/GetSupplierContractAuditLogs?id=${encodeURIComponent(id)}`,
     });
   },
 
   getDeletedList(params: SupplierContractListParams) {
     const { current, size, filters, sorts, ...rest } = params;
     return request.get<PagedResult<SupplierContractDto>>({
-      url: '/api/v1/SupplierContracts/deleted',
+      url: '/SupplierContracts/GetDeletedSupplierContracts',
       params: {
         Page: current,
         PageSize: size,
@@ -58,21 +58,21 @@ export const SupplierContractApi = {
 
   create(data: SupplierContractMutation) {
     return request.post<SupplierContractDto>({
-      url: '/api/v1/SupplierContracts',
+      url: '/SupplierContracts/CreateSupplierContract',
       data,
     });
   },
 
   update(id: string, data: SupplierContractMutation) {
     return request.put<SupplierContractDto>({
-      url: `/api/v1/SupplierContracts/${id}`,
+      url: `/SupplierContracts/UpdateSupplierContract?id=${encodeURIComponent(id)}`,
       data,
     });
   },
 
   updateStatus(id: string, data: { status: SupplierContractStatus }) {
     return request.put<SupplierContractDto>({
-      url: `/api/v1/SupplierContracts/${id}`,
+      url: `/SupplierContracts/UpdateSupplierContract?id=${encodeURIComponent(id)}`,
       data,
     });
   },
@@ -81,32 +81,32 @@ export const SupplierContractApi = {
     const formData = new FormData();
     formData.append('file', file);
     return request.post<{ contractFilePath: string }>({
-      url: `/api/v1/SupplierContracts/${id}/file`,
+      url: `/SupplierContracts/UploadSupplierContractFile?id=${encodeURIComponent(id)}`,
       data: formData,
     });
   },
 
   delete(id: string) {
     return request.del({
-      url: `/api/v1/SupplierContracts/${id}`,
+      url: `/SupplierContracts/DeleteSupplierContract?id=${encodeURIComponent(id)}`,
     });
   },
 
   restore(id: string) {
     return request.post<SupplierContractDto>({
-      url: `/api/v1/SupplierContracts/restore/${id}`,
+      url: `/SupplierContracts/RestoreSupplierContract?id=${encodeURIComponent(id)}`,
     });
   },
 
   getStatistics() {
     return request.get<SupplierContractStatisticsResponse>({
-      url: '/api/v1/SupplierContracts/statistics',
+      url: '/SupplierContracts/GetSupplierContractStatistics',
     });
   },
 
   getSuppliersForSelect() {
     return request.get<{ id: number; name: string }[]>({
-      url: '/api/v1/SupplierContracts/suppliers-for-select',
+      url: '/SupplierContracts/GetSuppliersForSelect',
     });
   },
 };

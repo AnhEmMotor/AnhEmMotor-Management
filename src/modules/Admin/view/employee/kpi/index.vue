@@ -379,7 +379,7 @@ const getProgressPercentage = (score: number) => Math.max(0, Math.min(100, Math.
 const getProgressColor = (score: number) => {
   if (score >= 100) return '#22a06b';
   if (score >= 80) return '#d9902f';
-  return '#e84a4a';
+  return '#EA580C';
 };
 
 const getStatusType = (score: number): TagProps['type'] => {
@@ -776,8 +776,8 @@ onMounted(async () => {
 
 <style scoped lang="scss">
 .kpi-page {
-  --kpi-accent: #e84a4a;
-  --kpi-accent-soft: rgb(232 74 74 / 10%);
+  --kpi-accent: #EA580C;
+  --kpi-accent-soft: rgb(234 88 12 / 10%);
 
   display: flex;
   flex-direction: column;
@@ -794,7 +794,7 @@ onMounted(async () => {
   padding: 22px 24px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 88% 0%, rgb(232 74 74 / 13%), transparent 35%), var(--el-bg-color);
+    radial-gradient(circle at 88% 0%, rgb(234 88 12 / 13%), transparent 35%), var(--el-bg-color);
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 16px;
 }
@@ -873,8 +873,8 @@ onMounted(async () => {
 }
 
 .kpi-summary-card--featured {
-  border-color: rgb(232 74 74 / 34%);
-  box-shadow: 0 10px 32px rgb(232 74 74 / 9%);
+  border-color: rgb(234 88 12 / 34%);
+  box-shadow: 0 10px 32px rgb(234 88 12 / 9%);
 }
 
 .kpi-summary-card__icon {
@@ -1101,11 +1101,11 @@ onMounted(async () => {
 
 :global(html.dark) .kpi-page__header {
   background:
-    radial-gradient(circle at 88% 0%, rgb(232 74 74 / 16%), transparent 36%), var(--el-bg-color);
+    radial-gradient(circle at 88% 0%, rgb(234 88 12 / 16%), transparent 36%), var(--el-bg-color);
 }
 
 :global(html.dark) .kpi-summary-card--featured {
-  border-color: rgb(232 74 74 / 42%);
+  border-color: rgb(234 88 12 / 42%);
   box-shadow: 0 10px 34px rgb(0 0 0 / 18%);
 }
 

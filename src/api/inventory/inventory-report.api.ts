@@ -9,7 +9,7 @@ export const InventoryReportApi = {
     year?: number;
   }) {
     return request.get<any>({
-      url: '/api/v1/InventoryReport',
+      url: '/InventoryReport/GetInventoryReportSummary',
       params,
     });
   },
@@ -20,14 +20,14 @@ export const InventoryReportApi = {
       params.colorId = colorId;
     }
     return request.get<any>({
-      url: '/api/v1/InventoryReport/details',
+      url: '/InventoryReport/GetInventoryReportDetail',
       params,
     });
   },
 
   export(params?: { searchTerm?: string; month?: number; year?: number }) {
     return request.get<Blob>({
-      url: '/api/v1/InventoryReport/export',
+      url: '/InventoryReport/ExportInventoryReport',
       params,
       responseType: 'blob',
     });
@@ -40,7 +40,7 @@ export const InventoryReportApi = {
     endDate?: string;
   }) {
     return request.get<any[]>({
-      url: '/api/v1/InventoryLedgers',
+      url: '/InventoryLedgers/GetInventoryLedger',
       params,
     });
   },
@@ -52,7 +52,7 @@ export const InventoryReportApi = {
     endDate?: string;
   }) {
     return request.get<Blob>({
-      url: '/api/v1/InventoryLedgers/export',
+      url: '/InventoryLedgers/ExportInventoryLedger',
       params,
       responseType: 'blob',
     });

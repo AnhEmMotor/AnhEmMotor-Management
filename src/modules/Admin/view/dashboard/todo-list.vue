@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, watch } from 'vue';
+import { ref, reactive, computed, watch, watchEffect } from 'vue';
 import { RouterLink } from 'vue-router';
-import { fetchDashboardKpis, fetchWorkshopDashboardOverview } from '@/api/dashboard.api';
+import { useDashboardKpisQuery, useWorkshopOverviewQuery } from '@/queries/dashboard.query';
 
 const props = defineProps<{ timeFilter?: string }>();
 
@@ -41,7 +41,6 @@ const CATEGORY_COLORS: Record<string, TodoItem['priority']> = {
 };
 
 const list = reactive<TodoItem[]>([]);
-const isLoading = ref(false);
 const totalAlerts = ref(0);
 
 const FILTER_MAP: Record<string, 'day' | 'week' | 'month'> = {
@@ -51,6 +50,11 @@ const FILTER_MAP: Record<string, 'day' | 'week' | 'month'> = {
   year: 'month',
 };
 const filter = ref<'day' | 'week' | 'month'>('day');
+const activePeriod = computed(() => props.timeFilter ?? filter.value);
+
+const kpisQuery = useDashboardKpisQuery(activePeriod);
+const workshopQuery = useWorkshopOverviewQuery();
+const isLoading = computed(() => kpisQuery.isFetching.value);
 
 function buildTodoItem(category: string, count: number, title: string, url: string): TodoItem {
   return {
@@ -132,45 +136,33 @@ function buildAlerts(alerts: any, workshopOverview?: any) {
     );
 }
 
-async function setFilter(f: 'day' | 'week' | 'month') {
+function setFilter(f: 'day' | 'week' | 'month') {
   filter.value = f;
-  await fetchData();
 }
 
-async function fetchData() {
-  isLoading.value = true;
-  try {
-    const period = props.timeFilter ?? filter.value;
-    const [data, workshop] = await Promise.all([
-      fetchDashboardKpis(period).catch(() => null),
-      fetchWorkshopDashboardOverview().catch(() => null),
-    ]);
+watchEffect(() => {
+  const data = kpisQuery.data.value;
+  const workshop = workshopQuery.data.value;
 
-    if (data && data.alerts) {
-      const total =
-        (data.alerts.financial?.delayedLoans ?? 0) +
-        (data.alerts.inventory?.lowStockVehicles ?? 0) +
-        (data.alerts.inventory?.lowStockParts ?? 0) +
-        (data.alerts.customer?.newComplaints ?? 0) +
-        (data.alerts.customer?.missedAppointments ?? 0) +
-        (data.alerts.operations?.pendingOrders ?? 0);
-      totalAlerts.value = total;
-      buildAlerts(data.alerts, workshop);
-    }
-  } catch (error) {
-    console.error('Failed to fetch todo alerts:', error);
-  } finally {
-    isLoading.value = false;
+  if (data && data.alerts) {
+    const total =
+      (data.alerts.financial?.delayedLoans ?? 0) +
+      (data.alerts.inventory?.lowStockVehicles ?? 0) +
+      (data.alerts.inventory?.lowStockParts ?? 0) +
+      (data.alerts.customer?.newComplaints ?? 0) +
+      (data.alerts.customer?.missedAppointments ?? 0) +
+      (data.alerts.operations?.pendingOrders ?? 0);
+    totalAlerts.value = total;
+    buildAlerts(data.alerts, workshop);
   }
-}
+});
 
-onMounted(fetchData);
 watch(
   () => props.timeFilter,
   (val) => {
     if (val) filter.value = FILTER_MAP[val] ?? 'day';
-    fetchData();
-  }
+  },
+  { immediate: true }
 );
 </script>
 
@@ -336,11 +328,11 @@ watch(
     }
 
     &--warning {
-      background: rgb(245 158 11 / 10%);
+      background: rgb(234 88 12 / 10%);
     }
 
     &--info {
-      background: rgb(59 130 246 / 10%);
+      background: rgb(36 73 107 / 10%);
     }
 
     &--success {

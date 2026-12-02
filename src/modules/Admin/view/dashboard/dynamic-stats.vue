@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
-import { fetchRecentAuditLogs } from '@/api/dashboard.api';
+import { reactive, computed, watchEffect } from 'vue';
+import { useRecentAuditLogsQuery } from '@/queries/dashboard.query';
 
 const CATEGORY_TAG: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
   order: 'primary',
@@ -44,7 +44,8 @@ interface AuditLogItem {
 }
 
 const list = reactive<AuditLogItem[]>([]);
-const isLoading = ref(false);
+const auditLogsQuery = useRecentAuditLogsQuery(20);
+const isLoading = computed(() => auditLogsQuery.isFetching.value);
 
 function fmtTime(iso: string): string {
   return new Date(iso).toLocaleString('vi-VN', {
@@ -56,20 +57,11 @@ function fmtTime(iso: string): string {
   });
 }
 
-async function fetchData() {
-  isLoading.value = true;
-  try {
-    const data = await fetchRecentAuditLogs(20);
-    list.length = 0;
-    data.forEach((log: AuditLogItem) => list.push({ ...log }));
-  } catch (error) {
-    console.error('Failed to fetch recent audit logs:', error);
-  } finally {
-    isLoading.value = false;
-  }
-}
-
-onMounted(fetchData);
+watchEffect(() => {
+  const data = auditLogsQuery.data.value ?? [];
+  list.length = 0;
+  data.forEach((log: AuditLogItem) => list.push({ ...log }));
+});
 </script>
 
 <template>
@@ -201,11 +193,11 @@ onMounted(fetchData);
     align-self: stretch;
 
     &--order {
-      background: #3b82f6;
+      background: #24496b;
     }
 
     &--inventory {
-      background: #f59e0b;
+      background: #ea580c;
     }
 
     &--customer {
@@ -213,7 +205,7 @@ onMounted(fetchData);
     }
 
     &--operations {
-      background: #8b5cf6;
+      background: #24496b;
     }
 
     &--finance {

@@ -39,7 +39,7 @@ export interface PayrollStatistics {
 export const payrollApi = {
   getSummary(month: number, year: number) {
     return request.get<PayrollSummaryResponse[]>({
-      url: `/api/v1/hr/payroll/summary?month=${month}&year=${year}`,
+      url: `/Payroll/GetSummary?month=${month}&year=${year}`,
     });
   },
   getList(params?: { month?: number; year?: number; status?: string }) {
@@ -55,12 +55,12 @@ export const payrollApi = {
   },
   approve(id: number) {
     return request.post<void>({
-      url: `/api/v1/hr/payroll/${id}/approve`,
+      url: `/Payroll/Approve?id=${encodeURIComponent(id)}`,
     });
   },
   approveCommissions(employeeId: number | null, month: number, year: number) {
     return request.post<void>({
-      url: '/api/v1/hr/commissions/approve-payroll',
+      url: '/Commission/ApprovePayroll',
       data: { employeeId, month, year },
     });
   },

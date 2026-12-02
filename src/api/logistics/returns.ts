@@ -7,27 +7,27 @@ import type {
 
 export function getReturns(status?: string) {
   return request.get<ReturnOrderDto[]>({
-    url: '/api/v1/logistics/returns',
+    url: '/Logistics/GetReturns',
     params: { status: status || undefined },
   });
 }
 
 export function getReturnDetail(id: number) {
   return request.get<ReturnDetailDto>({
-    url: `/api/v1/logistics/returns/${id}`,
+    url: `/Logistics/GetReturnDetail?id=${encodeURIComponent(id)}`,
   });
 }
 
 export function inspectReturn(id: number, data: InspectReturnCommand) {
   return request.post<void>({
-    url: `/api/v1/logistics/returns/${id}/inspect`,
+    url: `/Logistics/InspectReturn?id=${encodeURIComponent(id)}`,
     data,
   });
 }
 
 export function rejectReturn(id: number, rejectionReason: string) {
   return request.post<void>({
-    url: `/api/v1/logistics/returns/${id}/reject`,
+    url: `/Logistics/RejectReturn?id=${encodeURIComponent(id)}`,
     data: { rejectionReason },
   });
 }

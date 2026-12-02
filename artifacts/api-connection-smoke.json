@@ -1,0 +1,72 @@
+{
+  "baseUrl": "http://localhost:5000",
+  "authentication": "No credentials sent; protected routes expected to return 401",
+  "results": [
+    {
+      "path": "/Auth/GetExternalAuthConfig",
+      "status": 200,
+      "allowOrigin": "http://localhost:5173",
+      "allowCredentials": "true"
+    },
+    {
+      "path": "/User/GetCurrentUser",
+      "status": 401,
+      "allowOrigin": "http://localhost:5173",
+      "allowCredentials": "true"
+    },
+    {
+      "path": "/ManagerChat/GetToolCatalog",
+      "status": 401,
+      "allowOrigin": "http://localhost:5173",
+      "allowCredentials": "true"
+    },
+    {
+      "path": "/Product/GetProductsForManager",
+      "status": 401,
+      "allowOrigin": "http://localhost:5173",
+      "allowCredentials": "true"
+    },
+    {
+      "path": "/ProductCategory/GetProductCategories",
+      "status": 200,
+      "allowOrigin": "http://localhost:5173",
+      "allowCredentials": "true"
+    },
+    {
+      "path": "/InventoryReceipts/GetInventoryReceipts",
+      "status": 401,
+      "allowOrigin": "http://localhost:5173",
+      "allowCredentials": "true"
+    },
+    {
+      "path": "/SalesOrders/GetConfirmedOutputs",
+      "status": 401,
+      "allowOrigin": "http://localhost:5173",
+      "allowCredentials": "true"
+    },
+    {
+      "path": "/SalesContracts/GetSalesContracts",
+      "status": 200,
+      "allowOrigin": "http://localhost:5173",
+      "allowCredentials": "true"
+    },
+    {
+      "path": "/Permission/GetAllRoles",
+      "status": 401,
+      "allowOrigin": "http://localhost:5173",
+      "allowCredentials": "true"
+    },
+    {
+      "path": "/GoogleAnalytics/GetOverview",
+      "status": 401,
+      "allowOrigin": "http://localhost:5173",
+      "allowCredentials": "true"
+    },
+    {
+      "path": "/Brand/GetListByFullParam",
+      "status": 200,
+      "allowOrigin": "http://localhost:5173",
+      "allowCredentials": "true"
+    }
+  ]
+}

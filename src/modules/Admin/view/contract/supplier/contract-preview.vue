@@ -1167,7 +1167,7 @@ onMounted(fetchDetail);
 }
 
 .bg-report-red {
-  background-color: #e84a4a !important;
+  background-color: #EA580C !important;
 }
 
 .bg-report-gray {
@@ -1228,7 +1228,7 @@ onMounted(fetchDetail);
 .pipeline-track--active {
   right: auto;
   max-width: 75%;
-  background-color: #e84a4a;
+  background-color: #EA580C;
   transition: width 240ms ease;
 }
 
@@ -1259,16 +1259,16 @@ onMounted(fetchDetail);
 }
 
 .pipeline-step__circle--done {
-  color: #e84a4a;
+  color: #EA580C;
   background-color: var(--el-fill-color-blank);
-  border-color: #e84a4a;
+  border-color: #EA580C;
 }
 
 .pipeline-step__circle--active {
   color: #fff;
-  background-color: #e84a4a;
-  border-color: #e84a4a;
-  box-shadow: 0 0 0 3px rgb(232 74 74 / 20%);
+  background-color: #EA580C;
+  border-color: #EA580C;
+  box-shadow: 0 0 0 3px rgb(234 88 12 / 20%);
 }
 
 .pipeline-step strong {
@@ -1306,7 +1306,7 @@ onMounted(fetchDetail);
 }
 
 .detail-card__header .el-icon {
-  color: #e84a4a;
+  color: #EA580C;
 }
 
 .detail-card__header--spread {
@@ -1348,7 +1348,7 @@ onMounted(fetchDetail);
 }
 
 .detail-field__accent {
-  color: #e84a4a !important;
+  color: #EA580C !important;
 }
 
 .tabular-value {
@@ -1428,8 +1428,8 @@ onMounted(fetchDetail);
   justify-content: center;
   width: 38px;
   height: 38px;
-  color: #e84a4a;
-  background-color: rgb(232 74 74 / 10%);
+  color: #EA580C;
+  background-color: rgb(234 88 12 / 10%);
   border-radius: 8px;
 }
 
@@ -1534,7 +1534,7 @@ onMounted(fetchDetail);
 
 .upload-zone__heading .el-icon {
   font-size: 18px;
-  color: #e84a4a;
+  color: #EA580C;
 }
 
 .upload-zone > p {
@@ -1601,7 +1601,7 @@ onMounted(fetchDetail);
 }
 
 .preview-toolbar .el-icon {
-  color: #e84a4a;
+  color: #EA580C;
 }
 
 .a4-preview-container {

@@ -172,7 +172,7 @@ export const useUserStore = defineStore(
 
       abortController = new AbortController();
       const baseUrl = API_BASE_URL;
-      const sseUrl = `${baseUrl}/api/v1/user/me`;
+      const sseUrl = `${baseUrl}/User/GetCurrentUser`;
 
       sseStatus.value = 'connecting';
 
@@ -233,7 +233,7 @@ export const useUserStore = defineStore(
               }
               if (retryCount < 3) {
                 api
-                  .get({ url: '/api/v1/user/me' })
+                  .get({ url: '/User/GetCurrentUser' })
                   .then(() => {
                     setTimeout(() => connectSSE(retryCount + 1), 1000);
                   })

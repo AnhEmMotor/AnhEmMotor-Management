@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useChartContainer } from '@/common/composables/useChartContainer';
 import { formatDateOnly } from '@/common/utils/date';
 
 import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from 'vue';
@@ -418,7 +419,7 @@ const getThemeColors = () => {
 };
 
 const renderTrendChart = () => {
-  if (!trendChartRef.value) return;
+  if (!trendChartRef.value?.clientWidth || !trendChartRef.value.clientHeight) return;
   if (!trendChartInstance) trendChartInstance = echarts.init(trendChartRef.value);
 
   const colors = getThemeColors();
@@ -533,7 +534,7 @@ const renderTrendChart = () => {
 };
 
 const renderMethodChart = () => {
-  if (!methodChartRef.value) return;
+  if (!methodChartRef.value?.clientWidth || !methodChartRef.value.clientHeight) return;
   if (!methodChartInstance) methodChartInstance = echarts.init(methodChartRef.value);
 
   const colors = getThemeColors();
@@ -592,7 +593,7 @@ const renderMethodChart = () => {
 };
 
 const renderStatusChart = () => {
-  if (!statusChartRef.value) return;
+  if (!statusChartRef.value?.clientWidth || !statusChartRef.value.clientHeight) return;
   if (!statusChartInstance) statusChartInstance = echarts.init(statusChartRef.value);
 
   const colors = getThemeColors();
@@ -638,7 +639,7 @@ const renderStatusChart = () => {
 };
 
 const renderPaymentChart = () => {
-  if (!paymentChartRef.value) return;
+  if (!paymentChartRef.value?.clientWidth || !paymentChartRef.value.clientHeight) return;
   if (!paymentChartInstance) paymentChartInstance = echarts.init(paymentChartRef.value);
 
   const colors = getThemeColors();
@@ -699,6 +700,23 @@ const renderPaymentChart = () => {
   };
   paymentChartInstance.setOption(option, true);
 };
+
+useChartContainer(trendChartRef, () => {
+  renderTrendChart();
+  trendChartInstance?.resize();
+});
+useChartContainer(methodChartRef, () => {
+  renderMethodChart();
+  methodChartInstance?.resize();
+});
+useChartContainer(statusChartRef, () => {
+  renderStatusChart();
+  statusChartInstance?.resize();
+});
+useChartContainer(paymentChartRef, () => {
+  renderPaymentChart();
+  paymentChartInstance?.resize();
+});
 
 const renderAllCharts = () => {
   renderTrendChart();

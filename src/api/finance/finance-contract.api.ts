@@ -69,7 +69,8 @@ export interface FinanceContractListParams {
 export const FinanceContractApi = {
   getFinanceContractDetail(financeContractId: string) {
     return request.get<FinanceContractDetailDto>({
-      url: `/api/v1/FinanceContracts/${financeContractId}`,
+      url: '/FinanceContracts/GetFinanceContractDetail',
+      params: { financeContractId },
     });
   },
   getFinanceContractList(params: FinanceContractListParams) {
@@ -98,7 +99,7 @@ export const FinanceContractApi = {
     if (filters.length > 0) query.Filters = filters.join(',');
 
     return request.get<PagedResult<FinanceContractDetailDto>>({
-      url: `/api/v1/FinanceContracts`,
+      url: '/FinanceContracts/GetFinanceContractsList',
       params: query,
     });
   },
@@ -107,7 +108,8 @@ export const FinanceContractApi = {
     formData.append('file', payload.file);
 
     return request.post<any>({
-      url: `/api/v1/FinanceContracts/${payload.financeContractId}/disbursement/evidence/upload`,
+      url: '/FinanceContracts/UploadDisbursementEvidence',
+      params: { financeContractId: payload.financeContractId },
       data: formData,
       headers: {
         'Content-Type': 'multipart/form-data',
@@ -117,7 +119,8 @@ export const FinanceContractApi = {
 
   updateDisbursementPayment(financeContractId: string, actualAmount: number, actualDate?: string) {
     return request.post<any>({
-      url: `/api/v1/FinanceContracts/${financeContractId}/disbursement/payment`,
+      url: '/FinanceContracts/UpdateDisbursementPayment',
+      params: { financeContractId },
       data: {
         actualAmount,
         actualDate: actualDate || null,
@@ -136,7 +139,7 @@ export const FinanceContractApi = {
     expectedDate: string;
   }) {
     return request.post<{ id: string }>({
-      url: `/api/v1/FinanceContracts`,
+      url: '/FinanceContracts/CreateFinanceContract',
       data,
     });
   },
@@ -155,14 +158,16 @@ export const FinanceContractApi = {
     }
   ) {
     return request.put<boolean>({
-      url: `/api/v1/FinanceContracts/${financeContractId}`,
+      url: '/FinanceContracts/UpdateFinanceContract',
+      params: { financeContractId },
       data,
     });
   },
 
   updateCavetState(financeContractId: string, cavet: FinanceContractDetailDto['cavet']) {
     return request.post<any>({
-      url: `/api/v1/FinanceContracts/${financeContractId}/cavet/state`,
+      url: '/FinanceContracts/UpdateCavetState',
+      params: { financeContractId },
       data: {
         state: cavet?.state,
         receivedDate: cavet?.receivedDate || null,

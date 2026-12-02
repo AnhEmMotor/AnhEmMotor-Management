@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useChartContainer } from '@/common/composables/useChartContainer';
 import { formatDateOnly } from '@/common/utils/date';
 
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
@@ -209,8 +210,15 @@ function normalizeSummary(s: any): DashboardSummary {
   };
 }
 
+let latestChartData: { reportDay: string; categoryName: string; revenue: number }[] = [];
+useChartContainer(revenueChartRef, () => {
+  renderChart(latestChartData);
+  chartInstance?.resize();
+});
+
 function renderChart(data: { reportDay: string; categoryName: string; revenue: number }[]) {
-  if (!revenueChartRef.value) return;
+  latestChartData = data;
+  if (!revenueChartRef.value?.clientWidth || !revenueChartRef.value.clientHeight) return;
   if (!chartInstance) chartInstance = echarts.init(revenueChartRef.value);
 
   if (!data.length) {
@@ -327,7 +335,7 @@ onMounted(() => {
   const token = userStore.accessToken;
   if (!token) return;
 
-  fetchEventSource(`${API_BASE_URL}/api/analytics/stream/transactions`, {
+  fetchEventSource(`${API_BASE_URL}/Analytics/GetTransactionStream`, {
     signal: transactionStream.signal,
     headers: { Authorization: `Bearer ${token}` },
     onmessage(ev) {

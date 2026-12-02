@@ -9,7 +9,7 @@ export interface BasicFetchResult<T> {
 }
 
 enum Api {
-  ProductViews = '/api/v1/Marketing/product-views',
+  ProductViews = '/Marketing/GetProductViewHistory',
 }
 
 export interface VisitorTrackingParams {

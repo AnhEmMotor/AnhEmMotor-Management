@@ -17,26 +17,36 @@ export interface ConversionToolResponse {
 }
 
 export const conversionToolApi = {
-  getAll() {
+  getAll(params?: Record<string, any>) {
     return request.get<ConversionToolResponse[]>({
-      url: '/api/v1/conversion-tools',
+      url: '/ConversionTool/GetListByFullParam',
+      params,
+    });
+  },
+  getById(id: number) {
+    return request.get<ConversionToolResponse>({
+      url: '/ConversionTool/GetById',
+      params: { id },
     });
   },
   create(data: Partial<ConversionToolResponse>) {
     return request.post<ConversionToolResponse>({
-      url: '/api/v1/conversion-tools',
-      data,
+      url: '/ConversionTool/Create',
+      params: data,
+      paramsAsQuery: true,
     });
   },
   update(id: number, data: Partial<ConversionToolResponse>) {
     return request.put<ConversionToolResponse>({
-      url: `/api/v1/conversion-tools/${id}`,
-      data,
+      url: '/ConversionTool/Update',
+      params: { ...data, id },
+      paramsAsQuery: true,
     });
   },
   delete(id: number) {
-    return request.del<void>({
-      url: `/api/v1/conversion-tools/${id}`,
+    return request.del<boolean>({
+      url: '/ConversionTool/Delete',
+      params: { id },
     });
   },
 };

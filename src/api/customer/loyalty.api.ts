@@ -24,7 +24,7 @@ export interface LoyaltyMemberPaginatedResponse {
 
 export function fetchGetLoyaltyMembers(params?: LoyaltyMemberListParams) {
   return request.get<LoyaltyMember[] | LoyaltyMemberPaginatedResponse>({
-    url: '/api/v1/Loyalty/members',
+    url: '/Loyalty/GetMembers',
     params,
   });
 }

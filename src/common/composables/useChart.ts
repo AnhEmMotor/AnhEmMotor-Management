@@ -4,6 +4,7 @@ import { useWindowSize } from '@vueuse/core';
 import { getCssVar } from '@/common/utils/ui';
 import { useSettingStore } from '@/application/store/setting';
 import { storeToRefs } from 'pinia';
+import { useChartContainer } from './useChartContainer';
 
 export interface ChartOptions {
   [key: string]: any;
@@ -32,11 +33,19 @@ export function useChart(options: any = {}) {
   const chartRef = ref<HTMLElement | null>(null);
   let chartInstance: echarts.ECharts | null = null;
   let resizeTimer: number | null = null;
+  let pendingOptions: any = {};
+  let pendingClear = false;
 
   const { width, height } = useWindowSize();
 
   const initChart = (customOptions: any = {}, clear = false) => {
-    if (!chartRef.value) return;
+    pendingOptions = customOptions;
+    pendingClear = clear;
+    if (!chartRef.value?.clientWidth || !chartRef.value.clientHeight) return;
+    if (chartInstance && chartInstance.getDom() !== chartRef.value) {
+      chartInstance.dispose();
+      chartInstance = null;
+    }
 
     if (!chartInstance) {
       chartInstance = echarts.init(chartRef.value, isDark.value ? 'dark' : 'light', initOptions);
@@ -145,6 +154,10 @@ export function useChart(options: any = {}) {
     return { ...grid, ...offsetMap[position] };
   };
 
+  useChartContainer(chartRef, () => {
+    initChart(pendingOptions, pendingClear);
+    chartInstance?.resize();
+  });
   watch([width, height], handleResize);
 
   watch(isDark, () => {

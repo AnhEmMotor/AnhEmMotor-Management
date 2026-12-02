@@ -343,7 +343,7 @@ async function handleDynamicRoutes(
       );
 
       return {
-        path: to.path,
+        path: validatedPath,
         query: to.query,
         hash: to.hash,
         replace: true,

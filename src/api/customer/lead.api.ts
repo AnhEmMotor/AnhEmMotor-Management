@@ -55,27 +55,27 @@ export interface LeadPaginatedResponse<T = Lead> {
 
 export function fetchGetLeadList(params?: LeadListParams) {
   return request.get<Lead[] | LeadPaginatedResponse<Lead>>({
-    url: '/api/v1/Lead',
+    url: '/Lead/GetLeads',
     params,
   });
 }
 
 export function fetchGetLeadDetail(id: number) {
   return request.get<Lead>({
-    url: `/api/v1/Lead/${id}`,
+    url: `/Lead/GetLeadById?id=${encodeURIComponent(id)}`,
   });
 }
 
 export function fetchUpdateLead(id: number, data: Partial<Lead>) {
   return request.put<number>({
-    url: `/api/v1/Lead/${id}`,
+    url: `/Lead/UpdateLead?id=${encodeURIComponent(id)}`,
     data,
   });
 }
 
 export function fetchGetLeadPipeline() {
   return request.get<LeadPipelineGroup[]>({
-    url: '/api/v1/Lead/pipeline',
+    url: '/Lead/GetPipeline',
   });
 }
 
@@ -84,34 +84,34 @@ export function fetchAddLeadActivity(
   data: { activityType: string; description: string }
 ) {
   return request.post<number>({
-    url: `/api/v1/Lead/${id}/activities`,
+    url: `/Lead/AddActivity?id=${encodeURIComponent(id)}`,
     data,
   });
 }
 
 export function fetchDeleteLead(id: number) {
   return request.del<boolean>({
-    url: `/api/v1/Lead/${id}`,
+    url: `/Lead/DeleteLead?id=${encodeURIComponent(id)}`,
   });
 }
 
 export function fetchAssignLead(id: number, userId: string | null) {
   return request.post<number>({
-    url: `/api/v1/Lead/${id}/assign`,
+    url: `/Lead/AssignLead?id=${encodeURIComponent(id)}`,
     data: { userId },
   });
 }
 
 export function fetchCreateLead(data: Partial<Lead>) {
   return request.post<number>({
-    url: '/api/v1/Lead',
+    url: '/Lead/CreateLead',
     data,
   });
 }
 
 export function fetchGetProfile360(id: number) {
   return request.get<Profile360Data>({
-    url: `/api/v1/Lead/${id}/360`,
+    url: `/Lead/GetProfile360?id=${encodeURIComponent(id)}`,
   });
 }
 

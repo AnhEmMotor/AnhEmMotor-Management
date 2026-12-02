@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useChartContainer } from '@/common/composables/useChartContainer';
 import { formatDateOnly } from '@/common/utils/date';
 
 import { ref, reactive, onMounted, onUnmounted } from 'vue';
@@ -126,7 +127,13 @@ function safe(v: any, fb = 0) {
 }
 
 async function loadCharts() {
-  if (!lineChartRef.value || !barChartRef.value) return;
+  if (
+    !lineChartRef.value?.clientWidth ||
+    !lineChartRef.value.clientHeight ||
+    !barChartRef.value?.clientWidth ||
+    !barChartRef.value.clientHeight
+  )
+    return;
   if (!lineChart) lineChart = echarts.init(lineChartRef.value);
   if (!barChart) barChart = echarts.init(barChartRef.value);
 
@@ -250,6 +257,15 @@ function reset() {
   defaultRange();
   load();
 }
+
+useChartContainer(lineChartRef, () => {
+  if (!lineChart) void loadCharts();
+  else lineChart.resize();
+});
+useChartContainer(barChartRef, () => {
+  if (!barChart) void loadCharts();
+  else barChart.resize();
+});
 
 onMounted(() => {
   const r = defaultRange();

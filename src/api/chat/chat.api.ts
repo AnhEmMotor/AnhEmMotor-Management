@@ -133,51 +133,58 @@ export interface PlanChatResultDto {
 export const ManagerChatApi = {
   getSessions() {
     return request.get<ChatSession[]>({
-      url: '/api/v1/manager-chat/sessions',
+      url: '/ManagerChat/GetSessions',
     });
   },
 
   createSession(title?: string, initialMessage?: string) {
     return request.post<ChatSession>({
-      url: '/api/v1/manager-chat/sessions',
+      url: '/ManagerChat/CreateSession',
       data: { title: title ?? '', initialMessage: initialMessage ?? '' },
     });
   },
 
   getSessionHistory(sessionId: string) {
     return request.get<ChatMessage[]>({
-      url: `/api/v1/manager-chat/sessions/${sessionId}/history`,
+      url: '/ManagerChat/GetSessionHistory',
+      params: { id: sessionId },
     });
   },
 
   getActiveRun(sessionId: string) {
     return request.get<ActiveRunDto | null>({
-      url: `/api/v1/manager-chat/sessions/${sessionId}/active-run`,
+      url: '/ManagerChat/GetActiveRun',
+      params: { id: sessionId },
     });
   },
 
   getToolCatalog() {
-    return request.get<ChatToolLabelDto[]>({
-      url: '/api/v1/manager-chat/tool-catalog',
-    });
+    return request
+      .get<ChatToolLabelDto[]>({
+        url: '/ManagerChat/GetToolCatalog',
+        showErrorMessage: false,
+      })
+      .catch(() => [] as ChatToolLabelDto[]);
   },
 
   deleteSession(sessionId: string) {
     return request.del({
-      url: `/api/v1/manager-chat/sessions/${sessionId}`,
+      url: '/ManagerChat/DeleteSession',
+      params: { id: sessionId },
     });
   },
 
   updateSession(sessionId: string, title: string) {
     return request.put({
-      url: `/api/v1/manager-chat/sessions/${sessionId}`,
+      url: `/ManagerChat/UpdateSession?id=${encodeURIComponent(sessionId)}`,
       data: { title },
     });
   },
 
   submitFeedback(runId: string, comment?: string) {
     return request.post({
-      url: `/api/v1/manager-chat/runs/${runId}/feedback`,
+      url: '/ManagerChat/CreateFeedback',
+      params: { runId },
       data: { comment: comment ?? '' },
     });
   },

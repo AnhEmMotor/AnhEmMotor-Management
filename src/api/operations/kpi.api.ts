@@ -30,24 +30,24 @@ export interface KpiUpsertRequest {
 export const kpiApi = {
   getAll() {
     return request.get<KpiResponse[]>({
-      url: '/api/v1/hr/kpis',
+      url: '/EmployeeKPI/GetAll',
     });
   },
   create(data: KpiUpsertRequest) {
     return request.post<number>({
-      url: '/api/v1/hr/kpis',
+      url: '/EmployeeKPI/Create',
       data,
     });
   },
   update(id: number, data: KpiUpsertRequest) {
     return request.put<number>({
-      url: `/api/v1/hr/kpis/${id}`,
+      url: `/EmployeeKPI/Update?id=${encodeURIComponent(id)}`,
       data,
     });
   },
   delete(id: number) {
     return request.del<number>({
-      url: `/api/v1/hr/kpis/${id}`,
+      url: `/EmployeeKPI/Delete?id=${encodeURIComponent(id)}`,
     });
   },
 };

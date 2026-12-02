@@ -271,7 +271,7 @@ function renderSalesCommissionChart() {
   const rows = topPerformers.value.length ? topPerformers.value : performance.value.slice(0, 8);
 
   salesCommissionChart.setOption({
-    color: ['#E84A4A', '#FFB020'],
+    color: ['#EA580C', '#FFB020'],
     tooltip: {
       trigger: 'axis',
       valueFormatter: (value: number | string) =>
@@ -329,7 +329,7 @@ function renderKpiStatusChart() {
   }
 
   kpiStatusChart.setOption({
-    color: ['#22C55E', '#E84A4A', '#EF4444', '#94A3B8'],
+    color: ['#22C55E', '#EA580C', '#EF4444', '#94A3B8'],
     tooltip: { trigger: 'item' },
     legend: {
       bottom: 0,
@@ -1000,8 +1000,8 @@ onBeforeUnmount(() => {
   height: 38px;
   font-weight: 800;
   color: var(--report-red-dark);
-  background: rgb(232 74 74 / 14%);
-  border: 1px solid rgb(232 74 74 / 20%);
+  background: rgb(234 88 12 / 14%);
+  border: 1px solid rgb(234 88 12 / 20%);
   border-radius: 50%;
 }
 

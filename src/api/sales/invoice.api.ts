@@ -144,12 +144,12 @@ export interface UpdateInvoiceStatusRequest {
 export const invoiceApi = {
   getList() {
     return request.get<InvoiceSummaryResponse[]>({
-      url: '/api/v1/client/invoices',
+      url: '/Client/GetMyInvoices',
     });
   },
   getDetail(id: number) {
     return request.get<InvoiceDetailResponse>({
-      url: `/api/v1/client/invoices/${id}`,
+      url: `/Client/GetInvoiceDetail?id=${encodeURIComponent(id)}`,
     });
   },
   getAdminList(params: {
@@ -164,28 +164,28 @@ export const invoiceApi = {
       totalCount: number;
       pageNumber: number;
       pageSize: number;
-    }>({ url: '/api/v1/Admin/invoices', params });
+    }>({ url: '/AdminInvoices/GetInvoices', params });
   },
   getAdminDetail(id: number) {
     return request.get<AdminInvoiceDetailResponse>({
-      url: `/api/v1/Admin/invoices/${id}`,
+      url: `/AdminInvoices/GetInvoiceDetail?id=${encodeURIComponent(id)}`,
     });
   },
   createAdmin(data: CreateAdminInvoiceRequest) {
     return request.post<AdminInvoiceDetailResponse>({
-      url: '/api/v1/Admin/invoices',
+      url: '/AdminInvoices/CreateInvoice',
       data,
     });
   },
   updateAdmin(id: number, data: UpdateAdminInvoiceRequest) {
     return request.put<AdminInvoiceDetailResponse>({
-      url: `/api/v1/Admin/invoices/${id}`,
+      url: `/AdminInvoices/UpdateInvoice?id=${encodeURIComponent(id)}`,
       data,
     });
   },
   updateAdminStatus(id: number, data: UpdateInvoiceStatusRequest) {
     return request.patch<AdminInvoiceDetailResponse>({
-      url: `/api/v1/Admin/invoices/${id}/status`,
+      url: `/AdminInvoices/UpdateInvoiceStatus?id=${encodeURIComponent(id)}`,
       data,
     });
   },

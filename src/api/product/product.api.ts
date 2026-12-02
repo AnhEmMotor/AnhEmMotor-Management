@@ -9,7 +9,7 @@ export const ProductApi = {
   getList(params: any) {
     const { current, size, ...rest } = params;
     return request.get<ProductList>({
-      url: '/api/v1/Product/for-manager',
+      url: '/Product/GetProductsForManager',
       params: {
         Page: current,
         PageSize: size,
@@ -20,7 +20,7 @@ export const ProductApi = {
 
   exportProducts(params: any) {
     return request.get({
-      url: '/api/v1/Product/export',
+      url: '/Product/ExportProducts',
       params,
       responseType: 'blob' as const,
     });
@@ -28,34 +28,34 @@ export const ProductApi = {
 
   getById(id: number) {
     return request.get<Product>({
-      url: `/api/v1/Product/${id}/for-manager`,
+      url: `/ProductVariant/GetVariantByIdForManager?id=${encodeURIComponent(id)}`,
     });
   },
 
   create(data: Partial<Product>) {
     return request.post<Product>({
-      url: '/api/v1/Product',
+      url: '/Product/CreateProduct',
       data,
     });
   },
 
   update(id: number, data: Partial<Product>) {
     return request.put<Product>({
-      url: `/api/v1/Product/${id}`,
+      url: `/Product/UpdateProduct?id=${encodeURIComponent(id)}`,
       data,
     });
   },
 
   delete(id: number) {
     return request.del({
-      url: `/api/v1/Product/${id}`,
+      url: `/Product/DeleteProduct?id=${encodeURIComponent(id)}`,
     });
   },
 
   getVariantsForInput(params: any) {
     const { current, size, ...rest } = params;
     return request.get<ProductVariantLiteForInputList>({
-      url: '/api/v1/Product/variants-lite/for-InventoryReceipt',
+      url: '/ProductVariant/GetActiveVariantLiteProductsForInventoryReceipt',
       params: {
         Page: current,
         PageSize: size,
@@ -67,7 +67,7 @@ export const ProductApi = {
   getVariantsForOutput(params: any) {
     const { current, size, ...rest } = params;
     return request.get<ProductVariantLiteForInputList>({
-      url: '/api/v1/Product/variants-lite/for-output',
+      url: '/ProductVariant/GetActiveVariantLiteProductsForOutput',
       params: {
         Page: current,
         PageSize: size,
@@ -78,7 +78,7 @@ export const ProductApi = {
 
   getPredefinedOptions() {
     return request.get<Record<string, string>>({
-      url: '/api/v1/Option/predefined',
+      url: '/Option/GetPredefinedOptions',
     });
   },
 };

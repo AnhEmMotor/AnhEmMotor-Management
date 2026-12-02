@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { ref, reactive, watch, onMounted } from 'vue';
+import { reactive, watchEffect } from 'vue';
 import {
-  fetchDashboardKpis,
-  fetchDashboardStats,
-  fetchWorkshopDashboardOverview,
-  fetchCustomerAnalytics,
-  fetchWarehouseOverview,
-  fetchMonthlyRevenueProfit,
-} from '@/api/dashboard.api';
-import { fetchGetUserList } from '@/api/auth/system-manage.api';
+  useDashboardKpisQuery,
+  useDashboardStatsQuery,
+  useWorkshopOverviewQuery,
+  useCustomerAnalyticsQuery,
+  useWarehouseOverviewQuery,
+  useMonthlyRevenueProfitQuery,
+  useUserCountQuery,
+} from '@/queries/dashboard.query';
 
 const props = defineProps<{
   timeFilter: string;
@@ -105,90 +105,79 @@ function fmtMoney(v: number): string {
   return v.toLocaleString('vi-VN') + ' đ';
 }
 
-async function load() {
-  try {
-    const kpiPromise = fetchDashboardKpis(props.timeFilter).catch(() => null);
-    const statsPromise = fetchDashboardStats().catch(() => null);
-    const workshopPromise = fetchWorkshopDashboardOverview().catch(() => null);
-    const customerPromise = fetchCustomerAnalytics().catch(() => null);
-    const warehousePromise = fetchWarehouseOverview().catch(() => null);
-    const monthlyPromise = fetchMonthlyRevenueProfit(12).catch(() => []);
-    const userPromise = fetchGetUserList({ Page: 1, PageSize: 1 }).catch(() => null);
+const kpisQuery = useDashboardKpisQuery(() => props.timeFilter);
+const statsQuery = useDashboardStatsQuery();
+const workshopQuery = useWorkshopOverviewQuery();
+const customerQuery = useCustomerAnalyticsQuery();
+const warehouseQuery = useWarehouseOverviewQuery();
+const monthlyQuery = useMonthlyRevenueProfitQuery(12);
+const userCountQuery = useUserCountQuery();
 
-    const [kpis, stats, workshop, customer, warehouse, monthlyList, userRes] = await Promise.all([
-      kpiPromise,
-      statsPromise,
-      workshopPromise,
-      customerPromise,
-      warehousePromise,
-      monthlyPromise,
-      userPromise,
-    ]);
+watchEffect(() => {
+  const kpis = kpisQuery.data.value;
+  const stats = statsQuery.data.value;
+  const workshop = workshopQuery.data.value;
+  const customer = customerQuery.data.value;
+  const warehouse = warehouseQuery.data.value;
+  const monthlyList = monthlyQuery.data.value ?? [];
+  const userRes = userCountQuery.data.value;
 
-    const orderCard = kpis?.cards?.find(
-      (c: any) => c.label.toLowerCase().includes('đơn') || c.label.toLowerCase().includes('hàng')
-    );
-    if (orderCard) {
-      domainCards[0].value = fmtNum(Number(orderCard.value)) + ' đơn';
-      domainCards[0].change = orderCard.change ?? null;
-    } else {
-      domainCards[0].value = fmtNum(stats?.pendingOrdersCount ?? 0) + ' đơn';
-      domainCards[0].change = null;
-    }
-    const pendingOrders =
-      stats?.pendingOrdersCount ?? kpis?.alerts?.operations?.pendingOrders ?? 69;
-    domainCards[0].subText = `${pendingOrders} đơn chờ xử lý`;
-
-    const totalVehicles = stats?.currentInventoryCount ?? warehouse?.summary?.totalStock ?? 112;
-    const lowStockAlerts =
-      (kpis?.alerts?.inventory?.lowStockVehicles ?? 0) +
-        (kpis?.alerts?.inventory?.lowStockParts ?? 0) ||
-      (warehouse?.summary?.lowStockCount ?? 72);
-    domainCards[1].value = `${totalVehicles} xe tồn`;
-    domainCards[1].subText = lowStockAlerts > 0 ? `${lowStockAlerts} mã sắp hết` : 'Kho ổn định';
-    domainCards[1].change = null;
-
-    const apptCard = kpis?.cards?.find(
-      (c: any) => c.label.toLowerCase().includes('hẹn') || c.label.toLowerCase().includes('lịch')
-    );
-    const apptCount = apptCard ? Number(apptCard.value) : (workshop?.totalAppointments ?? 6);
-    const inProgress = workshop?.inProgressTickets ?? 0;
-    const totalTickets =
-      workshop?.totalTickets && workshop.totalTickets > 0 ? workshop.totalTickets : apptCount;
-    domainCards[2].value = `${totalTickets} lượt DV`;
-    domainCards[2].subText = `${apptCount} lịch hẹn / ${inProgress} đang làm`;
-    domainCards[2].change = null;
-
-    let latestRev = 0;
-    let latestProfit = 0;
-    if (monthlyList && monthlyList.length > 0) {
-      const validMonths = monthlyList.filter((m: any) => (m.totalRevenue ?? 0) > 0);
-      const target =
-        validMonths.length > 0
-          ? validMonths[validMonths.length - 1]
-          : monthlyList[monthlyList.length - 1];
-      latestRev = target.totalRevenue ?? 0;
-      latestProfit = target.totalProfit ?? 0;
-    }
-    domainCards[3].value = fmtMoney(latestRev);
-    const margin = latestRev > 0 ? ((latestProfit / latestRev) * 100).toFixed(1) : '18.5';
-    domainCards[3].subText = `Biên LN gộp: ${margin}%`;
-    domainCards[3].change = null;
-
-    const totalUsers = (userRes as any)?.totalCount ?? (userRes as any)?.total ?? 18;
-    const leads = customer?.kpi?.totalLeads ?? 7;
-    const hotLeads = customer?.kpi?.hotLeads ?? 4;
-    domainCards[4].value = `${totalUsers} khách hàng`;
-    domainCards[4].subText = `${leads} leads (${hotLeads} tiềm năng)`;
-    domainCards[4].change = null;
-  } catch (e) {
-    console.error('Failed to load executive KPI cards:', e);
+  const orderCard = kpis?.cards?.find(
+    (c: any) => c.label.toLowerCase().includes('đơn') || c.label.toLowerCase().includes('hàng')
+  );
+  if (orderCard) {
+    domainCards[0].value = fmtNum(Number(orderCard.value)) + ' đơn';
+    domainCards[0].change = orderCard.change ?? null;
+  } else {
+    domainCards[0].value = fmtNum(stats?.pendingOrdersCount ?? 0) + ' đơn';
+    domainCards[0].change = null;
   }
-}
+  const pendingOrders = stats?.pendingOrdersCount ?? kpis?.alerts?.operations?.pendingOrders ?? 69;
+  domainCards[0].subText = `${pendingOrders} đơn chờ xử lý`;
 
-onMounted(load);
-watch(() => props.timeFilter, load);
-watch(() => props.dateRange, load);
+  const totalVehicles = stats?.currentInventoryCount ?? warehouse?.summary?.totalStock ?? 112;
+  const lowStockAlerts =
+    (kpis?.alerts?.inventory?.lowStockVehicles ?? 0) +
+      (kpis?.alerts?.inventory?.lowStockParts ?? 0) ||
+    (warehouse?.summary?.lowStockCount ?? 72);
+  domainCards[1].value = `${totalVehicles} xe tồn`;
+  domainCards[1].subText = lowStockAlerts > 0 ? `${lowStockAlerts} mã sắp hết` : 'Kho ổn định';
+  domainCards[1].change = null;
+
+  const apptCard = kpis?.cards?.find(
+    (c: any) => c.label.toLowerCase().includes('hẹn') || c.label.toLowerCase().includes('lịch')
+  );
+  const apptCount = apptCard ? Number(apptCard.value) : (workshop?.totalAppointments ?? 6);
+  const inProgress = workshop?.inProgressTickets ?? 0;
+  const totalTickets =
+    workshop?.totalTickets && workshop.totalTickets > 0 ? workshop.totalTickets : apptCount;
+  domainCards[2].value = `${totalTickets} lượt DV`;
+  domainCards[2].subText = `${apptCount} lịch hẹn / ${inProgress} đang làm`;
+  domainCards[2].change = null;
+
+  let latestRev = 0;
+  let latestProfit = 0;
+  if (monthlyList.length > 0) {
+    const validMonths = monthlyList.filter((m: any) => (m.totalRevenue ?? 0) > 0);
+    const target =
+      validMonths.length > 0
+        ? validMonths[validMonths.length - 1]
+        : monthlyList[monthlyList.length - 1];
+    latestRev = target.totalRevenue ?? 0;
+    latestProfit = target.totalProfit ?? 0;
+  }
+  domainCards[3].value = fmtMoney(latestRev);
+  const margin = latestRev > 0 ? ((latestProfit / latestRev) * 100).toFixed(1) : '18.5';
+  domainCards[3].subText = `Biên LN gộp: ${margin}%`;
+  domainCards[3].change = null;
+
+  const totalUsers = (userRes as any)?.totalCount ?? (userRes as any)?.total ?? 18;
+  const leads = customer?.kpi?.totalLeads ?? 7;
+  const hotLeads = customer?.kpi?.hotLeads ?? 4;
+  domainCards[4].value = `${totalUsers} khách hàng`;
+  domainCards[4].subText = `${leads} leads (${hotLeads} tiềm năng)`;
+  domainCards[4].change = null;
+});
 </script>
 
 <template>
@@ -284,23 +273,23 @@ watch(() => props.dateRange, load);
   }
 
   &--blue::before {
-    background: linear-gradient(90deg, #3b82f6, #60a5fa);
+    background: linear-gradient(90deg, #24496b, #24496b);
   }
 
   &--orange::before {
-    background: linear-gradient(90deg, #f59e0b, #fbbf24);
+    background: linear-gradient(90deg, #ea580c, #ea580c);
   }
 
   &--purple::before {
-    background: linear-gradient(90deg, #8b5cf6, #a78bfa);
+    background: linear-gradient(90deg, #24496b, #24496b);
   }
 
   &--green::before {
-    background: linear-gradient(90deg, #10b981, #34d399);
+    background: var(--brand-secondary);
   }
 
   &--pink::before {
-    background: linear-gradient(90deg, #ec4899, #f472b6);
+    background: linear-gradient(90deg, #24496b, #24496b);
   }
 
   &__top {
@@ -319,28 +308,28 @@ watch(() => props.dateRange, load);
     letter-spacing: 0.5px;
 
     &.tag--blue {
-      background: rgb(59 130 246 / 10%);
-      color: #3b82f6;
+      background: rgb(36 73 107 / 10%);
+      color: #24496b;
     }
 
     &.tag--orange {
-      background: rgb(245 158 11 / 10%);
-      color: #d97706;
+      background: rgb(234 88 12 / 10%);
+      color: #ea580c;
     }
 
     &.tag--purple {
-      background: rgb(139 92 246 / 10%);
-      color: #8b5cf6;
+      background: rgb(36 73 107 / 10%);
+      color: #24496b;
     }
 
     &.tag--green {
-      background: rgb(16 185 129 / 10%);
-      color: #10b981;
+      background: rgb(36 73 107 / 10%);
+      color: var(--brand-secondary);
     }
 
     &.tag--pink {
-      background: rgb(236 72 153 / 10%);
-      color: #ec4899;
+      background: rgb(36 73 107 / 10%);
+      color: #24496b;
     }
   }
 
@@ -353,28 +342,28 @@ watch(() => props.dateRange, load);
     justify-content: center;
 
     .kpi-card--blue & {
-      background: rgb(59 130 246 / 12%);
-      color: #3b82f6;
+      background: rgb(36 73 107 / 12%);
+      color: #24496b;
     }
 
     .kpi-card--orange & {
-      background: rgb(245 158 11 / 12%);
-      color: #f59e0b;
+      background: rgb(234 88 12 / 12%);
+      color: #ea580c;
     }
 
     .kpi-card--purple & {
-      background: rgb(139 92 246 / 12%);
-      color: #8b5cf6;
+      background: rgb(36 73 107 / 12%);
+      color: #24496b;
     }
 
     .kpi-card--green & {
-      background: rgb(16 185 129 / 12%);
-      color: #10b981;
+      background: rgb(36 73 107 / 12%);
+      color: var(--brand-secondary);
     }
 
     .kpi-card--pink & {
-      background: rgb(236 72 153 / 12%);
-      color: #ec4899;
+      background: rgb(36 73 107 / 12%);
+      color: #24496b;
     }
   }
 

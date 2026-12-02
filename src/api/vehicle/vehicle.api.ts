@@ -38,7 +38,7 @@ export const VehicleApi = {
   getList(params: any) {
     const { current, size, ...rest } = params;
     return request.get<VehicleList>({
-      url: '/api/v1/Vehicle',
+      url: '/Vehicle/GetList',
       params: {
         Page: current,
         PageSize: size,
@@ -49,27 +49,27 @@ export const VehicleApi = {
 
   getById(id: number) {
     return request.get<Vehicle>({
-      url: `/api/v1/Vehicle/${id}`,
+      url: `/Vehicle/GetById?id=${encodeURIComponent(id)}`,
     });
   },
 
   create(data: any) {
     return request.post<Vehicle>({
-      url: '/api/v1/Vehicle',
+      url: '/Vehicle/Create',
       data,
     });
   },
 
   updateLicensePlate(id: number, licensePlate: string) {
     return request.patch<boolean>({
-      url: `/api/v1/Vehicle/${id}/license-plate`,
+      url: `/Vehicle/UpdateLicensePlate?id=${encodeURIComponent(id)}`,
       data: { licensePlate },
     });
   },
 
   getPortfolio(params: { query: string; queryType: string; page: number; pageSize: number }) {
     return request.get<VehiclePortfolioResponse>({
-      url: '/api/v1/Vehicle/portfolio',
+      url: '/Vehicle/GetPortfolio',
       params,
     });
   },

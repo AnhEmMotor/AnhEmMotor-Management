@@ -101,20 +101,20 @@ export const purchaseInvoiceApi = {
   getList(params: any) {
     const { current, size, ...rest } = params;
     return request.get<PurchaseInvoiceListResult>({
-      url: '/api/v1/purchaseinvoices',
+      url: '/PurchaseInvoices/GetAll',
       params: { Page: current, PageSize: size, ...rest },
     });
   },
 
   getDetail(id: number) {
     return request.get<PurchaseInvoice>({
-      url: `/api/v1/purchaseinvoices/${id}`,
+      url: `/PurchaseInvoices/GetById?id=${encodeURIComponent(id)}`,
     });
   },
 
   create(data: CreatePurchaseInvoicePayload) {
     return request.post<number>({
-      url: '/api/v1/purchaseinvoices',
+      url: '/PurchaseInvoices/Create',
       data,
     });
   },

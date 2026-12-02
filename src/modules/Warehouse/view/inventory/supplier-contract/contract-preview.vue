@@ -687,14 +687,14 @@ const formatDate = (dateString?: string) => {
 }
 
 .bg-report-red {
-  background-color: #e84a4a !important;
+  background-color: #EA580C !important;
 }
 
 .text-report-red {
-  color: #ff6b6b !important;
+  color: #EA580C !important;
 }
 
 .border-report-red {
-  border-color: #e84a4a !important;
+  border-color: #EA580C !important;
 }
 </style>

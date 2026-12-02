@@ -19,7 +19,7 @@ export interface ProductInventorySnapshotResponse {
 export const inventoryApi = {
   getProductSnapshot() {
     return request.get<ProductInventorySnapshotResponse>({
-      url: '/api/v1/InventoryReport',
+      url: '/InventoryReport/GetInventoryReportSummary',
       params: {
         pageNumber: 1,
         pageSize: 10000,

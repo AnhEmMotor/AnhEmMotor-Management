@@ -15,6 +15,14 @@
     min-width: 0;
     height: 100vh;
     overflow: auto;
+    background-color: var(--brand-background);
+    background-image:
+      linear-gradient(180deg, rgb(245 247 250 / 86%) 0%, rgb(245 247 250 / 64%) 100%),
+      url('../../assets/images/theme/motorcycle-page-v1.jpg');
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    background-position: center bottom;
+    background-size: cover;
 
     #app-header {
       position: sticky;
@@ -22,6 +30,7 @@
       z-index: 50;
       flex-shrink: 0;
       width: 100%;
+      background: rgb(255 255 255 / 96%);
     }
 
     #app-content {
@@ -56,6 +65,23 @@
         }
       }
     }
+  }
+}
+
+:global(html.dark .app-layout #app-main) {
+  background-color: var(--default-bg-color);
+  background-image:
+    linear-gradient(180deg, rgb(20 40 63 / 92%) 0%, rgb(20 40 63 / 84%) 100%),
+    url('../../assets/images/theme/motorcycle-page-v1.jpg');
+}
+
+:global(html.dark .app-layout #app-main #app-header) {
+  background: var(--default-box-color);
+}
+
+@media (width <= 800px) {
+  .app-layout #app-main {
+    background-attachment: scroll;
   }
 }
 

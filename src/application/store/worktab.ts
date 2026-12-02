@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { router } from '@/router';
+import { RoutePermissionValidator } from '@/router/core/RoutePermissionValidator';
 import type { LocationQueryRaw, Router } from 'vue-router';
 import type { WorkTab } from '@/types';
 import { useCommon } from '@/common/composables/useCommon';
@@ -323,14 +324,17 @@ export const useWorktabStore = defineStore(
           try {
             if (tab.name) {
               const routes = routerInstance.getRoutes();
-              if (routes.some((r) => r.name === tab.name)) return true;
+              if (routes.some((r) => r.name !== 'Exception404' && r.name === tab.name)) return true;
             }
             if (tab.path) {
-              const resolved = routerInstance.resolve({
-                path: tab.path,
-                query: (tab.query as LocationQueryRaw) || undefined,
-              });
-              return resolved.matched.length > 0;
+              return routerInstance
+                .getRoutes()
+                .some(
+                  (route) =>
+                    route.name !== 'Exception404' &&
+                    (route.path === tab.path ||
+                      RoutePermissionValidator.isDynamicRouteMatch(tab.path!, route.path))
+                );
             }
             return false;
           } catch {

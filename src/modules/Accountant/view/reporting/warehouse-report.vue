@@ -43,7 +43,7 @@ const statusChartRef = ref<HTMLElement | null>(null);
 let brandChart: echarts.ECharts | null = null;
 let statusChart: echarts.ECharts | null = null;
 const chartTextColor = '#4b5563';
-const chartPalette = ['#e84a4a', '#ff6b6b', '#f97316', '#22c55e', '#3b82f6', '#a855f7'];
+const chartPalette = ['#EA580C', '#EA580C', '#f97316', '#22c55e', '#3b82f6', '#a855f7'];
 
 const data = ref<Statistical.AdminWarehouseReportResponse>({
   summary: {

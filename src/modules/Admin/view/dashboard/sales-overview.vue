@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick } from 'vue';
+import { useChartContainer } from '@/common/composables/useChartContainer';
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import * as echarts from 'echarts';
-import {
-  fetchMonthlyRevenueProfit,
-  fetchRevenueByCategory,
-  type MonthlyRevenueProfit,
-} from '@/api/dashboard.api';
+import type { MonthlyRevenueProfit } from '@/api/dashboard.api';
+import { useMonthlyRevenueProfitQuery, useRevenueByCategoryQuery } from '@/queries/dashboard.query';
 
 const viewMode = ref<'trend' | 'category'>('trend');
 const trendChartRef = ref<HTMLElement | null>(null);
@@ -14,7 +12,9 @@ const pieChartRef = ref<HTMLElement | null>(null);
 let trendChartInstance: echarts.ECharts | null = null;
 let pieChartInstance: echarts.ECharts | null = null;
 
-const isLoading = ref(false);
+const monthlyQuery = useMonthlyRevenueProfitQuery(12);
+const categoryQuery = useRevenueByCategoryQuery('', '');
+const isLoading = computed(() => monthlyQuery.isFetching.value || categoryQuery.isFetching.value);
 const months = ref<string[]>([]);
 const revenueData = ref<number[]>([]);
 const profitData = ref<number[]>([]);
@@ -22,45 +22,47 @@ const categoryData = ref<{ name: string; value: number; percent: number }[]>([])
 
 const MILLION_VND = 1_000_000;
 
-async function fetchData() {
-  isLoading.value = true;
-  try {
-    const [monthlyRes, categoryRes] = await Promise.all([
-      fetchMonthlyRevenueProfit(12).catch(() => []),
-      fetchRevenueByCategory('', '').catch(() => []),
-    ]);
+function syncChartData() {
+  const monthlyRes = monthlyQuery.data.value ?? [];
+  const categoryRes = categoryQuery.data.value ?? [];
 
-    if (monthlyRes && monthlyRes.length > 0) {
-      months.value = monthlyRes.map((item: MonthlyRevenueProfit) => {
-        const d = new Date(item.reportMonth);
-        return `T${d.getMonth() + 1}/${d.getFullYear().toString().slice(2)}`;
-      });
-      revenueData.value = monthlyRes.map((item: MonthlyRevenueProfit) => item.totalRevenue ?? 0);
-      profitData.value = monthlyRes.map((item: MonthlyRevenueProfit) => item.totalProfit ?? 0);
-    } else {
-      months.value = [];
-      revenueData.value = [];
-      profitData.value = [];
-    }
+  if (monthlyRes.length > 0) {
+    months.value = monthlyRes.map((item: MonthlyRevenueProfit) => {
+      const d = new Date(item.reportMonth);
+      return `T${d.getMonth() + 1}/${d.getFullYear().toString().slice(2)}`;
+    });
+    revenueData.value = monthlyRes.map((item: MonthlyRevenueProfit) => item.totalRevenue ?? 0);
+    profitData.value = monthlyRes.map((item: MonthlyRevenueProfit) => item.totalProfit ?? 0);
+  } else {
+    months.value = [];
+    revenueData.value = [];
+    profitData.value = [];
+  }
 
-    if (categoryRes && categoryRes.length > 0) {
-      categoryData.value = categoryRes.map((item: any) => ({
-        name: item.categoryName || 'Khác',
-        value: item.revenue || 0,
-        percent: item.percentage || 0,
-      }));
-    } else {
-      categoryData.value = [];
-    }
-  } catch (error) {
-    console.error('Failed to fetch sales overview data:', error);
-  } finally {
-    isLoading.value = false;
+  if (categoryRes.length > 0) {
+    categoryData.value = categoryRes.map((item: any) => ({
+      name: item.categoryName || 'Khác',
+      value: item.revenue || 0,
+      percent: item.percentage || 0,
+    }));
+  } else {
+    categoryData.value = [];
   }
 }
 
+watch([() => monthlyQuery.data.value, () => categoryQuery.data.value], () => {
+  syncChartData();
+  nextTick(() => {
+    if (viewMode.value === 'trend') initTrendChart();
+  });
+});
+
 function initTrendChart() {
-  if (!trendChartRef.value) return;
+  if (!trendChartRef.value?.clientWidth || !trendChartRef.value.clientHeight) return;
+  if (trendChartInstance && trendChartInstance.getDom() !== trendChartRef.value) {
+    trendChartInstance.dispose();
+    trendChartInstance = null;
+  }
   if (!trendChartInstance) trendChartInstance = echarts.init(trendChartRef.value);
 
   trendChartInstance.setOption({
@@ -84,7 +86,7 @@ function initTrendChart() {
         const rev = params[0]?.value ?? 0;
         const prf = params[1]?.value ?? 0;
         const margin = rev > 0 ? ((prf / rev) * 100).toFixed(1) : '0';
-        html += `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #eee;color:#4b5563;font-size:12px">Biên lợi nhuận gộp: <strong style="color:#10b981">${margin}%</strong></div>`;
+        html += `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #eee;color:#4b5563;font-size:12px">Biên lợi nhuận gộp: <strong style="color:#C2410C">${margin}%</strong></div>`;
         return html;
       },
     },
@@ -126,8 +128,8 @@ function initTrendChart() {
         barMaxWidth: 24,
         itemStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: '#60a5fa' },
-            { offset: 1, color: '#3b82f6' },
+            { offset: 0, color: '#24496B' },
+            { offset: 1, color: '#24496B' },
           ]),
           borderRadius: [6, 6, 0, 0],
         },
@@ -140,8 +142,8 @@ function initTrendChart() {
         barMaxWidth: 24,
         itemStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: '#34d399' },
-            { offset: 1, color: '#10b981' },
+            { offset: 0, color: '#EA580C' },
+            { offset: 1, color: '#C2410C' },
           ]),
           borderRadius: [6, 6, 0, 0],
         },
@@ -153,7 +155,11 @@ function initTrendChart() {
 }
 
 function initPieChart() {
-  if (!pieChartRef.value) return;
+  if (!pieChartRef.value?.clientWidth || !pieChartRef.value.clientHeight) return;
+  if (pieChartInstance && pieChartInstance.getDom() !== pieChartRef.value) {
+    pieChartInstance.dispose();
+    pieChartInstance = null;
+  }
   if (!pieChartInstance) pieChartInstance = echarts.init(pieChartRef.value);
 
   pieChartInstance.setOption({
@@ -173,7 +179,7 @@ function initPieChart() {
       icon: 'circle',
       textStyle: { color: '#4b5563', fontSize: 13 },
     },
-    color: ['#3b82f6', '#f59e0b', '#8b5cf6', '#10b981', '#ec4899'],
+    color: ['#24496B', '#f59e0b', '#8b5cf6', '#C2410C', '#ec4899'],
     series: [
       {
         name: 'Cơ cấu ngành hàng',
@@ -205,6 +211,15 @@ function initPieChart() {
   });
 }
 
+useChartContainer(trendChartRef, () => {
+  initTrendChart();
+  trendChartInstance?.resize();
+});
+useChartContainer(pieChartRef, () => {
+  initPieChart();
+  pieChartInstance?.resize();
+});
+
 function onViewChange() {
   nextTick(() => {
     if (viewMode.value === 'trend') {
@@ -224,10 +239,9 @@ function resizeAll() {
 
 onMounted(() => {
   nextTick(() => {
-    fetchData().then(() => {
-      initTrendChart();
-      window.addEventListener('resize', resizeAll);
-    });
+    syncChartData();
+    initTrendChart();
+    window.addEventListener('resize', resizeAll);
   });
 });
 
@@ -313,7 +327,7 @@ onUnmounted(() => {
 
   &--blue {
     background: rgb(59 130 246 / 12%);
-    color: #3b82f6;
+    color: #24496b;
   }
 }
 

@@ -115,7 +115,7 @@ export const RepairOrderApi = {
   getList(params: any) {
     const { current, size, Page, PageSize, ...rest } = params;
     return request.get<RepairOrderList>({
-      url: '/api/v1/RepairOrders',
+      url: '/RepairOrders/GetList',
       params: {
         Page: Page ?? current ?? 1,
         PageSize: PageSize ?? size ?? 10,
@@ -128,27 +128,27 @@ export const RepairOrderApi = {
 
   getDetail(id: number) {
     return request.get<RepairOrder>({
-      url: `/api/v1/RepairOrders/${id}`,
+      url: `/RepairOrders/GetDetail?id=${encodeURIComponent(id)}`,
     });
   },
 
   create(data: CreateRepairOrderPayload) {
     return request.post<number>({
-      url: '/api/v1/RepairOrders',
+      url: '/RepairOrders/Create',
       data,
     });
   },
 
   update(id: number, data: UpdateRepairOrderPayload) {
     return request.put<boolean>({
-      url: `/api/v1/RepairOrders/${id}`,
+      url: `/RepairOrders/Update?id=${encodeURIComponent(id)}`,
       data,
     });
   },
 
   issueParts(data: IssuePartsPayload) {
     return request.post<boolean>({
-      url: '/api/v1/RepairOrders/issue-parts',
+      url: '/RepairOrders/IssueParts',
       data,
     });
   },
@@ -162,7 +162,7 @@ export const RepairOrderApi = {
 
   complete(data: CompleteRepairOrderPayload) {
     return request.post<boolean>({
-      url: '/api/v1/RepairOrders/complete',
+      url: '/RepairOrders/Complete',
       data,
     });
   },

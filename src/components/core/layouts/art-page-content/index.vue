@@ -4,6 +4,8 @@ import { useRoute } from 'vue-router';
 import { useAutoLayoutHeight } from '@/common/composables/useLayoutHeight';
 import { useSettingStore } from '@/application/store/setting';
 import { useWorktabStore } from '@/application/store/worktab';
+import ArtPageGuide from '@/components/core/guides/art-page-guide/index.vue';
+import { resolvePageGuide } from '@/config/pageGuides';
 
 defineOptions({ name: 'ArtPageContent' });
 
@@ -19,6 +21,7 @@ const showTransitionMask = ref(false);
 const isFirstLoad = ref(true);
 
 const isFullPage = computed(() => route.matched.some((r) => r.meta?.isFullPage));
+const currentPageGuide = computed(() => resolvePageGuide(route));
 const prevIsFullPage = ref(isFullPage.value);
 
 const actualTransition = computed(() => {
@@ -87,6 +90,8 @@ onMounted(() => {
       >
         router meta：{{ route.meta }}
       </div>
+
+      <ArtPageGuide v-if="!isFullPage && currentPageGuide" :guide="currentPageGuide" />
     </div>
 
     <RouterView v-if="isRefresh" v-slot="{ Component, route }" :style="contentStyle">

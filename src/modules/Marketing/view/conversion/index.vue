@@ -70,10 +70,6 @@ const handleAddLanding = () => {
 onMounted(() => {
   loadTools();
 });
-
-onMounted(() => {
-  loadTools();
-});
 </script>
 
 <template>

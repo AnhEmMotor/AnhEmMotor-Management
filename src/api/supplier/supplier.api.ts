@@ -10,7 +10,7 @@ export const SupplierApi = {
   getList(params: any) {
     const { current, size, ...rest } = params;
     return request.get<SupplierList>({
-      url: '/api/v1/Supplier',
+      url: '/Supplier/GetSuppliers',
       params: {
         Page: current,
         PageSize: size,
@@ -21,81 +21,81 @@ export const SupplierApi = {
 
   getById(id: number) {
     return request.get<Supplier>({
-      url: `/api/v1/Supplier/${id}`,
+      url: `/Supplier/GetSupplierById?id=${encodeURIComponent(id)}`,
     });
   },
 
   create(data: Partial<Supplier>) {
     return request.post<Supplier>({
-      url: '/api/v1/Supplier',
+      url: '/Supplier/CreateSupplier',
       data,
     });
   },
 
   update(id: number, data: Partial<Supplier>) {
     return request.put<Supplier>({
-      url: `/api/v1/Supplier/${id}`,
+      url: `/Supplier/UpdateSupplier?id=${encodeURIComponent(id)}`,
       data,
     });
   },
 
   delete(id: number) {
     return request.del({
-      url: `/api/v1/Supplier/${id}`,
+      url: `/Supplier/DeleteSupplier?id=${encodeURIComponent(id)}`,
     });
   },
 
   restore(id: number) {
     return request.post<Supplier>({
-      url: `/api/v1/Supplier/restore/${id}`,
+      url: `/Supplier/RestoreSupplier?id=${encodeURIComponent(id)}`,
     });
   },
 
   deleteMany(ids: number[]) {
     return request.del({
-      url: '/api/v1/Supplier/delete-many',
+      url: '/Supplier/DeleteSuppliers',
       data: { ids },
     });
   },
 
   cloneMany(ids: number[]) {
     return request.post({
-      url: '/api/v1/Supplier/clone-many',
+      url: '/Supplier/CloneManySuppliers',
       data: { ids },
     });
   },
 
   restoreMany(ids: number[]) {
     return request.post({
-      url: '/api/v1/Supplier/restore-many',
+      url: '/Supplier/RestoreSuppliers',
       data: { ids },
     });
   },
 
   updateStatus(id: number, status: boolean) {
     return request.patch<Supplier>({
-      url: `/api/v1/Supplier/${id}/status`,
+      url: `/Supplier/UpdateSupplierStatus?id=${encodeURIComponent(id)}`,
       data: { status },
     });
   },
 
   updateStatusMany(items: Array<{ id: number; status: boolean }>) {
     return request.patch({
-      url: '/api/v1/Supplier/update-status-many',
+      url: '/Supplier/UpdateManySupplierStatus',
       data: { items },
     });
   },
 
   getPartnerTypes() {
     return request.get<PartnerType[]>({
-      url: '/api/v1/Supplier/partner-types',
+      url: '/Supplier/GetPartnerTypes',
     });
   },
 
   getPurchaseHistory(supplierId: number, params: any) {
     const { current, size, ...rest } = params;
     return request.get({
-      url: `/api/v1/Supplier/${supplierId}/purchase-history`,
+      url: `/Supplier/GetSupplierPurchaseHistory?id=${encodeURIComponent(supplierId)}`,
       params: {
         Page: current,
         PageSize: size,
@@ -106,13 +106,13 @@ export const SupplierApi = {
 
   getStatistics() {
     return request.get<SupplierStatistics>({
-      url: '/api/v1/Supplier/statistics',
+      url: '/Supplier/GetSupplierStatistics',
     });
   },
 
   exportExcel(params: any) {
     return request.get<Blob>({
-      url: '/api/v1/Supplier/export',
+      url: '/Supplier/ExportSuppliers',
       params,
       responseType: 'blob',
     });
@@ -122,7 +122,7 @@ export const SupplierApi = {
     const formData = new FormData();
     formData.append('file', file);
     return request.post<any>({
-      url: '/api/v1/Supplier/import',
+      url: '/Supplier/ImportSuppliers',
       data: formData,
       headers: {
         'Content-Type': 'multipart/form-data',
@@ -132,7 +132,7 @@ export const SupplierApi = {
 
   getImportTemplate() {
     return request.get<Blob>({
-      url: '/api/v1/Supplier/import-template',
+      url: '/Supplier/GetImportTemplate',
       responseType: 'blob',
     });
   },
@@ -140,7 +140,7 @@ export const SupplierApi = {
   getDeletedList(params: any) {
     const { current, size, ...rest } = params;
     return request.get<SupplierList>({
-      url: '/api/v1/Supplier/deleted',
+      url: '/Supplier/GetDeletedSuppliers',
       params: {
         Page: current,
         PageSize: size,
