@@ -35,15 +35,16 @@
 
     #app-content {
       flex: 1;
+      padding: 8px 0 16px;
 
       .page-content {
         box-sizing: border-box;
-        width: calc(100% - 40px);
+        width: calc(100% - 24px);
         margin: auto;
 
         &:not(.reporting-page) {
           position: relative;
-          padding: 20px;
+          padding: 12px 14px;
           overflow: hidden;
           background: var(--default-box-color);
           border-radius: calc(var(--custom-radius) / 2 + 2px) !important;
@@ -52,13 +53,13 @@
 
       :deep(.layout-content) {
         box-sizing: border-box;
-        width: calc(100% - 40px);
+        width: calc(100% - 24px);
         margin: auto;
 
         .page-content {
           position: relative;
           box-sizing: border-box;
-          padding: 20px;
+          padding: 12px 14px;
           overflow: hidden;
           background: var(--default-box-color);
           border-radius: calc(var(--custom-radius) / 2 + 2px) !important;

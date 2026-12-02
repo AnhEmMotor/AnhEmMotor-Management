@@ -5,11 +5,10 @@
 
 body {
   font-family:
-    Inter,
+    Roboto,
     -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',
-    Roboto,
     'Helvetica Neue',
     Arial,
     sans-serif !important;
@@ -182,12 +181,25 @@ body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  margin-top: 12px;
+  margin-top: 8px;
   border-radius: calc(var(--custom-radius) / 2 + 2px) !important;
 
   .el-card__body {
     height: 100%;
+    padding: 12px 14px !important;
     overflow: hidden;
+  }
+}
+
+.art-page-view {
+  & > .space-y-6 {
+    --tw-space-y-reverse: 0;
+
+    margin-top: 0;
+
+    & > :not(:first-child) {
+      margin-top: 10px !important;
+    }
   }
 }
 

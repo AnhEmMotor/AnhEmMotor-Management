@@ -7,6 +7,7 @@ import { ElMessage } from 'element-plus';
 
 import type { BookingAppointment } from '@/domain/bookingAppointments/types';
 import { BookingAppointmentApi } from '@/api/booking-appointment.api';
+import ArtDateRangeQuick from '@/components/core/forms/art-date-range-quick/index.vue';
 
 defineOptions({ name: 'BookingAppointmentList' });
 
@@ -23,46 +24,48 @@ const formMode = ref<'create' | 'edit' | 'detail'>('create');
 
 const columns = computed(() => {
   return [
-    { prop: 'id', label: 'ID', width: 80, align: 'center' },
-    { prop: 'fullName', label: 'Họ tên', minWidth: 140 },
-    { prop: 'phone', label: 'SĐT', minWidth: 120 },
+    { prop: 'id', label: 'ID', width: 60, align: 'center' },
+    { prop: 'fullName', label: 'Họ tên', minWidth: 130 },
+    { prop: 'phone', label: 'SĐT', width: 115 },
     {
       prop: 'serviceType',
       label: 'Loại dịch vụ',
-      minWidth: 130,
+      width: 110,
+      align: 'center',
       useSlot: true,
       slot: 'serviceType',
     },
     {
       prop: 'appointmentAt',
       label: 'Ngày / giờ hẹn',
-      minWidth: 160,
+      width: 145,
       useSlot: true,
       slot: 'appointmentAt',
     },
     {
       prop: 'status',
       label: 'Trạng thái',
-      minWidth: 130,
+      minWidth: 155,
+      align: 'center',
       useSlot: true,
       slot: 'status',
     },
     {
       prop: 'confirmedByName',
       label: 'Xác nhận bởi',
-      minWidth: 140,
+      minWidth: 120,
     },
     {
       prop: 'createdAt',
       label: 'Tạo lúc',
-      minWidth: 150,
+      width: 145,
       useSlot: true,
       slot: 'createdAt',
     },
     {
       prop: 'operation',
       label: 'Hành động',
-      width: 160,
+      width: 140,
       align: 'center',
       fixed: 'right' as const,
       useSlot: true,
@@ -132,6 +135,12 @@ const searchItems = [
       { label: 'Đã hủy', value: 'Cancelled' },
     ],
   },
+  {
+    key: 'dateRange',
+    label: 'Thời gian',
+    prop: 'dateRange',
+    span: 8,
+  },
 ];
 
 const applyLocalFilterAndPagination = () => {
@@ -149,6 +158,17 @@ const applyLocalFilterAndPagination = () => {
   }
   if (searchParams.value.status) {
     filtered = filtered.filter((x) => x.status === searchParams.value.status);
+  }
+  if (Array.isArray(searchParams.value.dateRange)) {
+    const [startStr, endStr] = searchParams.value.dateRange;
+    filtered = filtered.filter((x) => {
+      const rawDate = x.appointmentAt || x.preferredDate || x.createdAt;
+      if (!rawDate) return false;
+      const d = dayjs(rawDate).format('YYYY-MM-DD');
+      if (startStr && d < startStr) return false;
+      if (endStr && d > endStr) return false;
+      return true;
+    });
   }
 
   pagination.value.total = filtered.length;
@@ -454,12 +474,17 @@ refreshData();
     </div>
 
     <ArtSearchBar
+      v-model="searchParams"
       :items="searchItems"
-      :label-width="140"
-      :span="6"
+      :label-width="110"
+      :span="5"
       @search="handleSearch"
       @reset="handleReset"
-    />
+    >
+      <template #dateRange>
+        <ArtDateRangeQuick v-model="searchParams.dateRange" @change="applyLocalFilterAndPagination" />
+      </template>
+    </ArtSearchBar>
 
     <ElCard class="flex-1 art-table-card">
       <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="refreshData">
@@ -515,22 +540,54 @@ refreshData();
           <span v-else class="text-slate-400">-</span>
         </template>
         <template #operation="{ row }">
-          <div class="flex gap-1 justify-center">
+          <div class="flex items-center justify-center gap-1.5">
             <ElTooltip v-if="row.status === 'Pending'" content="Xác nhận" placement="top">
-              <ElButton link type="success" :icon="Check" @click="openConfirmDialog(row)" />
+              <ElButton
+                size="small"
+                circle
+                plain
+                type="success"
+                :icon="Check"
+                @click="openConfirmDialog(row)"
+              />
+            </ElTooltip>
+            <ElTooltip
+              v-if="row.status === 'Pending' || row.status === 'Confirmed'"
+              content="Chỉnh sửa"
+              placement="top"
+            >
+              <ElButton
+                size="small"
+                circle
+                plain
+                type="warning"
+                :icon="Edit"
+                @click="openEditDialog(row)"
+              />
             </ElTooltip>
             <ElTooltip
               v-if="row.status === 'Pending' || row.status === 'Confirmed'"
               content="Hủy"
               placement="top"
             >
-              <ElButton link type="danger" :icon="CloseBold" @click="openCancelDialog(row)" />
-            </ElTooltip>
-            <ElTooltip v-if="row.status === 'Confirmed'" content="Tạo phiếu" placement="top">
-              <ElButton link type="primary" :icon="Edit" @click="handleCreateOrder(row)" />
+              <ElButton
+                size="small"
+                circle
+                plain
+                type="danger"
+                :icon="CloseBold"
+                @click="openCancelDialog(row)"
+              />
             </ElTooltip>
             <ElTooltip content="Chi tiết" placement="top">
-              <ElButton link type="info" :icon="Document" @click="openDetail(row)" />
+              <ElButton
+                size="small"
+                circle
+                plain
+                type="info"
+                :icon="Document"
+                @click="openDetail(row)"
+              />
             </ElTooltip>
           </div>
         </template>
@@ -550,110 +607,94 @@ refreshData();
     >
       <ElForm
         :model="form"
-        label-width="140px"
-        class="space-y-4"
+        label-position="top"
+        class="appointment-form"
         :disabled="formMode === 'detail' || submitting"
       >
-        <div class="resp-stats-2 grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label
-              class="el-form-item__label text-xs! font-semibold! text-gray-700! h-auto! leading-none! pb-1.5! mb-0! block"
-            >
-              Họ tên <span class="text-red-500">*</span>
-            </label>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1">
+          <ElFormItem required class="!mb-3">
+            <template #label>
+              <span class="text-xs font-semibold">Họ tên</span>
+            </template>
             <ElInput v-model="form.fullName" placeholder="Nhập họ tên khách hàng" />
-          </div>
-          <div>
-            <label
-              class="el-form-item__label text-xs! font-semibold! text-gray-700! h-auto! leading-none! pb-1.5! mb-0! block"
-            >
-              Số điện thoại <span class="text-red-500">*</span>
-            </label>
-            <ElInput v-model="form.phone" placeholder="Nhập SĐT" />
-          </div>
-        </div>
+          </ElFormItem>
 
-        <div class="resp-stats-2 grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label
-              class="el-form-item__label text-xs! font-semibold! text-gray-700! h-auto! leading-none! pb-1.5! mb-0! block"
-            >
-              Email
-            </label>
+          <ElFormItem required class="!mb-3">
+            <template #label>
+              <span class="text-xs font-semibold">Số điện thoại</span>
+            </template>
+            <ElInput v-model="form.phone" placeholder="Nhập SĐT" />
+          </ElFormItem>
+
+          <ElFormItem class="!mb-3">
+            <template #label>
+              <span class="text-xs font-semibold">Email</span>
+            </template>
             <ElInput v-model="form.email" placeholder="Nhập email (tuỳ chọn)" />
-          </div>
-          <div>
-            <label
-              class="el-form-item__label text-xs! font-semibold! text-gray-700! h-auto! leading-none! pb-1.5! mb-0! block"
-            >
-              Loại dịch vụ
-            </label>
+          </ElFormItem>
+
+          <ElFormItem class="!mb-3">
+            <template #label>
+              <span class="text-xs font-semibold">Loại dịch vụ</span>
+            </template>
             <ElSelect
               v-model="form.serviceType"
               placeholder="Chọn loại dịch vụ"
-              class="w-full"
+              class="!w-full"
               clearable
             >
               <ElOption label="Sửa chữa" value="RepairService" />
               <ElOption label="Bảo hành" value="WarrantyService" />
             </ElSelect>
-          </div>
-        </div>
+          </ElFormItem>
 
-        <div class="resp-stats-2 grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label
-              class="el-form-item__label text-xs! font-semibold! text-gray-700! h-auto! leading-none! pb-1.5! mb-0! block"
-            >
-              Ngày hẹn
-            </label>
+          <ElFormItem class="!mb-3">
+            <template #label>
+              <span class="text-xs font-semibold">Ngày hẹn</span>
+            </template>
             <ElDatePicker
               v-model="form.preferredDate"
               type="date"
               placeholder="Chọn ngày"
-              class="w-full"
+              class="!w-full"
               value-format="YYYY-MM-DD"
             />
-          </div>
-          <div>
-            <label
-              class="el-form-item__label text-xs! font-semibold! text-gray-700! h-auto! leading-none! pb-1.5! mb-0! block"
-            >
-              Khung giờ
-            </label>
-            <ElInput v-model="form.preferredTimeSlot" placeholder="VD: 08:00 - 10:00" />
-          </div>
-        </div>
+          </ElFormItem>
 
-        <div class="resp-stats-2 grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label
-              class="el-form-item__label text-xs! font-semibold! text-gray-700! h-auto! leading-none! pb-1.5! mb-0! block"
-            >
-              Vị trí đặt lịch
-            </label>
+          <ElFormItem class="!mb-3">
+            <template #label>
+              <span class="text-xs font-semibold">Khung giờ</span>
+            </template>
+            <ElInput v-model="form.preferredTimeSlot" placeholder="VD: 08:00 - 10:00" />
+          </ElFormItem>
+
+          <ElFormItem class="md:col-span-2 !mb-3">
+            <template #label>
+              <span class="text-xs font-semibold">Vị trí đặt lịch</span>
+            </template>
             <ElInput v-model="form.showroom" placeholder="Xưởng / chi nhánh" />
-          </div>
-          <div>
-            <label
-              class="el-form-item__label text-xs! font-semibold! text-gray-700! h-auto! leading-none! pb-1.5! mb-0! block"
-            >
-              Ghi chú
-            </label>
-            <ElInput v-model="form.notes" placeholder="Ghi chú thêm" type="textarea" :rows="2" />
-          </div>
+          </ElFormItem>
+
+          <ElFormItem class="md:col-span-2 !mb-0">
+            <template #label>
+              <span class="text-xs font-semibold">Ghi chú</span>
+            </template>
+            <ElInput v-model="form.notes" placeholder="Ghi chú thêm" type="textarea" :rows="3" />
+          </ElFormItem>
         </div>
       </ElForm>
 
       <template #footer>
-        <div class="flex justify-end gap-3 mt-2">
+        <div
+          class="flex justify-end gap-2.5 pt-3 border-t border-[var(--el-border-color-lighter)]"
+        >
           <ElButton @click="formDialogVisible = false" :disabled="submitting"> Đóng </ElButton>
           <ElButton
             v-if="formMode !== 'detail'"
             type="primary"
             :loading="submitting"
             @click="submitForm"
-            class="px-8"
+            class="px-6"
           >
             {{ isEdit ? 'Cập nhật' : 'Tạo' }}
           </ElButton>

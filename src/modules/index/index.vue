@@ -15,6 +15,7 @@ defineOptions({ name: 'AppLayout' });
       <div id="app-content">
         <ArtPageContent />
       </div>
+      <ArtFooter />
     </main>
 
     <div id="app-global">

@@ -31,7 +31,7 @@ export const SETTING_DEFAULT_CONFIG = {
 
   showCrumbs: true,
 
-  showWorkTab: true,
+  showWorkTab: false,
 
   showLanguage: true,
 

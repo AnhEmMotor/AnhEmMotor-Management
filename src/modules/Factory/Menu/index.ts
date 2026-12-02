@@ -33,16 +33,6 @@ export const factoryMenu: AppRouteRecord[] = [
             },
           },
           {
-            path: 'dashboard',
-            name: 'WorkshopDashboard',
-            component: '/Factory/view/service/workshop/dashboard/index',
-            meta: {
-              title: 'Thống kê xưởng',
-              icon: 'ri:dashboard-line',
-              permissions: [Permissions.Factory.DashboardManagement.View],
-            },
-          },
-          {
             path: 'appointments',
             name: 'WorkshopAppointments',
             component: '/Factory/view/service/workshop/appointments/index',

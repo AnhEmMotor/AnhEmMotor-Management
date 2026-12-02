@@ -19,22 +19,6 @@ export const factoryGuides: Record<string, PageGuideConfig> = {
       },
     ],
   },
-  '/factory/workshop/dashboard': {
-    id: 'factory-dashboard',
-    title: 'Tổng quan xưởng dịch vụ',
-    description:
-      'Theo dõi nhanh số lượng xe đang sửa chữa, lịch hẹn hôm nay, tình trạng bàn nâng và doanh thu xưởng.',
-    steps: [
-      {
-        title: 'Kiểm tra lịch hẹn & xe chờ',
-        items: ['Xem các lịch hẹn sắp tới trong ngày để chuẩn bị khu vực tiếp nhận.'],
-      },
-      {
-        title: 'Theo dõi tiến độ sửa chữa',
-        items: ['Giám sát số phiếu đang chờ, đang thực hiện và đã hoàn tất chờ giao xe.'],
-      },
-    ],
-  },
   '/factory/workshop/appointments': {
     id: 'factory-appointments',
     title: 'Quản lý lịch hẹn dịch vụ',

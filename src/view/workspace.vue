@@ -1,9 +1,18 @@
 <script setup lang="ts">
 import { ref, markRaw } from 'vue';
-import { DataAnalysis, Service, Box, UserFilled, Wallet, Document } from '@element-plus/icons-vue';
+import {
+  DataAnalysis,
+  Service,
+  Box,
+  UserFilled,
+  Wallet,
+  Tickets,
+  ArrowRight,
+} from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
 import { useCommon } from '@/common/composables/useCommon';
 import ArtHeaderBar from '@/components/core/layouts/art-header-bar/index.vue';
+import ArtFooter from '@/components/core/layouts/art-footer/index.vue';
 import ArtGlobalComponent from '@/components/core/layouts/art-global-component/index.vue';
 import { useWorktabStore } from '@/application/store/worktab';
 import { useMenuStore } from '@/application/store/menu';
@@ -43,8 +52,8 @@ const workspaces = computed(() => {
       title: 'Ban Điều Hành & Chủ Showroom',
       subtitle: 'Executive Overview',
       icon: markRaw(DataAnalysis),
-      color: '#24496B',
-      shadowColor: 'rgba(225, 29, 72, 0.25)',
+      color: '#e11d48',
+      shadowColor: 'rgba(225, 29, 72, 0.22)',
       hasAccess: moduleHasAccess(adminMenu, menuList),
       badge: { isDot: true, type: 'danger' },
       path: '/admin/dashboard/intro',
@@ -53,8 +62,8 @@ const workspaces = computed(() => {
       title: 'Marketing & SEO',
       subtitle: 'MARKETING & SEO WORKSPACE',
       icon: markRaw(UserFilled),
-      color: '#24496B',
-      shadowColor: 'rgba(5, 150, 105, 0.25)',
+      color: '#059669',
+      shadowColor: 'rgba(5, 150, 105, 0.22)',
       hasAccess: moduleHasAccess(marketingMenu, menuList),
       badge: { isDot: false, value: 5, label: 'đơn mới', type: 'warning' },
       path: '/Marketing/intro',
@@ -63,8 +72,8 @@ const workspaces = computed(() => {
       title: 'Quản Lý Kho & Hậu Cần',
       subtitle: 'Inventory & Asset Logistics',
       icon: markRaw(Box),
-      color: '#24496B',
-      shadowColor: 'rgba(217, 119, 6, 0.15)',
+      color: '#d97706',
+      shadowColor: 'rgba(217, 119, 6, 0.22)',
       hasAccess: moduleHasAccess(warehouseMenu, menuList),
       path: '/Warehouse/intro',
     },
@@ -72,8 +81,8 @@ const workspaces = computed(() => {
       title: 'Dịch Vụ & Xưởng Sửa Chữa',
       subtitle: 'Workshop Operations',
       icon: markRaw(Service),
-      color: '#24496B',
-      shadowColor: 'rgba(37, 99, 235, 0.15)',
+      color: '#2563eb',
+      shadowColor: 'rgba(37, 99, 235, 0.22)',
       hasAccess: moduleHasAccess(factoryMenu, menuList),
       path: '/factory/workshop/banner',
     },
@@ -81,17 +90,17 @@ const workspaces = computed(() => {
       title: 'Kế Toán, Lương & Thuế',
       subtitle: 'Financial & Compliance',
       icon: markRaw(Wallet),
-      color: '#24496B',
-      shadowColor: 'rgba(124, 58, 237, 0.15)',
+      color: '#7c3aed',
+      shadowColor: 'rgba(124, 58, 237, 0.22)',
       hasAccess: moduleHasAccess(accountancyMenu, menuList),
       path: '/Accountant/intro',
     },
     {
       title: 'Đơn hàng & Vận chuyển',
-      subtitle: 'Order & Transer Workspace',
-      icon: markRaw(Wallet),
-      color: '#24496B',
-      shadowColor: 'rgba(124, 58, 237, 0.15)',
+      subtitle: 'ORDER & TRANSFER WORKSPACE',
+      icon: markRaw(Tickets),
+      color: '#0284c7',
+      shadowColor: 'rgba(2, 132, 199, 0.22)',
       hasAccess: moduleHasAccess(orderMenu, menuList),
       path: '/Order/management/draft',
     },
@@ -145,25 +154,27 @@ const workspaces = computed(() => {
             ></span>
           </div>
 
+          <div class="card-accent-bar" :style="{ background: workspace.color }"></div>
+
           <div class="card-header">
             <div class="flex items-center gap-3">
               <div
                 class="icon-wrapper"
                 :style="{
-                  backgroundColor: workspace.color + '20',
+                  backgroundColor: workspace.color + '18',
                   color: workspace.color,
+                  borderColor: workspace.color + '30',
                 }"
               >
                 <el-icon><component :is="workspace.icon" /></el-icon>
               </div>
-              <el-tag
-                :type="workspace.hasAccess ? 'success' : 'info'"
-                :effect="workspace.hasAccess ? 'light' : 'plain'"
-                size="small"
-                round
+              <span
+                class="status-pill"
+                :class="workspace.hasAccess ? 'is-granted' : 'is-locked'"
               >
+                <span class="status-dot"></span>
                 {{ workspace.hasAccess ? 'Đã cấp quyền' : 'Khóa truy cập' }}
-              </el-tag>
+              </span>
             </div>
 
             <div
@@ -176,7 +187,7 @@ const workspaces = computed(() => {
                 :style="{
                   color: workspace.color,
                   backgroundColor: workspace.color + '15',
-                  border: `1px solid ${workspace.color}30`,
+                  border: `1px solid ${workspace.color}35`,
                 }"
               >
                 {{ workspace.badge.value }} {{ workspace.badge.label }}
@@ -190,8 +201,19 @@ const workspaces = computed(() => {
               workspace.subtitle
             }}</span>
           </div>
+
+          <div class="card-footer">
+            <span class="enter-text">Truy cập phân hệ</span>
+            <span class="enter-arrow" :style="{ color: workspace.color }">
+              <el-icon><ArrowRight /></el-icon>
+            </span>
+          </div>
         </el-card>
       </div>
+    </div>
+
+    <div class="relative z-10 mt-auto">
+      <ArtFooter :isPortal="true" />
     </div>
 
     <div id="app-global">
@@ -349,55 +371,127 @@ const workspaces = computed(() => {
       }
 
       .workspace-card {
+        position: relative;
+        overflow: hidden;
         display: flex;
         flex-direction: column;
         width: 100%;
         height: 100%;
         cursor: pointer;
-        background: var(--el-bg-color-overlay);
-        border: 1px solid var(--el-border-color-light);
-        border-radius: 16px;
-        box-shadow: 0 4px 15px rgb(0 0 0 / 4%) !important;
-        -webkit-backdrop-filter: blur(16px);
-        backdrop-filter: blur(16px);
-        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        background: color-mix(in srgb, var(--el-bg-color-overlay) 90%, transparent);
+        border: 1px solid color-mix(in srgb, var(--el-border-color-light) 80%, transparent);
+        border-radius: 18px;
+        box-shadow:
+          0 6px 20px rgb(15 23 42 / 6%),
+          0 1px 3px rgb(15 23 42 / 4%) !important;
+        -webkit-backdrop-filter: blur(18px);
+        backdrop-filter: blur(18px);
+        transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+
+        .card-accent-bar {
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 3.5px;
+          opacity: 0.85;
+          transition: opacity 0.3s, height 0.3s;
+        }
 
         &:hover:not(.is-disabled) {
-          border-color: var(--theme-color);
-          box-shadow: 0 12px 28px var(--hover-shadow-color) !important;
-          transform: translateY(-4px);
+          border-color: color-mix(in srgb, var(--theme-color) 55%, transparent);
+          box-shadow:
+            0 18px 36px var(--hover-shadow-color),
+            0 4px 12px rgb(15 23 42 / 6%) !important;
+          transform: translateY(-5px);
+
+          .card-accent-bar {
+            opacity: 1;
+            height: 4.5px;
+          }
+
+          .icon-wrapper {
+            transform: scale(1.06);
+          }
+
+          .card-footer .enter-arrow {
+            transform: translateX(4px);
+            opacity: 1;
+          }
+
+          .card-footer .enter-text {
+            color: var(--el-text-color-primary);
+          }
         }
 
         &.is-disabled {
           cursor: not-allowed;
           background: var(--el-fill-color-lighter);
-          opacity: 0.8;
-          filter: grayscale(60%);
+          opacity: 0.75;
+          filter: grayscale(65%);
         }
 
         :deep(.el-card__body) {
           display: flex;
           flex-direction: column;
           flex: 1;
-          padding: 16px 20px;
+          padding: 22px 22px 18px;
         }
 
         .card-header {
           display: flex;
-          align-items: flex-start;
+          align-items: center;
           justify-content: space-between;
-          min-height: 40px;
-          margin-bottom: 10px;
+          min-height: 44px;
+          margin-bottom: 14px;
 
           .icon-wrapper {
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 52px;
-            height: 52px;
-            font-size: 24px;
-            border-radius: 12px;
-            transition: all 0.3s;
+            width: 48px;
+            height: 48px;
+            font-size: 22px;
+            border-radius: 13px;
+            border: 1px solid transparent;
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+          }
+
+          .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 600;
+            line-height: 1;
+
+            .status-dot {
+              width: 6px;
+              height: 6px;
+              border-radius: 50%;
+            }
+
+            &.is-granted {
+              color: #047857;
+              background: rgb(16 185 129 / 12%);
+              border: 1px solid rgb(16 185 129 / 25%);
+
+              .status-dot {
+                background: #10b981;
+              }
+            }
+
+            &.is-locked {
+              color: var(--el-text-color-secondary);
+              background: var(--el-fill-color);
+              border: 1px solid var(--el-border-color);
+
+              .status-dot {
+                background: var(--el-text-color-placeholder);
+              }
+            }
           }
 
           .realtime-badge {
@@ -406,11 +500,11 @@ const workspaces = computed(() => {
             animation: pulse-badge 2s infinite;
 
             .badge-text {
-              padding: 6px 12px;
-              font-size: 12px;
+              padding: 4px 10px;
+              font-size: 11.5px;
               font-weight: 700;
-              letter-spacing: 0.3px;
-              border-radius: 20px;
+              letter-spacing: 0.2px;
+              border-radius: 999px;
             }
           }
         }
@@ -420,23 +514,50 @@ const workspaces = computed(() => {
           display: flex;
           flex-direction: column;
           justify-content: center;
+          margin-bottom: 14px;
 
           .workspace-title {
             margin-bottom: 4px;
-            font-size: 17px;
+            font-size: 17.5px;
             font-weight: 800;
-            line-height: 1.4;
+            line-height: 1.35;
             color: var(--el-text-color-primary);
+            letter-spacing: -0.2px;
           }
 
           .workspace-subtitle {
             display: inline-block;
             margin-bottom: 0;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.7px;
             opacity: 0.9;
+          }
+        }
+
+        .card-footer {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding-top: 12px;
+          border-top: 1px dashed var(--el-border-color-lighter);
+
+          .enter-text {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--el-text-color-secondary);
+            transition: color 0.25s;
+          }
+
+          .enter-arrow {
+            display: inline-flex;
+            align-items: center;
+            font-size: 15px;
+            opacity: 0.7;
+            transition:
+              transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 0.25s;
           }
         }
       }

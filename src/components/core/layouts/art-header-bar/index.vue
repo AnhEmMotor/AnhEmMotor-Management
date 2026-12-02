@@ -19,11 +19,14 @@ import { mittBus } from '@/common/utils/sys';
 import { themeAnimation } from '@/common/utils/ui/animation';
 import { useCommon } from '@/common/composables/useCommon';
 import { useHeaderBar } from '@/common/composables/useHeaderBar';
+import { usePageGuide } from '@/common/composables/usePageGuide';
 import ArtUserMenu from './widget/ArtUserMenu.vue';
 
 defineOptions({ name: 'ArtHeaderBar' });
 
 const isWindows = navigator.userAgent.includes('Windows');
+
+const { isPageGuideOpen, currentPageGuide, togglePageGuide } = usePageGuide();
 
 const router = useRouter();
 const { locale } = useI18n();
@@ -211,6 +214,27 @@ const openChat = (): void => {
           </div>
         </div>
 
+        <ElTooltip
+          v-if="!isPortal && currentPageGuide"
+          content="Hướng dẫn sử dụng trang này"
+          placement="bottom"
+        >
+          <button
+            type="button"
+            class="ml-2.5 inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-semibold border cursor-pointer transition-all"
+            :class="
+              isPageGuideOpen
+                ? 'bg-primary text-white border-primary shadow-sm'
+                : 'bg-primary/10 text-primary border-primary/30 hover:bg-primary/15'
+            "
+            :aria-expanded="isPageGuideOpen"
+            @click="togglePageGuide"
+          >
+            <ArtSvgIcon icon="ri:book-open-line" class="text-sm" />
+            <span>HDSD</span>
+          </button>
+        </ElTooltip>
+
         <ArtIconButton
           v-if="shouldShowFullscreen"
           :icon="isFullscreen ? 'ri:fullscreen-exit-line' : 'ri:fullscreen-fill'"
@@ -273,8 +297,6 @@ const openChat = (): void => {
         <ArtUserMenu />
       </div>
     </div>
-
-    <ArtWorkTab v-if="!isPortal" />
 
     <ArtNotification v-model:value="showNotice" ref="notice" />
   </div>
