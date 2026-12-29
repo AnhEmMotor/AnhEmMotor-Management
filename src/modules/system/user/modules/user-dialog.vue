@@ -107,14 +107,16 @@ const initFormData = () => {
 
   const mappedRoleNames: string[] = [];
   if (isEdit && row && Array.isArray(row.roles)) {
-    row.roles.forEach((roleId: string) => {
+    row.roles.forEach((roleVal: string) => {
       const matched = availableRoles.value.find(
-        (r) => r.id && r.id.toLowerCase() === roleId.toLowerCase()
+        (r) =>
+          (r.id && r.id.toLowerCase() === roleVal.toLowerCase()) ||
+          (r.name && r.name.toLowerCase() === roleVal.toLowerCase())
       );
       if (matched) {
         mappedRoleNames.push(matched.name);
       } else {
-        mappedRoleNames.push(roleId);
+        mappedRoleNames.push(roleVal);
       }
     });
   }
@@ -187,13 +189,36 @@ const handleSubmit = async () => {
       });
 
       const selectedRoleIds = formData.roles
-        .map((name) => {
-          const matched = availableRoles.value.find((r) => r.name === name);
+        .map((val) => {
+          const matched = availableRoles.value.find(
+            (r) =>
+              (r.name && r.name.toLowerCase() === val.toLowerCase()) ||
+              (r.id && r.id.toLowerCase() === val.toLowerCase())
+          );
           return matched ? matched.id : null;
         })
         .filter(Boolean) as string[];
 
-      await fetchAssignUserRoles(formData.id, selectedRoleIds);
+      const initialRoleIds = Array.isArray(props.userData?.roles)
+        ? (props.userData.roles as string[])
+            .map((val) => {
+              const matched = availableRoles.value.find(
+                (r) =>
+                  (r.id && r.id.toLowerCase() === val.toLowerCase()) ||
+                  (r.name && r.name.toLowerCase() === val.toLowerCase())
+              );
+              return matched ? matched.id : val;
+            })
+            .filter(Boolean)
+        : [];
+
+      const rolesChanged =
+        selectedRoleIds.length !== initialRoleIds.length ||
+        selectedRoleIds.some((id) => !initialRoleIds.includes(id));
+
+      if (rolesChanged) {
+        await fetchAssignUserRoles(formData.id, selectedRoleIds);
+      }
 
       ElMessage.success('Cập nhật người dùng thành công!');
     }
@@ -221,18 +246,12 @@ const handleSubmit = async () => {
 <template>
   <ElDialog
     v-model="dialogVisible"
-    :title="dialogType === 'add' ? 'Thêm người dùng mới' : 'Chỉnh sửa người dùng'"
-    width="40%"
+    :title="dialogType === 'add' ? 'Thêm tài khoản mới' : 'Cập nhật thông tin tài khoản'"
+    width="500px"
     align-center
     class="el-dialog-border"
   >
-    <ElForm
-      ref="formRef"
-      :model="formData"
-      :rules="rules"
-      label-width="120px"
-      label-position="left"
-    >
+    <ElForm ref="formRef" :model="formData" :rules="rules" label-position="top">
       <ElFormItem
         v-if="dialogType === 'add'"
         label="Tên đăng nhập"

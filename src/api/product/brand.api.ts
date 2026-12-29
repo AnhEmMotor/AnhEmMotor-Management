@@ -43,9 +43,12 @@ export const BrandApi = {
   },
 
   getStatistics() {
-    return request.get<any>({
-      url: '/api/v1/Brand/statistics',
-    });
+    return request
+      .get<any>({
+        url: '/api/v1/Brand/statistics',
+        showErrorMessage: false,
+      })
+      .catch(() => ({}));
   },
 
   export(params: any) {

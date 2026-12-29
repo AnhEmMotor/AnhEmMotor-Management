@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Check, Search, View } from '@element-plus/icons-vue';
+import { Check, Search } from '@element-plus/icons-vue';
 import type { AdminInvoiceSummaryResponse } from '@/api/sales/invoice.api';
 import { ProductApi } from '@/api/product/product.api';
 import { VehicleApi, type Vehicle } from '@/api/vehicle/vehicle.api';
@@ -585,7 +585,7 @@ function getPaymentLabel(method: string) {
         style="width: 100%"
         @row-click="handleView"
       >
-        <ElTableColumn label="Thao tác" min-width="180" align="center">
+        <ElTableColumn label="Thao tác" min-width="115" align="center">
           <template #default="{ row }">
             <div class="table-actions" @click.stop>
               <ElButton
@@ -599,23 +599,20 @@ function getPaymentLabel(method: string) {
               >
                 Duyệt
               </ElButton>
-              <ElButton
-                class="action-badge action-badge--view"
-                type="primary"
-                size="small"
-                plain
-                :icon="View"
-                @click="handleView(row as AdminInvoiceSummaryResponse)"
-              >
-                Xem
-              </ElButton>
+              <span v-else class="text-gray-400">-</span>
             </div>
           </template>
         </ElTableColumn>
 
         <ElTableColumn label="Mã HĐ" min-width="220">
           <template #default="{ row }">
-            <span class="invoice-code whitespace-nowrap">{{ row.invoiceNumber }}</span>
+            <span
+              class="invoice-code whitespace-nowrap cursor-pointer hover:underline"
+              title="Bấm để xem chi tiết"
+              @click.stop="handleView(row as AdminInvoiceSummaryResponse)"
+            >
+              {{ row.invoiceNumber }}
+            </span>
           </template>
         </ElTableColumn>
 

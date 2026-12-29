@@ -9,6 +9,11 @@ import {
   type PurchaseRequestListResponse,
   type PurchaseRequestDetailResponse,
 } from '@/domain/purchase-request/request.types';
+import {
+  getStatusText,
+  getStatusTagType as getEnumStatusTagType,
+  PURCHASE_REQUEST_STATUS_META,
+} from '@/common/enums';
 import type { ProductVariantLiteForInput } from '@/domain/product/product.types';
 
 export function usePurchaseRequestTable() {
@@ -335,12 +340,18 @@ export function usePurchaseRequestTable() {
 
   const columnChecks = ref(columns.value);
 
-  const getStatusLabel = (status?: string) => {
-    if (!status) return '-';
+  const getStatusLabel = (status?: number | string) => {
+    if (status === undefined || status === null || status === '') return '-';
+    if (typeof status === 'number' || !Number.isNaN(Number(status))) {
+      return getStatusText(PURCHASE_REQUEST_STATUS_META, status);
+    }
     return statusMap.value[status.toLowerCase()] || status;
   };
 
-  const getStatusTagType = (status?: string) => {
+  const getStatusTagType = (status?: number | string) => {
+    if (typeof status === 'number' || (typeof status === 'string' && status !== '' && !Number.isNaN(Number(status)))) {
+      return getEnumStatusTagType(PURCHASE_REQUEST_STATUS_META, status);
+    }
     switch (status?.toLowerCase()) {
       case 'draft':
         return 'info';

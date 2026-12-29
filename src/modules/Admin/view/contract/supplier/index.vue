@@ -9,7 +9,6 @@ import {
   Search,
   Timer,
   UploadFilled,
-  View,
   Warning,
 } from '@element-plus/icons-vue';
 import { ref, reactive, onMounted, computed } from 'vue';
@@ -618,19 +617,9 @@ onMounted(async () => {
 
       <div class="supplier-table-scroll">
         <ElTable :data="data" border stripe style="width: 100%" v-loading="loading">
-          <ElTableColumn label="Thao tác" min-width="260" align="center">
+          <ElTableColumn label="Thao tác" min-width="200" align="center">
             <template #default="{ row }">
               <div class="table-actions">
-                <ElButton
-                  class="action-badge"
-                  type="primary"
-                  size="small"
-                  plain
-                  :icon="View"
-                  @click="handleView(row as SupplierContractDto)"
-                >
-                  Xem
-                </ElButton>
                 <ElButton
                   v-if="row.status === 'PendingApproval' || row.status === 'Draft'"
                   class="action-badge"
@@ -671,7 +660,8 @@ onMounted(async () => {
           <ElTableColumn label="Số hợp đồng" min-width="175">
             <template #default="{ row }">
               <span
-                class="code-highlight cursor-pointer"
+                class="code-highlight cursor-pointer hover:underline"
+                title="Bấm để xem chi tiết"
                 @click="handleView(row as SupplierContractDto)"
               >
                 {{ row.contractNumber }}

@@ -10,7 +10,6 @@ import {
   CircleCheck,
   Edit,
   Delete,
-  View,
 } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
 import { useSupplierContractTable } from '@/modules/Warehouse/logic/inventory/supplier-contract/hooks/useSupplierContractTable';
@@ -158,19 +157,9 @@ const getStatusName = (status: SupplierContractStatus) => {
         </div>
 
         <el-table :data="data" border stripe style="width: 100%" v-loading="loading">
-          <el-table-column label="Thao tác" min-width="220" align="center">
+          <el-table-column label="Thao tác" min-width="165" align="center">
             <template #default="scope">
               <div class="table-actions">
-                <el-button
-                  class="action-badge"
-                  type="primary"
-                  size="small"
-                  plain
-                  :icon="View"
-                  @click="handlePreview(scope.row)"
-                >
-                  Xem
-                </el-button>
                 <el-button
                   class="action-badge"
                   type="warning"
@@ -198,7 +187,11 @@ const getStatusName = (status: SupplierContractStatus) => {
           </el-table-column>
           <el-table-column label="Số Hợp Đồng" min-width="175">
             <template #default="{ row }">
-              <span class="code-highlight cursor-pointer" @click="handlePreview(row)">
+              <span
+                class="code-highlight cursor-pointer hover:underline"
+                title="Bấm để xem chi tiết"
+                @click="handlePreview(row)"
+              >
                 {{ row.contractNumber }}
               </span>
             </template>

@@ -294,13 +294,13 @@ const handleSubmit = async () => {
 <template>
   <ElDialog
     v-model="visible"
-    :title="dialogType === 'add' ? 'Thêm vai trò mới' : 'Chỉnh sửa vai trò'"
-    :width="dialogType === 'add' ? '520px' : '400px'"
+    :title="dialogType === 'add' ? 'Thêm vai trò mới' : 'Cập nhật thông tin'"
+    :width="dialogType === 'add' ? '560px' : '460px'"
     align-center
     @close="handleClose"
   >
     <div v-loading="dialogType === 'add' ? loadingStructure : false">
-      <ElForm ref="formRef" :model="form" :rules="rules" label-position="left" label-width="100px">
+      <ElForm ref="formRef" :model="form" :rules="rules" label-position="top">
         <ElFormItem label="Tên vai trò" prop="name">
           <ElInput v-model="form.name" placeholder="Ví dụ: Admin, Staff,..." />
         </ElFormItem>
