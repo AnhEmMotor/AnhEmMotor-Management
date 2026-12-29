@@ -82,17 +82,24 @@ export interface RevenueByCategoryItem {
   percentage: number;
 }
 
-export const fetchRevenueByCategory = (start: string, end: string) => {
+export const fetchRevenueByCategory = (start?: string, end?: string) => {
   return request.get<RevenueByCategoryItem[]>({
     url: '/Statistics/GetRevenueByCategory',
-    params: { start, end },
+    params: {
+      start: start || undefined,
+      end: end || undefined,
+    },
   });
 };
 
 export const fetchDailyCategoryRevenue = (days?: number, start?: string, end?: string) => {
   return request.get<{ reportDay: string; categoryName: string; revenue: number }[]>({
     url: '/Statistics/GetDailyCategoryRevenue',
-    params: { days, start, end },
+    params: {
+      days,
+      start: start || undefined,
+      end: end || undefined,
+    },
   });
 };
 

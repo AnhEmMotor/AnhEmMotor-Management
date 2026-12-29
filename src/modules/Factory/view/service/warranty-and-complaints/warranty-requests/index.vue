@@ -537,9 +537,6 @@ onMounted(() => {
           <el-icon class="text-primary"><Tickets /></el-icon>
           {{ $t('menus.service.warrantyAndComplaints.warrantyRequests') }}
         </h1>
-        <p class="mt-1 text-sm text-g-600">
-          Quản lý danh sách, tra cứu điều kiện bảo hành của khách hàng và tạo phiếu bảo hành mới.
-        </p>
       </div>
       <div>
         <el-button
@@ -632,15 +629,16 @@ onMounted(() => {
         </el-table-column>
         <el-table-column prop="statusText" label="Trạng Thái" min-width="150">
           <template #default="{ row }">
-            <el-tag :type="getStatusTagType(row.statusText)" effect="dark" class="capitalize">
+            <el-tag :type="getStatusTagType(row.statusText)" effect="light" class="capitalize">
               {{ getStatusLabel(row.statusText) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="Hành động" min-width="200" fixed="right" align="center">
+        <el-table-column label="Hành động" min-width="170" align="center">
           <template #default="{ row }">
-            <div class="flex items-center justify-center gap-2">
+            <div class="table-actions">
               <el-button
+                class="action-badge"
                 type="primary"
                 size="small"
                 :icon="Edit"
@@ -648,9 +646,10 @@ onMounted(() => {
                 @click="openDetail(row.id)"
                 v-auth="Permissions.Factory.CustomerManagement.View"
               >
-                Chỉnh sửa
+                Sửa
               </el-button>
               <el-button
+                class="action-badge"
                 type="danger"
                 size="small"
                 :icon="Delete"

@@ -427,9 +427,6 @@ refreshData();
         <h1 class="text-2xl font-bold">
           {{ $t('WorkshopAppointments') }}
         </h1>
-        <p class="mt-1 text-sm text-slate-500">
-          Quản lý lịch hẹn sửa chữa / bảo hành: tạo, xác nhận, hủy lịch.
-        </p>
       </div>
 
       <div class="flex gap-2">
@@ -440,37 +437,6 @@ refreshData();
           Tạo lịch hẹn
         </ElButton>
       </div>
-    </div>
-
-    <div class="resp-stats-4 grid grid-cols-1 md:grid-cols-4 gap-4">
-      <ArtStatsCard
-        icon-style="bg-primary"
-        :title="'Tổng'"
-        :count="counts.total"
-        description="Tất cả lịch hẹn"
-        icon="ri:calendar-line"
-      />
-      <ArtStatsCard
-        icon-style="bg-warning"
-        :title="'Đang chờ xác nhận'"
-        :count="counts.pending"
-        description="Chờ sales xác nhận"
-        icon="ri:hourglass-2-line"
-      />
-      <ArtStatsCard
-        icon-style="bg-success"
-        :title="'Đã xác nhận'"
-        :count="counts.confirmed"
-        description="Khách chốt hẹn"
-        icon="ri:checkbox-circle-line"
-      />
-      <ArtStatsCard
-        icon-style="bg-danger"
-        :title="'Đã hủy'"
-        :count="counts.cancelled"
-        description="Hủy / không đến"
-        icon="ri:close-circle-line"
-      />
     </div>
 
     <ArtSearchBar

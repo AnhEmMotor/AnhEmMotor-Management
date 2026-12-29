@@ -57,10 +57,6 @@ onMounted(() => {
           <ElIcon class="text-primary"><Avatar /></ElIcon>
           Đội Ngũ Kỹ Thuật Viên & Năng Suất
         </h1>
-        <p class="mt-1 text-sm text-slate-500">
-          Theo dõi hiệu suất làm việc, tổng doanh số đóng góp và đánh giá dịch vụ của từng kỹ thuật
-          viên.
-        </p>
       </div>
 
       <div class="flex items-center gap-2">

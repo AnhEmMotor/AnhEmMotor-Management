@@ -17,13 +17,8 @@ const dateRange = ref<[Date, Date] | null>(null);
   <div class="resp-page console-dashboard">
     <div class="dash-header mb-6">
       <div class="dash-header__left">
-        <div class="dash-header__icon">📊</div>
         <div>
           <h1 class="dash-header__title">Trung tâm Thống kê & Điều hành Đa Phân hệ</h1>
-          <p class="dash-header__sub">
-            Giám sát toàn diện 5 phân hệ cốt lõi: Bán hàng, Kho vận, Xưởng dịch vụ, Tài chính &
-            Khách hàng
-          </p>
         </div>
       </div>
       <div class="dash-header__controls">

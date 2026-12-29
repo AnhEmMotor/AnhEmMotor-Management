@@ -275,27 +275,6 @@ onMounted(() => {
       </ElButton>
     </div>
 
-    <div class="resp-stats-3 grid grid-cols-1 gap-4 md:grid-cols-3">
-      <ArtStatsCard
-        title="Tổng hồ sơ"
-        :count="stats.total"
-        icon="ri:group-line"
-        iconStyle="bg-primary"
-      />
-      <ArtStatsCard
-        title="Kết quả đang lọc"
-        :count="stats.filtered"
-        icon="ri:filter-3-line"
-        iconStyle="bg-success"
-      />
-      <ArtStatsCard
-        title="Vị trí công việc"
-        :count="stats.positions"
-        icon="ri:briefcase-4-line"
-        iconStyle="bg-warning"
-      />
-    </div>
-
     <ElCard class="flex-1 art-table-card flex flex-col" shadow="never">
       <div class="mb-4">
         <ArtSearchBar

@@ -408,37 +408,6 @@ watch(
 
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
-    <div class="resp-stats-4 grid grid-cols-1 md:grid-cols-4 gap-4">
-      <ArtStatsCard
-        :title="$t('menus.product.list.stats.total')"
-        :count="productStats.totalProducts ?? '—'"
-        description="Tổng số sản phẩm trong hệ thống"
-        icon="ri:box-3-line"
-        iconStyle="bg-primary"
-      />
-      <ArtStatsCard
-        :title="$t('menus.product.list.stats.stock')"
-        :count="productStats.totalStock ?? '—'"
-        description="Tổng số lượng hàng trong kho"
-        icon="ri:database-2-line"
-        iconStyle="bg-success"
-      />
-      <ArtStatsCard
-        :title="$t('menus.product.list.stats.active')"
-        :count="productStats.activeProductCount ?? '—'"
-        description="Sản phẩm đang hiển thị trên web"
-        icon="ri:eye-line"
-        iconStyle="bg-info"
-      />
-      <ArtStatsCard
-        :title="$t('menus.product.list.stats.outOfStock')"
-        :count="productStats.outOfStockCount ?? '—'"
-        description="Sản phẩm hiện đang hết hàng"
-        icon="ri:error-warning-line"
-        iconStyle="bg-warning"
-      />
-    </div>
-
     <ArtSearchBar
       :items="searchItems"
       :label-width="120"

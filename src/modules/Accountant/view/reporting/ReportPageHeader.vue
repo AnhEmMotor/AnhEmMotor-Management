@@ -20,7 +20,6 @@ defineProps<{
         </div>
         <h1>{{ title }}</h1>
       </div>
-      <p v-if="description">{{ description }}</p>
     </div>
 
     <div v-if="$slots.actions" class="report-page-header__actions">

@@ -217,63 +217,7 @@ const goToPreview = (id?: string) => {
 
 <template>
   <div class="resp-page contract-sales-container">
-    <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <el-card shadow="hover" class="kpi-card">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-sm text-gray-500">Hợp đồng mới</div>
-            <div class="text-2xl font-bold text-orange-500">
-              {{ statistics.draftCount }}
-            </div>
-            <div class="text-xs text-gray-400 mt-1">Cần hoàn thiện thông tin</div>
-          </div>
-          <el-icon class="text-4xl text-orange-200"><Document /></el-icon>
-        </div>
-      </el-card>
-      <el-card shadow="hover" class="kpi-card">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-sm text-gray-500">Chờ Admin duyệt</div>
-            <div class="text-2xl font-bold text-amber-500">
-              {{ statistics.pendingApprovalCount }}
-            </div>
-            <div class="text-xs text-gray-400 mt-1">Hợp đồng nhân viên đã gửi</div>
-          </div>
-          <el-icon class="text-4xl text-amber-200"><Timer /></el-icon>
-        </div>
-      </el-card>
-      <el-card shadow="hover" class="kpi-card">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-sm text-gray-500">Trễ hạn bàn giao</div>
-            <div class="text-2xl font-bold text-red-500">
-              {{ statistics.overdueCount }}
-            </div>
-            <div class="text-xs text-gray-400 mt-1">Cảnh báo nhắc Sale</div>
-          </div>
-          <el-icon class="text-4xl text-red-200"><Warning /></el-icon>
-        </div>
-      </el-card>
-      <el-card shadow="hover" class="kpi-card">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-sm text-gray-500">Đã ký</div>
-            <div class="text-2xl font-bold text-blue-500">
-              {{ statistics.signedCount }}
-            </div>
-            <div class="text-xs text-gray-400 mt-1">Chờ bàn giao xe</div>
-          </div>
-          <el-icon class="text-4xl text-blue-200"><Money /></el-icon>
-        </div>
-      </el-card>
-    </div>
-
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header flex justify-between items-center">
-          <span class="font-bold text-lg">{{ $t('menus.contract.sales') }}</span>
-        </div>
-      </template>
+    <el-card shadow="never" class="standard-list-card">
       <div>
         <div
           class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-4 max-md:flex-wrap max-md:gap-2 items-center"
@@ -315,31 +259,46 @@ const goToPreview = (id?: string) => {
         <el-table
           :data="tableData"
           border
+          stripe
           class="resp-table"
           style="width: 100%"
           v-loading="loading"
         >
-          <el-table-column prop="contractNumber" label="Số Hợp Đồng" width="160" />
-          <el-table-column label="Mã Hóa Đơn" width="160">
+          <el-table-column label="Thao Tác" min-width="120" align="center">
             <template #default="scope">
-              <el-tag
-                v-if="scope.row.invoiceNumber"
+              <el-button
+                class="action-badge"
                 type="primary"
                 size="small"
-                class="font-semibold"
+                plain
+                :icon="View"
+                @click="goToPreview(scope.row.id)"
+                v-auth="Permissions.Admin.ContractManagement.View"
               >
+                Xem
+              </el-button>
+            </template>
+          </el-table-column>
+          <el-table-column label="Số Hợp Đồng" min-width="175">
+            <template #default="scope">
+              <span class="code-highlight">{{ scope.row.contractNumber }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="Mã Hóa Đơn" min-width="170">
+            <template #default="scope">
+              <span v-if="scope.row.invoiceNumber" class="cell-standard">
                 {{ scope.row.invoiceNumber }}
-              </el-tag>
-              <span v-else-if="scope.row.invoiceId" class="font-semibold text-primary">
+              </span>
+              <span v-else-if="scope.row.invoiceId" class="cell-standard">
                 #{{ scope.row.invoiceId }}
               </span>
-              <span v-else class="text-gray-400">-</span>
+              <span v-else class="cell-standard">-</span>
             </template>
           </el-table-column>
           <el-table-column prop="customerName" label="Khách Hàng" min-width="160" />
           <el-table-column prop="vehicle" label="Xe Giao Dịch" min-width="180" />
 
-          <el-table-column label="Hạn Bàn Giao" width="170">
+          <el-table-column label="Hạn Bàn Giao" min-width="170">
             <template #default="scope">
               <div class="delivery-deadline flex flex-col items-start gap-1">
                 <span
@@ -361,25 +320,11 @@ const goToPreview = (id?: string) => {
             </template>
           </el-table-column>
 
-          <el-table-column prop="status" label="Trạng Thái HĐ" width="130" align="center">
+          <el-table-column prop="status" label="Trạng Thái HĐ" min-width="145" align="center">
             <template #default="scope">
-              <el-tag :type="getStatusType(scope.row.status)" effect="dark">
+              <el-tag :type="getStatusType(scope.row.status)" effect="light">
                 {{ getStatusLabel(scope.row.status) }}
               </el-tag>
-            </template>
-          </el-table-column>
-
-          <el-table-column label="Thao Tác" width="140" align="center" fixed="right">
-            <template #default="scope">
-              <el-button
-                type="primary"
-                link
-                :icon="View"
-                @click="goToPreview(scope.row.id)"
-                v-auth="Permissions.Admin.ContractManagement.View"
-              >
-                Mở hợp đồng
-              </el-button>
             </template>
           </el-table-column>
         </el-table>

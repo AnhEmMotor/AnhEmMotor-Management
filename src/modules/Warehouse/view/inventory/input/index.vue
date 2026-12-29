@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
+import { EN_InventoryReceipt_Status } from '@/domain/inventory/receipt.types';
 import { useAuth } from '@/common/composables/useAuth';
 import { useUserStore } from '@/application/store/user';
 import { useRouter } from 'vue-router';
@@ -244,7 +245,10 @@ const handleApproveRejectReceipt = async (id: number, action: 'approve' | 'rejec
       type: isApprove ? 'success' : 'warning',
     });
     detailSubmitting.value = true;
-    await InventoryReceiptApi.updateStatus(id, action);
+    await InventoryReceiptApi.updateStatus(
+      id,
+      isApprove ? EN_InventoryReceipt_Status.Approve : EN_InventoryReceipt_Status.Reject
+    );
     ElMessage.success(
       isApprove ? 'Phê duyệt phiếu nhập thành công' : 'Từ chối phiếu nhập thành công'
     );
@@ -780,21 +784,6 @@ onMounted(async () => {
 
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
-    <div class="resp-stats-2 grid grid-cols-1 md:grid-cols-2 gap-4">
-      <ArtStatsCard
-        title="Tổng xe nhập tháng"
-        :count="stats.totalVehicles"
-        icon="ri:motorbike-line"
-        iconStyle="bg-primary"
-      />
-      <ArtStatsCard
-        title="Đang xử lý"
-        :count="stats.processingReceipts"
-        icon="ri:time-line"
-        iconStyle="bg-warning"
-      />
-    </div>
-
     <ArtSearchBar
       v-model="searchForm"
       :items="searchItems"

@@ -98,16 +98,13 @@ watchEffect(() => {
     <div class="domain-panel">
       <div class="domain-header">
         <div class="domain-header__left">
-          <div class="domain-icon domain-icon--purple">
-            <ArtSvgIcon icon="ri:tools-line" class="text-xl" />
-          </div>
           <div>
             <h4 class="domain-title">Xưởng Dịch vụ & Kỹ thuật</h4>
             <p class="domain-desc">Tiến độ bảo dưỡng & Công suất trạm</p>
           </div>
         </div>
         <RouterLink to="/Factory/service/service-ticket" class="domain-link">
-          Chi tiết <ArtSvgIcon icon="ri:arrow-right-s-line" />
+          Chi tiết
         </RouterLink>
       </div>
 
@@ -143,16 +140,13 @@ watchEffect(() => {
     <div class="domain-panel">
       <div class="domain-header">
         <div class="domain-header__left">
-          <div class="domain-icon domain-icon--orange">
-            <ArtSvgIcon icon="ri:archive-line" class="text-xl" />
-          </div>
           <div>
             <h4 class="domain-title">Kho hàng & Tồn kho</h4>
             <p class="domain-desc">Tính sẵn sàng xe & phụ tùng</p>
           </div>
         </div>
         <RouterLink to="/Warehouse/inventory-settings" class="domain-link">
-          Chi tiết <ArtSvgIcon icon="ri:arrow-right-s-line" />
+          Chi tiết
         </RouterLink>
       </div>
 
@@ -191,12 +185,6 @@ watchEffect(() => {
           class="status-badge"
           :class="warehouseData.lowStockCount > 5 ? 'status-badge--warning' : 'status-badge--good'"
         >
-          <ArtSvgIcon
-            :icon="
-              warehouseData.lowStockCount > 5 ? 'ri:error-warning-line' : 'ri:checkbox-circle-line'
-            "
-            class="mr-1"
-          />
           <span>{{
             warehouseData.lowStockCount > 5
               ? 'Cần bổ sung kho phụ tùng sớm'
@@ -209,16 +197,13 @@ watchEffect(() => {
     <div class="domain-panel">
       <div class="domain-header">
         <div class="domain-header__left">
-          <div class="domain-icon domain-icon--pink">
-            <ArtSvgIcon icon="ri:user-heart-line" class="text-xl" />
-          </div>
           <div>
             <h4 class="domain-title">Khách hàng & Chăm sóc</h4>
             <p class="domain-desc">Chỉ số chuyển đổi & CSAT</p>
           </div>
         </div>
         <RouterLink to="/Marketing/contact?tab=feedback" class="domain-link">
-          Chi tiết <ArtSvgIcon icon="ri:arrow-right-s-line" />
+          Chi tiết
         </RouterLink>
       </div>
 
@@ -239,7 +224,6 @@ watchEffect(() => {
 
       <div class="csat-summary">
         <div class="csat-text">
-          <ArtSvgIcon icon="ri:shield-star-line" class="text-emerald-500 mr-1" />
           <span>Tỷ lệ xử lý khiếu nại trong 24h: <strong>92%</strong></span>
         </div>
       </div>

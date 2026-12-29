@@ -102,33 +102,6 @@ onMounted(async () => {
 
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
-    <div class="resp-stats-4 grid grid-cols-1 md:grid-cols-4 gap-4">
-      <ArtStatsCard
-        title="Tổng hợp đồng"
-        :count="stats.totalContracts"
-        icon="ri:file-text-line"
-        iconStyle="bg-primary"
-      />
-      <ArtStatsCard
-        title="Đang hiệu lực"
-        :count="stats.activeContracts"
-        icon="ri:check-line"
-        iconStyle="bg-success"
-      />
-      <ArtStatsCard
-        title="Chờ duyệt"
-        :count="stats.pendingApproval"
-        icon="ri:time-line"
-        iconStyle="bg-warning"
-      />
-      <ArtStatsCard
-        title="Sắp/Đã hết hạn"
-        :count="stats.expiredContracts + stats.expiringContracts"
-        icon="ri:error-warning-line"
-        iconStyle="bg-danger"
-      />
-    </div>
-
     <ArtSearchBar
       v-model="searchForm"
       :items="searchItems"

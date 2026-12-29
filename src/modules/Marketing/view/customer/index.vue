@@ -56,9 +56,6 @@ const customerMenus = [
             <h1 class="m-0 text-xl font-bold tracking-tight text-slate-900 leading-none">
               {{ $t('marketing.customer.title') }}
             </h1>
-            <p class="m-0 text-[10px] font-bold text-slate-400 uppercase tracking-[0.15em] mt-1.5">
-              {{ $t('marketing.customer.subtitle') }}
-            </p>
           </div>
         </div>
       </div>

@@ -368,7 +368,7 @@ function isTransactionLog(value: unknown): value is TransactionLog {
 <template>
   <div class="resp-page ecommerce">
     <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
-      <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">📊 Tổng quan kinh doanh</h1>
+      <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">Tổng quan kinh doanh</h1>
       <div class="flex items-center gap-2 flex-wrap">
         <ElButton
           v-for="p in periods"
@@ -438,9 +438,9 @@ function isTransactionLog(value: unknown): value is TransactionLog {
           </div>
           <div
             v-if="summary.isRevenueAlert"
-            class="text-red-600 text-xs mt-1 font-bold flex items-center gap-1"
+            class="text-red-600 text-xs mt-1 font-bold"
           >
-            <i class="ri-alert-fill"></i> Cảnh báo: Thấp hơn 50% mục tiêu
+            Cảnh báo: Thấp hơn 50% mục tiêu
           </div>
         </div>
       </ElCol>
@@ -504,9 +504,9 @@ function isTransactionLog(value: unknown): value is TransactionLog {
           </div>
           <div
             v-if="summary.isPendingAlert"
-            class="text-yellow-600 text-xs mt-2 font-bold flex items-center gap-1"
+            class="text-yellow-600 text-xs mt-2 font-bold"
           >
-            <i class="ri-error-warning-fill"></i> > 48h chưa giải ngân
+            Cảnh báo: > 48h chưa giải ngân
           </div>
         </div>
       </ElCol>
@@ -647,12 +647,12 @@ function isTransactionLog(value: unknown): value is TransactionLog {
                   formatCurrencyShort(staff.totalSales)
                 }}</span>
                 <ElTag v-if="staff.isTopSeller" type="success" size="small" effect="dark"
-                  >⭐ Vượt</ElTag
+                  >Vượt</ElTag
                 >
                 <ElTag v-else-if="staff.kpiStatus === 'Đạt'" type="primary" size="small"
-                  >✓ Đạt</ElTag
+                  >Đạt</ElTag
                 >
-                <ElTag v-else type="warning" size="small">⚠️</ElTag>
+                <ElTag v-else type="warning" size="small">Chưa đạt</ElTag>
               </div>
               <ElProgress
                 :percentage="Math.round((staff.totalSales / (staff.targetSales || 1)) * 100)"
@@ -711,8 +711,8 @@ function isTransactionLog(value: unknown): value is TransactionLog {
                   :class="scope.row.isRevenue ? 'text-green-600' : 'text-red-600'"
                 >
                   {{ scope.row.isRevenue ? '+' : '-' }}{{ formatCurrency(scope.row.amount) }}
-                  <span v-if="scope.row.isPending" title="Đang chờ">⏳</span>
-                  <span v-if="scope.row.isRefund" class="text-red-500" title="Hoàn tiền">🔴</span>
+                  <span v-if="scope.row.isPending" class="text-xs text-amber-600">(Chờ)</span>
+                  <span v-if="scope.row.isRefund" class="text-xs text-red-500">(Hoàn tiền)</span>
                 </div>
               </template>
             </ElTableColumn>

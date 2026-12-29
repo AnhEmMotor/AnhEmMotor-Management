@@ -1,10 +1,11 @@
 import request from '@/common/utils/http';
-import type {
-  PurchaseRequestDetailResponse,
-  PurchaseRequestList,
-  CreatePurchaseRequest,
-  UpdatePurchaseRequest,
-  ApprovedPurchaseRequestDetailResponse,
+import {
+  EN_PurchaseRequest_Status,
+  type PurchaseRequestDetailResponse,
+  type PurchaseRequestList,
+  type CreatePurchaseRequest,
+  type UpdatePurchaseRequest,
+  type ApprovedPurchaseRequestDetailResponse,
 } from '@/domain/purchase-request/request.types';
 
 export const PurchaseRequestApi = {
@@ -71,10 +72,10 @@ export const PurchaseRequestApi = {
     });
   },
 
-  approveReject(id: number, status: string) {
+  approveReject(id: number, status: EN_PurchaseRequest_Status | number) {
     return request.patch<void>({
-      url: `/PurchaseRequests/ApproveReject?id=${encodeURIComponent(id)}`,
-      data: { status },
+      url: '/PurchaseRequests/ApproveReject',
+      params: { id, status },
     });
   },
 

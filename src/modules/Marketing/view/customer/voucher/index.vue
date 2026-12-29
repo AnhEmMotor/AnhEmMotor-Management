@@ -349,12 +349,28 @@ onMounted(() => {
             </template>
           </ElTableColumn>
 
-          <ElTableColumn label="Thao tác" width="140" align="center" fixed="right">
+          <ElTableColumn label="Thao tác" min-width="155" align="center">
             <template #default="{ row }">
-              <ElButton link type="primary" @click="editVoucher(row as Voucher)">Sửa</ElButton>
-              <ElButton link type="danger" @click="handleDeleteVoucher(row as Voucher)"
-                >Xóa</ElButton
-              >
+              <div class="table-actions">
+                <ElButton
+                  class="action-badge"
+                  type="primary"
+                  size="small"
+                  plain
+                  @click="editVoucher(row as Voucher)"
+                >
+                  Sửa
+                </ElButton>
+                <ElButton
+                  class="action-badge"
+                  type="danger"
+                  size="small"
+                  plain
+                  @click="handleDeleteVoucher(row as Voucher)"
+                >
+                  Xóa
+                </ElButton>
+              </div>
             </template>
           </ElTableColumn>
         </ElTable>

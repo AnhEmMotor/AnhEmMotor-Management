@@ -71,9 +71,6 @@ watchEffect(() => {
   <div class="dashboard-panel mb-5">
     <div class="panel-header">
       <div class="panel-header__left">
-        <div class="panel-icon panel-icon--amber">
-          <ArtSvgIcon icon="ri:group-line" class="text-2xl" />
-        </div>
         <div>
           <h4 class="panel-title">Tổng quan Người dùng</h4>
           <p class="panel-desc">Chỉ số tài khoản & hoạt động kinh doanh</p>
@@ -88,9 +85,7 @@ watchEffect(() => {
         class="customer-stat"
         :class="`customer-stat--${item.colorKey}`"
       >
-        <div class="customer-stat__icon">
-          <ArtSvgIcon :icon="item.icon" class="text-xl" />
-        </div>
+        <div class="customer-stat__accent"></div>
         <div class="customer-stat__content">
           <div class="customer-stat__num">{{ item.num }}</div>
           <div class="customer-stat__name">{{ item.name }}</div>
@@ -178,33 +173,26 @@ watchEffect(() => {
     transform: translateY(-1px);
   }
 
-  &__icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  &__accent {
+    width: 4px;
+    align-self: stretch;
+    border-radius: 4px;
     flex-shrink: 0;
 
     .customer-stat--amber & {
-      background: rgb(234 88 12 / 12%);
-      color: #ea580c;
+      background: #ea580c;
     }
 
     .customer-stat--blue & {
-      background: rgb(36 73 107 / 12%);
-      color: #24496b;
+      background: #24496b;
     }
 
     .customer-stat--green & {
-      background: rgb(16 185 129 / 12%);
-      color: #10b981;
+      background: #10b981;
     }
 
     .customer-stat--red & {
-      background: rgb(239 68 68 / 12%);
-      color: #ef4444;
+      background: #ef4444;
     }
   }
 

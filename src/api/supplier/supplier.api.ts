@@ -4,6 +4,7 @@ import type {
   SupplierList,
   PartnerType,
   SupplierStatistics,
+  EN_Supplier_Status,
 } from '@/domain/supplier/supplier.types';
 
 export const SupplierApi = {
@@ -72,17 +73,18 @@ export const SupplierApi = {
     });
   },
 
-  updateStatus(id: number, status: boolean) {
+  updateStatus(id: number, status: EN_Supplier_Status | number) {
     return request.patch<Supplier>({
-      url: `/Supplier/UpdateSupplierStatus?id=${encodeURIComponent(id)}`,
-      data: { status },
+      url: '/Supplier/UpdateSupplierStatus',
+      params: { id, status },
     });
   },
 
-  updateStatusMany(items: Array<{ id: number; status: boolean }>) {
+  updateStatusMany(ids: number[], status: EN_Supplier_Status | number) {
     return request.patch({
       url: '/Supplier/UpdateManySupplierStatus',
-      data: { items },
+      params: { status },
+      data: { ids },
     });
   },
 

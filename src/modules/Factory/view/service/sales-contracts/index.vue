@@ -254,61 +254,9 @@ const goToPreview = (id?: string) => {
 
 <template>
   <div class="resp-page contract-sales-container">
-    <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-      <el-card shadow="hover" class="kpi-card">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-sm text-gray-500">Hợp đồng mới (Draft)</div>
-            <div class="text-2xl font-bold text-orange-500">
-              {{ statistics.draftCount }}
-            </div>
-            <div class="text-xs text-gray-400 mt-1">Cần xử lý gấp để ký</div>
-          </div>
-          <el-icon class="text-4xl text-orange-200"><Document /></el-icon>
-        </div>
-      </el-card>
-      <el-card shadow="hover" class="kpi-card">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-sm text-gray-500">Trễ hạn bàn giao</div>
-            <div class="text-2xl font-bold text-red-500">
-              {{ statistics.overdueCount }}
-            </div>
-            <div class="text-xs text-gray-400 mt-1">Cảnh báo nhắc Sale</div>
-          </div>
-          <el-icon class="text-4xl text-red-200"><Warning /></el-icon>
-        </div>
-      </el-card>
-      <el-card shadow="hover" class="kpi-card">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-sm text-gray-500">Đã ký (Signed)</div>
-            <div class="text-2xl font-bold text-blue-500">
-              {{ statistics.signedCount }}
-            </div>
-            <div class="text-xs text-gray-400 mt-1">Chờ bàn giao xe</div>
-          </div>
-          <el-icon class="text-4xl text-blue-200"><Money /></el-icon>
-        </div>
-      </el-card>
-    </div>
-
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header flex justify-between items-center">
-          <span class="font-bold text-lg">Hợp đồng mua bán xe</span>
-          <el-button
-            type="primary"
-            :icon="Plus"
-            @click="handleOpenAddDialog"
-            v-auth="Permissions.Factory.CustomerManagement.View"
-          >
-            Thêm hợp đồng
-          </el-button>
-        </div>
-      </template>
+    <el-card shadow="never" class="standard-list-card">
       <div>
-        <div class="mb-4 resp-stats-4 grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
+        <div class="mb-4 resp-stats-4 grid grid-cols-1 md:grid-cols-5 gap-4 items-center">
           <el-input
             v-model="searchQuery"
             placeholder="Số hợp đồng, Tên KH, Số CCCD, Số khung/máy"
@@ -342,20 +290,29 @@ const goToPreview = (id?: string) => {
           <el-button type="primary" :icon="Search" class="w-full md:w-auto" @click="fetchData"
             >Tìm kiếm</el-button
           >
+          <el-button
+            type="primary"
+            plain
+            :icon="Plus"
+            class="w-full md:w-auto"
+            @click="handleOpenAddDialog"
+            v-auth="Permissions.Factory.CustomerManagement.View"
+          >
+            Thêm hợp đồng
+          </el-button>
         </div>
 
-        <el-table :data="tableData" border style="width: 100%" v-loading="loading">
-          <el-table-column prop="contractNumber" label="Số Hợp Đồng" width="160" />
-          <el-table-column label="Mã Đơn Hàng" width="140">
+        <el-table :data="tableData" border stripe style="width: 100%" v-loading="loading">
+          <el-table-column label="Số Hợp Đồng" min-width="175">
             <template #default="scope">
-              <el-button
-                link
-                type="primary"
-                class="font-semibold"
-                v-auth="Permissions.Factory.CustomerManagement.View"
-              >
+              <span class="code-highlight">{{ scope.row.contractNumber }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="Mã Đơn Hàng" min-width="140">
+            <template #default="scope">
+              <span class="cell-standard">
                 {{ scope.row.orderId }}
-              </el-button>
+              </span>
             </template>
           </el-table-column>
           <el-table-column prop="customerName" label="Khách Hàng" min-width="160" />

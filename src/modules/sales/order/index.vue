@@ -756,33 +756,6 @@ function formatDateTime(value?: string) {
 
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
-    <div class="resp-stats-4 grid grid-cols-1 md:grid-cols-4 gap-4">
-      <ArtStatsCard
-        title="Tổng phiếu"
-        :count="pagination.total"
-        icon="ri:file-list-3-line"
-        iconStyle="bg-primary"
-      />
-      <ArtStatsCard
-        title="Chờ xử lý"
-        :count="pendingCount"
-        icon="ri:time-line"
-        iconStyle="bg-warning"
-      />
-      <ArtStatsCard
-        title="Hoàn tất"
-        :count="completedCount"
-        icon="ri:checkbox-circle-line"
-        iconStyle="bg-success"
-      />
-      <ArtStatsCard
-        title="Doanh thu trang"
-        :count="formatCurrency(pageRevenue)"
-        icon="ri:money-dollar-circle-line"
-        iconStyle="bg-info"
-      />
-    </div>
-
     <ArtSearchBar
       v-model="searchForm"
       :items="searchItems"

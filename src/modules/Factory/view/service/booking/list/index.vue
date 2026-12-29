@@ -56,27 +56,6 @@ const searchItems = [
 
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
-    <div class="resp-stats-3 grid grid-cols-1 md:grid-cols-3 gap-4">
-      <ArtStatsCard
-        title="Tổng lịch hẹn"
-        :count="statistics.total"
-        icon="ri:calendar-todo-line"
-        iconStyle="bg-primary"
-      />
-      <ArtStatsCard
-        title="Chờ xác nhận"
-        :count="statistics.pending"
-        icon="ri:time-line"
-        iconStyle="bg-warning"
-      />
-      <ArtStatsCard
-        title="Đã xác nhận"
-        :count="statistics.confirmed"
-        icon="ri:checkbox-circle-line"
-        iconStyle="bg-success"
-      />
-    </div>
-
     <ArtSearchBar
       v-model="searchForm"
       :items="searchItems"

@@ -209,6 +209,50 @@ $popup-menu-radius: 6px;
   @include popup-menu-base(var(--art-gray-200), var(--art-gray-900), var(--art-gray-200));
 }
 
+.menu-left-popper {
+  .el-menu--popup {
+    padding: $popup-menu-padding;
+    background-color: var(--brand-primary, #14283f) !important;
+    border: 1px solid rgb(255 255 255 / 12%);
+
+    .el-menu-item,
+    .el-sub-menu__title {
+      color: #f5f7fa !important;
+      background-color: transparent !important;
+
+      .menu-name,
+      .menu-icon .art-svg-icon,
+      .el-sub-menu__icon-arrow {
+        color: #f5f7fa !important;
+      }
+    }
+
+    .el-sub-menu__title:hover,
+    .el-menu-item:hover {
+      color: #fff !important;
+      background-color: var(--brand-secondary, #24496b) !important;
+      border-radius: $popup-menu-radius;
+
+      .menu-name,
+      .menu-icon .art-svg-icon {
+        color: #fff !important;
+      }
+    }
+
+    .el-menu-item.is-active {
+      color: #fff !important;
+      background-color: var(--brand-secondary, #24496b) !important;
+      border-left: 3px solid var(--brand-accent, #ea580c);
+
+      .menu-name,
+      .menu-icon .art-svg-icon {
+        color: #fff !important;
+        font-weight: 600;
+      }
+    }
+  }
+}
+
 .dark {
   .el-menu--vertical,
   .el-menu--popup-container {

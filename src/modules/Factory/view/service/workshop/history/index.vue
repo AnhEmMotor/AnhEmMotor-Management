@@ -127,10 +127,6 @@ onMounted(() => {});
         <h1 class="text-2xl font-bold">
           {{ $t('menus.service.workshop.historyByVin') }}
         </h1>
-        <p class="mt-1 text-sm text-slate-500">
-          Tra cứu hồ sơ xe: nhập VIN / biển số / SĐT để xem thông tin xe, cảnh báo bảo dưỡng và lịch
-          sử sửa chữa.
-        </p>
       </div>
 
       <div class="flex items-center gap-2">

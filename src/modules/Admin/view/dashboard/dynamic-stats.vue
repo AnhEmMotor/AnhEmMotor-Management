@@ -68,9 +68,6 @@ watchEffect(() => {
   <div class="dashboard-panel mb-5">
     <div class="panel-header">
       <div class="panel-header__left">
-        <div class="panel-icon panel-icon--slate">
-          <ArtSvgIcon icon="ri:history-line" class="text-2xl" />
-        </div>
         <div>
           <h4 class="panel-title">Hoạt động Hệ thống</h4>
           <p class="panel-desc">Audit log toàn bộ hệ thống theo thời gian thực</p>
@@ -106,7 +103,7 @@ watchEffect(() => {
           </div>
           <div class="log-row__bottom">
             <span v-if="item.actorName" class="log-row__actor">
-              <i class="ri-user-3-line"></i> {{ item.actorName }}
+              {{ item.actorName }}
             </span>
             <span class="log-row__time">{{ fmtTime(item.timestamp) }}</span>
           </div>

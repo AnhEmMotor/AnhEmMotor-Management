@@ -601,9 +601,6 @@ onMounted(refreshAll);
           Trung tâm chăm sóc khách hàng
         </div>
         <h1>Khách hàng & hỗ trợ</h1>
-        <p>
-          Phân loại khách hàng, ghi nhận tương tác và xử lý các phiên hỗ trợ trên cùng một trang.
-        </p>
       </div>
 
       <div class="page-heading__actions">
@@ -777,7 +774,7 @@ onMounted(refreshAll);
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="Thao tác" width="210" fixed="right" align="right">
+        <ElTableColumn label="Thao tác" min-width="210" align="right">
           <template #default="{ row }">
             <div class="row-actions">
               <ElTooltip content="Gọi điện">

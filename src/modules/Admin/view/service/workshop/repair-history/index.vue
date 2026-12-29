@@ -187,7 +187,7 @@ const getStatusText = (status: string) => {
     case 'InProgress':
       return 'Đang sửa chữa';
     case 'QcPending':
-      return 'Đang QC';
+      return 'Đang kiểm tra chất lượng';
     case 'Completed':
       return 'Đã hoàn thành';
     case 'Cancelled':
@@ -230,84 +230,6 @@ const getStatusText = (status: string) => {
     </div>
 
     <div class="flex-1 max-w-[1600px] mx-auto w-full p-6 space-y-6">
-      <div class="resp-stats-4 grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div
-          class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-[24px] shadow-sm flex items-center justify-between"
-        >
-          <div>
-            <p class="text-[10px] font-black text-slate-400 uppercase tracking-wider m-0">
-              Đang sửa chữa
-            </p>
-            <h3 class="text-2xl font-black text-slate-800 dark:text-slate-100 mt-2 m-0">
-              {{ stats.inProgress }}
-            </h3>
-          </div>
-          <div
-            class="size-12 rounded-xl bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 flex-cc text-xl"
-          >
-            <ArtSvgIcon
-              icon="ri:settings-4-line"
-              class="animate-spin"
-              style="animation-duration: 4s"
-            />
-          </div>
-        </div>
-
-        <div
-          class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-[24px] shadow-sm flex items-center justify-between"
-        >
-          <div>
-            <p class="text-[10px] font-black text-slate-400 uppercase tracking-wider m-0">
-              Chờ kiểm định (QC)
-            </p>
-            <h3 class="text-2xl font-black text-slate-800 dark:text-slate-100 mt-2 m-0">
-              {{ stats.qcPending }}
-            </h3>
-          </div>
-          <div
-            class="size-12 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 flex-cc text-xl"
-          >
-            <ArtSvgIcon icon="ri:shield-check-line" />
-          </div>
-        </div>
-
-        <div
-          class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-[24px] shadow-sm flex items-center justify-between"
-        >
-          <div>
-            <p class="text-[10px] font-black text-slate-400 uppercase tracking-wider m-0">
-              Chờ tiếp nhận / Phân công
-            </p>
-            <h3 class="text-2xl font-black text-slate-800 dark:text-slate-100 mt-2 m-0">
-              {{ stats.pending }}
-            </h3>
-          </div>
-          <div
-            class="size-12 rounded-xl bg-purple-50 dark:bg-purple-950/30 text-purple-600 dark:text-purple-400 flex-cc text-xl"
-          >
-            <ArtSvgIcon icon="ri:user-shared-line" />
-          </div>
-        </div>
-
-        <div
-          class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-[24px] shadow-sm flex items-center justify-between"
-        >
-          <div>
-            <p class="text-[10px] font-black text-slate-400 uppercase tracking-wider m-0">
-              Hoàn thành hôm nay
-            </p>
-            <h3 class="text-2xl font-black text-slate-800 dark:text-slate-100 mt-2 m-0">
-              {{ stats.completedToday }}
-            </h3>
-          </div>
-          <div
-            class="size-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 flex-cc text-xl"
-          >
-            <ArtSvgIcon icon="ri:checkbox-circle-line" />
-          </div>
-        </div>
-      </div>
-
       <div
         class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[32px] shadow-sm overflow-hidden flex flex-col"
       >
@@ -396,9 +318,9 @@ const getStatusText = (status: string) => {
               class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[20px] shadow-sm hover:shadow-md transition-shadow flex flex-col relative overflow-hidden"
             >
               <div
-                class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between bg-white dark:bg-slate-900"
+                class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-2 flex-wrap bg-white dark:bg-slate-900"
               >
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
                   <div
                     class="size-11 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex-cc text-slate-800 dark:text-slate-100 shadow-sm shrink-0"
                   >
@@ -434,8 +356,11 @@ const getStatusText = (status: string) => {
                     </div>
                   </div>
                 </div>
-                <div class="shrink-0 text-right">
-                  <span :class="getStatusBadgeClass(row.status) + ' !w-auto !px-3 !py-1.5'">
+                <div class="max-w-full shrink-0 text-right">
+                  <span
+                    :class="getStatusBadgeClass(row.status) + ' !w-auto max-w-full truncate !px-2.5 !py-1'"
+                    :title="getStatusText(row.status)"
+                  >
                     {{ getStatusText(row.status) }}
                   </span>
                 </div>
@@ -511,13 +436,6 @@ const getStatusText = (status: string) => {
                     <span class="font-black text-slate-800 dark:text-slate-100 text-[14px] mt-1">{{
                       formatCurrency(row.voucherFinalTotal || row.totalCost || 0)
                     }}</span>
-                    <span
-                      class="text-[9px] text-slate-400 dark:text-slate-500 mt-0.5 leading-tight"
-                      v-if="(row.voucherFinalTotal || row.totalCost || 0) > 0"
-                    >
-                      DV: {{ formatCurrency(row.laborCost || 0) }} <br />
-                      PT: {{ formatCurrency(row.partsCost || 0) }}
-                    </span>
                   </div>
                 </div>
 

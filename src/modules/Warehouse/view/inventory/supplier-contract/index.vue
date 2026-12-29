@@ -99,78 +99,9 @@ const getStatusName = (status: SupplierContractStatus) => {
 
 <template>
   <div class="resp-page contract-supplier-container">
-    <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <el-card shadow="hover" class="kpi-card">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-sm text-gray-500">Tổng hợp đồng</div>
-            <div class="text-2xl font-bold text-blue-500">
-              {{ stats.totalContracts }}
-            </div>
-            <div class="text-xs text-gray-400 mt-1">Tất cả trạng thái</div>
-          </div>
-          <el-icon class="text-4xl text-blue-200"><Document /></el-icon>
-        </div>
-      </el-card>
-      <el-card shadow="hover" class="kpi-card">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-sm text-gray-500">Đang hiệu lực</div>
-            <div class="text-2xl font-bold text-success">
-              {{ stats.activeContracts }}
-            </div>
-            <div class="text-xs text-gray-400 mt-1">Hợp đồng đang chạy</div>
-          </div>
-          <el-icon class="text-4xl text-green-200"><CircleCheck /></el-icon>
-        </div>
-      </el-card>
-      <el-card shadow="hover" class="kpi-card">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-sm text-gray-500">Chờ duyệt</div>
-            <div class="text-2xl font-bold text-warning">
-              {{ stats.pendingApproval }}
-            </div>
-            <div class="text-xs text-gray-400 mt-1">Cần xem xét</div>
-          </div>
-          <el-icon class="text-4xl text-yellow-200"><Timer /></el-icon>
-        </div>
-      </el-card>
-      <el-card shadow="hover" class="kpi-card">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-sm text-gray-500">Sắp/Đã hết hạn</div>
-            <div class="text-2xl font-bold text-danger">
-              {{ stats.expiredContracts + stats.expiringContracts }}
-            </div>
-            <div class="text-xs text-gray-400 mt-1">Cần gia hạn/kết thúc</div>
-          </div>
-          <el-icon class="text-4xl text-red-200"><Warning /></el-icon>
-        </div>
-      </el-card>
-    </div>
-
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header flex justify-between items-center">
-          <span class="font-bold text-lg">Hợp đồng nhà cung cấp</span>
-          <div class="flex gap-2">
-            <el-button type="info" :icon="RefreshLeft" @click="openRestoreDialog">
-              Khôi phục
-            </el-button>
-            <el-button
-              type="primary"
-              :icon="Plus"
-              @click="handleAdd"
-              v-auth="'Permissions.Accountant.SupplierContractManagement.Create'"
-            >
-              Thêm hợp đồng
-            </el-button>
-          </div>
-        </div>
-      </template>
+    <el-card shadow="never" class="standard-list-card">
       <div>
-        <div class="mb-4 grid grid-cols-1 gap-3 md:grid-cols-4 items-center">
+        <div class="mb-4 grid grid-cols-1 gap-3 md:grid-cols-6 items-center">
           <el-input
             v-model="searchForm.contractNumber"
             placeholder="Nhập số hợp đồng..."
@@ -212,14 +143,64 @@ const getStatusName = (status: SupplierContractStatus) => {
             @click="handleSearch(searchForm)"
             >Tìm kiếm</el-button
           >
+          <el-button type="info" plain :icon="RefreshLeft" @click="openRestoreDialog">
+            Khôi phục
+          </el-button>
+          <el-button
+            type="primary"
+            plain
+            :icon="Plus"
+            @click="handleAdd"
+            v-auth="'Permissions.Accountant.SupplierContractManagement.Create'"
+          >
+            Thêm hợp đồng
+          </el-button>
         </div>
 
-        <el-table :data="data" border style="width: 100%" v-loading="loading">
-          <el-table-column label="Số Hợp Đồng" min-width="160">
+        <el-table :data="data" border stripe style="width: 100%" v-loading="loading">
+          <el-table-column label="Thao tác" min-width="220" align="center">
+            <template #default="scope">
+              <div class="table-actions">
+                <el-button
+                  class="action-badge"
+                  type="primary"
+                  size="small"
+                  plain
+                  :icon="View"
+                  @click="handlePreview(scope.row)"
+                >
+                  Xem
+                </el-button>
+                <el-button
+                  class="action-badge"
+                  type="warning"
+                  size="small"
+                  plain
+                  :icon="Edit"
+                  @click="handleEdit(scope.row as any)"
+                  v-auth="'Permissions.Accountant.SupplierContractManagement.Edit'"
+                >
+                  Sửa
+                </el-button>
+                <el-button
+                  class="action-badge"
+                  type="danger"
+                  size="small"
+                  plain
+                  :icon="Delete"
+                  @click="handleDelete(scope.row as any)"
+                  v-auth="'Permissions.Accountant.SupplierContractManagement.Delete'"
+                >
+                  Xóa
+                </el-button>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column label="Số Hợp Đồng" min-width="175">
             <template #default="{ row }">
-              <el-link type="primary" :underline="false" @click="handlePreview(row)">
-                <span class="font-medium">{{ row.contractNumber }}</span>
-              </el-link>
+              <span class="code-highlight cursor-pointer" @click="handlePreview(row)">
+                {{ row.contractNumber }}
+              </span>
             </template>
           </el-table-column>
           <el-table-column label="Nhà cung cấp" min-width="220">
@@ -233,62 +214,26 @@ const getStatusName = (status: SupplierContractStatus) => {
           </el-table-column>
           <el-table-column prop="contractValue" label="Giá trị (VNĐ)" min-width="150" align="right">
             <template #default="{ row }">
-              <span class="font-medium">{{ row.contractValue?.toLocaleString('vi-VN') }}</span>
+              <span class="cell-standard">{{ row.contractValue?.toLocaleString('vi-VN') }}</span>
             </template>
           </el-table-column>
 
-          <el-table-column label="Ngày hiệu lực" width="120" align="center">
+          <el-table-column label="Ngày hiệu lực" min-width="135" align="center">
             <template #default="scope">
               {{ formatDate(scope.row.effectiveDate) }}
             </template>
           </el-table-column>
-          <el-table-column label="Ngày hết hạn" width="120" align="center">
+          <el-table-column label="Ngày hết hạn" min-width="135" align="center">
             <template #default="scope">
               {{ formatDate(scope.row.expirationDate) }}
             </template>
           </el-table-column>
 
-          <el-table-column prop="status" label="Trạng thái" width="130" align="center">
+          <el-table-column prop="status" label="Trạng thái" min-width="140" align="center">
             <template #default="scope">
-              <el-tag :type="getStatusTag(scope.row.status)" effect="dark">
+              <el-tag :type="getStatusTag(scope.row.status)" effect="light">
                 {{ getStatusName(scope.row.status) }}
               </el-tag>
-            </template>
-          </el-table-column>
-
-          <el-table-column label="Thao tác" width="120" align="center" fixed="right">
-            <template #default="scope">
-              <div class="flex gap-1 justify-center">
-                <el-tooltip content="Xem chi tiết" placement="top">
-                  <el-button
-                    type="primary"
-                    size="small"
-                    circle
-                    :icon="View"
-                    @click="handlePreview(scope.row)"
-                  />
-                </el-tooltip>
-                <el-tooltip content="Chỉnh sửa" placement="top">
-                  <el-button
-                    type="warning"
-                    size="small"
-                    circle
-                    :icon="Edit"
-                    @click="handleEdit(scope.row as any)"
-                    v-auth="'Permissions.Accountant.SupplierContractManagement.Edit'"
-                  />
-                </el-tooltip>
-                <el-tooltip content="Xóa" placement="top">
-                  <el-button
-                    type="danger"
-                    size="small"
-                    circle
-                    :icon="Delete"
-                    @click="handleDelete(scope.row as any)"
-                    v-auth="'Permissions.Accountant.SupplierContractManagement.Delete'"
-                  />
-                </el-tooltip>
-              </div>
             </template>
           </el-table-column>
         </el-table>

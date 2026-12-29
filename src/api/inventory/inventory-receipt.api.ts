@@ -1,9 +1,10 @@
 import request from '@/common/utils/http';
-import type {
-  InventoryReceipt,
-  InventoryReceiptList,
-  CreateInventoryReceipt,
-  UpdateInventoryReceipt,
+import {
+  EN_InventoryReceipt_Status,
+  type InventoryReceipt,
+  type InventoryReceiptList,
+  type CreateInventoryReceipt,
+  type UpdateInventoryReceipt,
 } from '@/domain/inventory/receipt.types';
 
 export const InventoryReceiptApi = {
@@ -80,10 +81,10 @@ export const InventoryReceiptApi = {
     });
   },
 
-  updateStatus(id: number, statusId: string) {
+  updateStatus(id: number, status: EN_InventoryReceipt_Status | number) {
     return request.patch<InventoryReceipt>({
-      url: `/InventoryReceipts/UpdateInventoryReceiptStatus?id=${encodeURIComponent(id)}`,
-      data: { statusId },
+      url: '/InventoryReceipts/UpdateInventoryReceiptStatus',
+      params: { id, status },
     });
   },
 

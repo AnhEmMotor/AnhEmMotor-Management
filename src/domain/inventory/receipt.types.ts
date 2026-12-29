@@ -1,3 +1,11 @@
+export enum EN_InventoryReceipt_Status {
+  Deleted = -1,
+  Draft = 0,
+  Sent = 1,
+  Approve = 2,
+  Reject = 3,
+}
+
 export interface InputInfo {
   id?: number;
   productVariantId: number;

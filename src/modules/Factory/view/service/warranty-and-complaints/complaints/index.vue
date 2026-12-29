@@ -124,9 +124,6 @@ onMounted(() => {
           <el-icon class="text-primary"><ChatDotRound /></el-icon>
           {{ $t('menus.service.warrantyAndComplaints.complaints') }}
         </h1>
-        <p class="mt-1 text-sm text-slate-500">
-          Quản lý danh sách khiếu nại và phản hồi của khách hàng.
-        </p>
       </div>
     </div>
 
@@ -201,14 +198,15 @@ onMounted(() => {
         </el-table-column>
         <el-table-column prop="statusText" label="Trạng Thái" min-width="150">
           <template #default="{ row }">
-            <el-tag :type="getStatusTagType(row.statusText)" effect="dark" class="capitalize">
+            <el-tag :type="getStatusTagType(row.statusText)" effect="light" class="capitalize">
               {{ getStatusLabel(row.statusText) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="Hành động" min-width="120" fixed="right" align="center">
+        <el-table-column label="Hành động" min-width="120" align="center">
           <template #default="{ row }">
             <el-button
+              class="action-badge"
               type="primary"
               size="small"
               :icon="View"
@@ -216,7 +214,7 @@ onMounted(() => {
               @click="openDetail(row.id)"
               v-auth="Permissions.Factory.CustomerManagement.View"
             >
-              Xem chi tiết
+              Xem
             </el-button>
           </template>
         </el-table-column>

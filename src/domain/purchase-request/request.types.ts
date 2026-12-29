@@ -85,6 +85,14 @@ export interface PurchaseRequestQuotedPriceResponse {
   productQuotationId: number;
 }
 
+export enum EN_PurchaseRequest_Status {
+  Deleted = -1,
+  Draft = 0,
+  Sent = 1,
+  Approve = 2,
+  Reject = 3,
+}
+
 export interface ApprovedPurchaseRequestItemResponse {
   id: number;
   productVariantId: number;

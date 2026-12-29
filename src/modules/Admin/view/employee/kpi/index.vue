@@ -402,7 +402,6 @@ onMounted(async () => {
           {{ t('menus.hr.kpiManagement.eyebrow') }}
         </span>
         <h1>{{ t('menus.hr.kpiManagement.title') }}</h1>
-        <p>{{ t('menus.hr.kpiManagement.subtitle') }}</p>
       </div>
       <div class="kpi-page__header-actions">
         <ElButton :loading="loading" @click="loadData">

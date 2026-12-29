@@ -183,10 +183,6 @@ onActivated(() => {
         <div class="article-hero__heading">
           <span class="article-hero__eyebrow">Trung tâm nội dung</span>
           <h1>Quản lý bài viết</h1>
-          <p>
-            Theo dõi nội dung, trạng thái xuất bản và thông tin biên tập trong một danh sách rõ
-            ràng.
-          </p>
         </div>
 
         <button class="article-create-button" type="button" @click="toAddArticle">

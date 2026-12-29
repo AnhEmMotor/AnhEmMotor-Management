@@ -124,39 +124,6 @@ const isToday = (date: string) => dayjs(date).isSame(dayjs(), 'day');
       </h2>
     </div>
 
-    <div class="resp-stats-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <ArtStatsCard
-        title="Tổng khách tiềm năng"
-        :count="pagination.total"
-        description="Quy mô tệp khách hiện có"
-        icon="ri:team-line"
-        iconStyle="bg-gradient-to-br from-blue-500 to-blue-600 shadow-blue-100"
-      />
-      <ArtStatsCard
-        title="Đang chăm sóc"
-        :count="
-          data.filter((i) => i.status !== 'New' && i.status !== 'Lost' && i.status !== 'Won').length
-        "
-        description="Khối lượng công việc của Sale"
-        icon="ri:customer-service-2-line"
-        iconStyle="bg-gradient-to-br from-orange-400 to-orange-500 shadow-orange-100"
-      />
-      <ArtStatsCard
-        title="Lead nóng"
-        :count="data.filter((i) => getPriority(i).level === 3).length"
-        description="Khách cần ưu tiên xử lý ngay"
-        icon="ri:fire-line"
-        iconStyle="bg-gradient-to-br from-red-500 to-red-600 shadow-red-100"
-      />
-      <ArtStatsCard
-        title="Mới trong ngày"
-        :count="data.filter((i) => isToday(i.createdAt)).length"
-        description="Cơ hội mới từ Web/Facebook"
-        icon="ri:user-add-line"
-        iconStyle="bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-emerald-100"
-      />
-    </div>
-
     <div
       class="search-bar-wrapper bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-100 dark:border-slate-800 p-2"
     >

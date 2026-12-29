@@ -170,9 +170,6 @@ watch(
   <div class="dashboard-panel mb-5">
     <div class="panel-header">
       <div class="panel-header__left">
-        <div class="panel-icon panel-icon--red">
-          <ArtSvgIcon icon="ri:alarm-warning-line" class="text-2xl" />
-        </div>
         <div>
           <h4 class="panel-title">Cảnh báo Đa Phân hệ</h4>
           <p class="panel-desc">
@@ -209,9 +206,6 @@ watch(
         class="alert-row"
         :class="`alert-row--${item.priority}`"
       >
-        <div class="alert-row__icon-wrap" :class="`alert-row__icon-wrap--${item.priority}`">
-          <span class="alert-row__emoji">{{ CATEGORY_EMOJI[item.category] ?? '📌' }}</span>
-        </div>
         <div class="alert-row__body">
           <div class="alert-row__title">{{ item.title }}</div>
           <div class="alert-row__meta">
@@ -222,7 +216,7 @@ watch(
           </div>
         </div>
         <RouterLink :to="item.actionUrl" class="alert-row__action">
-          Xử lý <ArtSvgIcon icon="ri:arrow-right-line" class="text-xs" />
+          Xử lý
         </RouterLink>
       </div>
     </ElScrollbar>

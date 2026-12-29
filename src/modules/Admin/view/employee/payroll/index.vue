@@ -113,7 +113,6 @@ onMounted(() => {
       <div>
         <span class="payroll-hero__eyebrow">Quản trị nhân sự</span>
         <h1 id="payroll-page-title">{{ $t('menus.hr.payroll') }}</h1>
-        <p>Tổng hợp lương cơ bản và hoa hồng theo từng kỳ chi trả.</p>
       </div>
       <div class="payroll-hero__actions">
         <span class="payroll-period-badge">
@@ -132,35 +131,6 @@ onMounted(() => {
     </section>
 
     <el-card shadow="never" class="reporting-card payroll-content-card">
-      <div
-        class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-3 mb-4 reporting-kpi-grid payroll-kpi-grid"
-      >
-        <ArtStatsCard
-          title="Tổng quỹ lương"
-          :count="formatCurrency(stats.totalPayroll)"
-          icon="ri:money-dollar-circle-line"
-          iconStyle="bg-primary"
-        />
-        <ArtStatsCard
-          title="Đã thanh toán"
-          :count="formatCurrency(stats.paid)"
-          icon="ri:checkbox-circle-line"
-          iconStyle="bg-success"
-        />
-        <ArtStatsCard
-          title="Chờ thanh toán"
-          :count="formatCurrency(stats.pending)"
-          icon="ri:time-line"
-          iconStyle="bg-warning"
-        />
-        <ArtStatsCard
-          title="Nhân viên"
-          :count="stats.employeeCount"
-          icon="ri:group-line"
-          iconStyle="bg-info"
-        />
-      </div>
-
       <div class="payroll-filter-panel mb-4">
         <div class="payroll-section-heading">
           <div>

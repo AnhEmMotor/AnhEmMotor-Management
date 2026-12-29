@@ -256,9 +256,6 @@ onUnmounted(() => {
   <div class="dashboard-panel mb-5">
     <div class="panel-header">
       <div class="panel-header__left">
-        <div class="panel-icon panel-icon--blue">
-          <ArtSvgIcon icon="ri:bar-chart-2-line" class="text-2xl" />
-        </div>
         <div>
           <h4 class="panel-title">Sức khỏe Tài chính & Hiệu suất Bán hàng</h4>
           <p class="panel-desc">Theo dõi biến động doanh thu, lợi nhuận gộp & cơ cấu ngành hàng</p>

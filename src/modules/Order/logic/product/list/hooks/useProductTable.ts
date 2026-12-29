@@ -8,7 +8,7 @@ import { BrandApi } from '@/api/product';
 import { SupplierApi } from '@/api/supplier';
 import { inventoryApi, type ProductInventorySnapshot } from '@/api/inventory/inventory.api';
 import { useTable } from '@/common/composables/useTable';
-import type { Product } from '@/domain/product/product.types';
+import { EN_Product_Status, type Product } from '@/domain/product/product.types';
 import type { ProductCategory } from '@/domain/product/category.types';
 import type { Brand } from '@/domain/product/brand.types';
 import type { Technology } from '@/domain/product/technology.types';
@@ -60,7 +60,7 @@ export function useProductTable() {
       ProductApi.getList({
         current: 1,
         size: 1,
-        Filters: 'StatusId==for-sale',
+        status: EN_Product_Status.ForSale,
       }),
     ]);
 

@@ -1,3 +1,9 @@
+export enum EN_Supplier_Status {
+  Deleted = -1,
+  Inactive = 0,
+  Active = 1,
+}
+
 export interface Supplier {
   id: number;
   name: string;
@@ -7,8 +13,7 @@ export interface Supplier {
   taxIdentificationNumber: string;
   address: string;
   notes: string;
-  status: boolean;
-  statusId?: string;
+  status: EN_Supplier_Status | boolean;
   totalInput?: number;
   createdAt?: string;
   updatedAt?: string;

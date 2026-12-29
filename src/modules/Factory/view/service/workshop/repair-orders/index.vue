@@ -547,9 +547,6 @@ refreshData();
         <h1 class="text-2xl font-bold">
           {{ $t('menus.service.workshop.repairOrders') }}
         </h1>
-        <p class="mt-1 text-sm text-slate-500">
-          Quản lý phiếu sửa chữa: tiếp nhận, phân công kỹ thuật, cấp phát linh kiện và hoàn tất.
-        </p>
       </div>
 
       <div class="flex gap-2">
@@ -561,37 +558,6 @@ refreshData();
           Tạo phiếu
         </ElButton>
       </div>
-    </div>
-
-    <div class="resp-stats-4 grid grid-cols-1 md:grid-cols-4 gap-4">
-      <ArtStatsCard
-        icon-style="bg-warning"
-        :title="'Chờ tiếp nhận'"
-        :count="counts.pending"
-        description="Phiếu sửa chữa"
-        icon="ri:hourglass-2-line"
-      />
-      <ArtStatsCard
-        icon-style="bg-primary"
-        :title="'Đang xử lý'"
-        :count="counts.inProgress"
-        description="Phiếu sửa chữa"
-        icon="ri:tools-line"
-      />
-      <ArtStatsCard
-        icon-style="bg-info"
-        :title="'Chờ nghiệm thu'"
-        :count="counts.qcPending"
-        description="Phiếu sửa chữa"
-        icon="ri:clipboard-check-line"
-      />
-      <ArtStatsCard
-        icon-style="bg-success"
-        :title="'Hoàn tất'"
-        :count="counts.completed"
-        description="Phiếu sửa chữa"
-        icon="ri:checkbox-circle-line"
-      />
     </div>
 
     <ArtSearchBar

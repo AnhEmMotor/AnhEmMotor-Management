@@ -1,3 +1,9 @@
+export enum EN_Product_Status {
+  Deleted = -1,
+  OutOfBusiness = 0,
+  ForSale = 1,
+}
+
 export interface VariantColor {
   id?: number;
   name?: string;

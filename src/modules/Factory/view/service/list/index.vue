@@ -80,30 +80,6 @@ const toggleActive = async (row: any) => {
 
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
-    <div class="resp-stats-3 grid grid-cols-1 md:grid-cols-3 gap-4">
-      <ArtStatsCard
-        :title="$t('menus.service.list.stats.total')"
-        :count="pagination?.total || 0"
-        description="Tổng số dịch vụ trong hệ thống"
-        icon="ri:tool-line"
-        iconStyle="bg-primary"
-      />
-      <ArtStatsCard
-        :title="$t('menus.service.list.stats.active')"
-        :count="activeCount"
-        description="Dịch vụ đang hoạt động"
-        icon="ri:checkbox-circle-line"
-        iconStyle="bg-success"
-      />
-      <ArtStatsCard
-        :title="$t('menus.service.list.stats.inactive')"
-        :count="inactiveCount"
-        description="Dịch vụ tạm ngừng"
-        icon="ri:close-circle-line"
-        iconStyle="bg-warning"
-      />
-    </div>
-
     <ArtSearchBar
       :items="searchItems"
       :label-width="120"

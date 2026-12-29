@@ -14,7 +14,6 @@ function onCustomRangeChange() {}
   <div class="resp-page">
     <div class="page-title">
       <h1>Trung tâm thống kê</h1>
-      <p class="sub-title">Tổng hợp nhanh doanh số, tồn kho và cảnh báo trong chu kỳ đang chọn</p>
     </div>
     <div class="console-card">
       <div class="grid-period">

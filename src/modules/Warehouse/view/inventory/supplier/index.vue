@@ -281,27 +281,6 @@ const columns = ref([
 
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
-    <div id="tour-stats" class="resp-stats-3 grid grid-cols-1 md:grid-cols-3 gap-4">
-      <ArtStatsCard
-        title="Tổng đối tác"
-        :count="stats.totalSuppliers"
-        icon="ri:team-line"
-        iconStyle="bg-primary"
-      />
-      <ArtStatsCard
-        title="Đối tác Tài chính"
-        :count="stats.financialSuppliers"
-        icon="ri:bank-card-line"
-        iconStyle="bg-success"
-      />
-      <ArtStatsCard
-        title="Đối tác Công nợ"
-        :count="stats.creditSuppliers"
-        icon="ri:error-warning-line"
-        iconStyle="bg-danger"
-      />
-    </div>
-
     <ArtSearchBar
       id="tour-search"
       v-model="searchForm"

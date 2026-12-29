@@ -164,8 +164,8 @@ const toggleMenuVisibility = (): void => {
 };
 
 const handleMenuClose = (): void => {
+  settingStore.setMenuOpen(false);
   if (isMobileScreen.value) {
-    settingStore.setMenuOpen(false);
     delayHideMobileModal();
   }
 };

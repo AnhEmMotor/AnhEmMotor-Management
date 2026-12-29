@@ -4,9 +4,10 @@ import { useDebounceFn } from '@vueuse/core';
 import { PurchaseRequestApi } from '@/api/inventory/purchase-request.api';
 import { ProductApi } from '@/api/product';
 import { QuotationApi } from '@/api/sales/quotation.api';
-import type {
-  PurchaseRequestListResponse,
-  PurchaseRequestDetailResponse,
+import {
+  EN_PurchaseRequest_Status,
+  type PurchaseRequestListResponse,
+  type PurchaseRequestDetailResponse,
 } from '@/domain/purchase-request/request.types';
 import type { ProductVariantLiteForInput } from '@/domain/product/product.types';
 
@@ -532,7 +533,12 @@ export function usePurchaseRequestTable() {
           type: status === 'approve' ? 'success' : 'warning',
         }
       );
-      await PurchaseRequestApi.approveReject(id, status);
+      await PurchaseRequestApi.approveReject(
+        id,
+        status === 'approve'
+          ? EN_PurchaseRequest_Status.Approve
+          : EN_PurchaseRequest_Status.Reject
+      );
       ElMessage.success(`Đã ${verb} yêu cầu mua hàng`);
       if (detailDialogVisible.value && detailData.value?.id === id) {
         detailDialogVisible.value = false;

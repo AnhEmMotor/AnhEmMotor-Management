@@ -412,6 +412,8 @@ onMounted(loadOrderDetail);
 }
 
 .page-shell {
+  position: relative;
+  z-index: 1;
   width: min(100%, 1440px);
   margin: 0 auto;
 }
@@ -421,6 +423,7 @@ onMounted(loadOrderDetail);
 .hero-labels,
 .section-heading,
 .section-heading-copy,
+.cost-row,
 .cost-name,
 .audit-row {
   display: flex;
@@ -662,7 +665,7 @@ onMounted(loadOrderDetail);
 .record-card,
 .state-card {
   border: 1px solid var(--el-border-color-lighter);
-  background: var(--el-bg-color);
+  background: var(--el-bg-color, #fff);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--el-text-color-primary) 5%, transparent);
 }
 

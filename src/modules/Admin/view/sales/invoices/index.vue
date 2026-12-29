@@ -1,57 +1,60 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Search, Plus, ArrowDown } from '@element-plus/icons-vue';
-import { invoiceApi, type AdminInvoiceDetailResponse } from '@/api/sales/invoice.api';
+import { Check, Search, View } from '@element-plus/icons-vue';
+import type { AdminInvoiceSummaryResponse } from '@/api/sales/invoice.api';
 import { ProductApi } from '@/api/product/product.api';
 import { VehicleApi, type Vehicle } from '@/api/vehicle/vehicle.api';
 import { VoucherApi } from '@/api/voucher.api';
 import { EmployeeApi, type EmployeeResponse } from '@/api/operations/employee.api';
+import {
+  useAdminInvoicesQuery,
+  useSaveInvoiceMutation,
+  useUpdateInvoiceStatusMutation,
+} from '@/queries/invoice.query';
 
 defineOptions({ name: 'SalesInvoices' });
 
-interface InvoiceRow {
-  id: number;
-  invoiceNumber: string;
-  issueDate: string;
-  customerName: string;
-  customerPhone: string;
-  customerIdCard: string;
-  customerAddress: string;
-  vehicleModel: string;
-  vehicleColor: string;
-  chassisNo: string;
-  engineNo: string;
-  vehiclePrice: number;
-  registrationFee: number;
-  insuranceFee: number;
-  voucherCode?: string;
-  depositPercentage?: number;
-  totalAmount: number;
-  paymentMethod: string;
-  bankName?: string;
-  status: string;
-  salesPerson?: string;
-  deliveryDate?: string;
-  processedBy?: string;
-  processedAt?: string;
-  createdAt: string;
-  _loading?: boolean;
+const now = new Date();
+const currentRealMonth = now.getMonth() + 1;
+const currentRealYear = now.getFullYear();
+
+function buildMonthRange(month: number, year: number = currentRealYear) {
+  const mm = String(month).padStart(2, '0');
+  const lastDay = String(new Date(year, month, 0).getDate()).padStart(2, '0');
+  return {
+    start: `${year}-${mm}-01`,
+    end: `${year}-${mm}-${lastDay}`,
+  };
 }
 
-const invoices = ref<InvoiceRow[]>([]);
-const loadingList = ref(false);
-const actionLoading = ref(false);
+const initialRange = buildMonthRange(currentRealMonth, currentRealYear);
 const searchQuery = ref('');
 const filterStatus = ref<string>('');
-const totalCount = ref(0);
+const selectedMonth = ref<number | null>(currentRealMonth);
+const dateRange = reactive({ start: initialRange.start, end: initialRange.end });
+const MONTH_OPTIONS = Array.from({ length: 12 }, (_, idx) => idx + 1);
 const pagination = reactive({ current: 1, size: 10 });
 
-const dialog = reactive({
+const invoicesQuery = useAdminInvoicesQuery({ Page: 1, PageSize: 200 });
+const updateStatusMutation = useUpdateInvoiceStatusMutation();
+const saveInvoiceMutation = useSaveInvoiceMutation();
+
+const invoices = computed<AdminInvoiceSummaryResponse[]>(() => invoicesQuery.data.value?.items ?? []);
+const totalCount = computed(
+  () => invoicesQuery.data.value?.totalCount ?? invoices.value.length
+);
+const loadingList = computed(() => invoicesQuery.isFetching.value);
+const actionLoading = computed(
+  () => updateStatusMutation.isPending.value || saveInvoiceMutation.isPending.value
+);
+
+const dialog = reactive<{
+  visible: boolean;
+  invoice: AdminInvoiceSummaryResponse | null;
+}>({
   visible: false,
-  readonly: true,
-  title: '',
-  invoice: null as any,
+  invoice: null,
 });
 
 const createDialog = reactive({
@@ -77,7 +80,8 @@ const createDialog = reactive({
     bankName: '',
     salesPerson: '',
     deliveryDate: '',
-  } as any,
+    status: 'pending',
+  },
 });
 
 const statusCounts = computed(() => {
@@ -86,10 +90,20 @@ const statusCounts = computed(() => {
     pending: all.filter((i) => i.status === 'pending').length,
     processing: all.filter((i) => i.status === 'processing').length,
     completed: all.filter((i) => i.status === 'completed').length,
-    rejected: all.filter((i) => i.status === 'rejected').length,
-    cancelled: all.filter((i) => i.status === 'cancelled').length,
   };
 });
+
+const summaryTabs = computed(() => [
+  { key: '', label: 'Tất cả hóa đơn', count: totalCount.value },
+  { key: 'pending', label: 'Chờ xử lý', count: statusCounts.value.pending },
+  { key: 'processing', label: 'Chờ Admin duyệt', count: statusCounts.value.processing },
+  { key: 'completed', label: 'Đã hoàn tất', count: statusCounts.value.completed },
+]);
+
+const voucherOptions = ref<any[]>([]);
+const salesStaffOptions = ref<EmployeeResponse[]>([]);
+const vehicleOptions = ref<Vehicle[]>([]);
+const vehicleLoading = ref(false);
 
 const calculatedDiscount = computed(() => {
   if (!createDialog.form.voucherCode) return 0;
@@ -97,30 +111,36 @@ const calculatedDiscount = computed(() => {
   if (!voucher) return 0;
 
   const vehiclePrice = createDialog.form.vehiclePrice || 0;
-
   if (voucher.discountType === 'PERCENT') {
-    let discount = (vehiclePrice * voucher.discountValue) / 100;
-    if (voucher.maxDiscountAmount && discount > voucher.maxDiscountAmount) {
-      discount = voucher.maxDiscountAmount;
-    }
-    return discount;
+    const raw = (vehiclePrice * voucher.discountValue) / 100;
+    return voucher.maxDiscountAmount && raw > voucher.maxDiscountAmount
+      ? voucher.maxDiscountAmount
+      : raw;
   }
-
   return voucher.discountValue || 0;
 });
 
-const calculatedTotalAmount = computed(() => {
-  return Math.max(0, (createDialog.form.vehiclePrice || 0) - calculatedDiscount.value);
-});
+const calculatedTotalAmount = computed(() =>
+  Math.max(0, (createDialog.form.vehiclePrice || 0) - calculatedDiscount.value)
+);
 
-const calculatedDeposit = computed(() => {
-  const percentage = createDialog.form.depositPercentage || 0;
-  return (calculatedTotalAmount.value * percentage) / 100;
-});
+const calculatedDeposit = computed(
+  () => (calculatedTotalAmount.value * (createDialog.form.depositPercentage || 0)) / 100
+);
 
-const calculatedRemaining = computed(() => {
-  return Math.max(0, calculatedTotalAmount.value - calculatedDeposit.value);
-});
+const calculatedRemaining = computed(() =>
+  Math.max(0, calculatedTotalAmount.value - calculatedDeposit.value)
+);
+
+function toDateKey(dateStr?: string): string {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
 
 const filteredInvoices = computed(() => {
   let result = invoices.value;
@@ -139,33 +159,36 @@ const filteredInvoices = computed(() => {
   if (filterStatus.value) {
     result = result.filter((inv) => inv.status === filterStatus.value);
   }
+  if (dateRange.start || dateRange.end) {
+    result = result.filter((inv) => {
+      const key = toDateKey(inv.issueDate || inv.createdAt);
+      if (!key) return false;
+      if (dateRange.start && key < dateRange.start) return false;
+      if (dateRange.end && key > dateRange.end) return false;
+      return true;
+    });
+  }
   return result;
 });
 
 const paginatedInvoices = computed(() => {
   const start = (pagination.current - 1) * pagination.size;
-  const end = start + pagination.size;
-  return filteredInvoices.value.slice(start, end);
+  return filteredInvoices.value.slice(start, start + pagination.size);
 });
-
-const vehicleOptions = ref<Vehicle[]>([]);
-const vehicleLoading = ref(false);
 
 async function searchVehicles(keyword: string = '') {
   vehicleLoading.value = true;
   try {
-    const filters = [`Status==Available`];
-    if (keyword) {
-      filters.push(`VinNumber@=${keyword}`);
-    }
+    const filters = ['Status==Available'];
+    if (keyword) filters.push(`VinNumber@=${keyword}`);
     const res = await VehicleApi.getList({
       current: 1,
       size: 50,
       Filters: filters.join(','),
     });
     vehicleOptions.value = res.items || [];
-  } catch (error) {
-    console.error('Lỗi tải danh sách xe:', error);
+  } catch {
+    vehicleOptions.value = [];
   } finally {
     vehicleLoading.value = false;
   }
@@ -173,50 +196,60 @@ async function searchVehicles(keyword: string = '') {
 
 async function handleVehicleChange(variantId: number) {
   const vehicle = vehicleOptions.value.find((v) => v.id === variantId);
-  if (vehicle) {
-    createDialog.form.vehicleModel = vehicle.variantName || vehicle.productName || '';
-    createDialog.form.vehicleColor = vehicle.colorName || '';
-    createDialog.form.chassisNo = vehicle.vinNumber || '';
-    createDialog.form.engineNo = vehicle.engineNumber || '';
-    createDialog.form.vehiclePrice = 0;
-
-    if (vehicle.productVariantId) {
-      try {
-        const variantData = await ProductApi.getVariantsForOutput({
-          current: 1,
-          size: 1,
-          Filters: `id==${vehicle.productVariantId}`,
-        });
-        if (variantData.items && variantData.items.length > 0) {
-          createDialog.form.vehiclePrice = variantData.items[0].price || 0;
-        }
-      } catch (err) {
-        console.error('Lỗi lấy giá xe:', err);
-      }
-    }
-  } else {
+  if (!vehicle) {
     createDialog.form.vehicleModel = '';
     createDialog.form.vehicleColor = '';
     createDialog.form.chassisNo = '';
     createDialog.form.engineNo = '';
     createDialog.form.vehiclePrice = 0;
+    return;
+  }
+
+  createDialog.form.vehicleModel = vehicle.variantName || vehicle.productName || '';
+  createDialog.form.vehicleColor = vehicle.colorName || '';
+  createDialog.form.chassisNo = vehicle.vinNumber || '';
+  createDialog.form.engineNo = vehicle.engineNumber || '';
+  createDialog.form.vehiclePrice = 0;
+
+  if (vehicle.productVariantId) {
+    try {
+      const variantData = await ProductApi.getVariantsForOutput({
+        current: 1,
+        size: 1,
+        Filters: `id==${vehicle.productVariantId}`,
+      });
+      if (variantData.items?.length) {
+        createDialog.form.vehiclePrice = variantData.items[0].price || 0;
+      }
+    } catch {
+      // Fallback 0 when price lookup fails
+    }
   }
 }
 
-async function fetchInvoices() {
-  loadingList.value = true;
-  try {
-    const res = await invoiceApi.getAdminList({
-      Page: 1,
-      PageSize: 200,
-    });
-    invoices.value = (res.items ?? []).map((i) => ({ ...i, _loading: false }));
-    totalCount.value = res.totalCount ?? res.items?.length ?? 0;
-  } catch (e) {
-    ElMessage.error('Không thể tải danh sách hóa đơn');
-  } finally {
-    loadingList.value = false;
+function selectMonth(month: number) {
+  if (selectedMonth.value === month) {
+    selectedMonth.value = null;
+    dateRange.start = '';
+    dateRange.end = '';
+    pagination.current = 1;
+    return;
   }
+
+  const baseYear = dateRange.start
+    ? Number(dateRange.start.slice(0, 4)) || currentRealYear
+    : currentRealYear;
+  const range = buildMonthRange(month, baseYear);
+
+  selectedMonth.value = month;
+  dateRange.start = range.start;
+  dateRange.end = range.end;
+  pagination.current = 1;
+}
+
+function onDateRangeChange() {
+  selectedMonth.value = null;
+  pagination.current = 1;
 }
 
 function handlePageChange(page: number) {
@@ -233,131 +266,89 @@ function handleSearch() {
 }
 
 function handleResetFilters() {
+  const realNow = new Date();
+  const realMonth = realNow.getMonth() + 1;
+  const range = buildMonthRange(realMonth, realNow.getFullYear());
+
   searchQuery.value = '';
   filterStatus.value = '';
+  selectedMonth.value = realMonth;
+  dateRange.start = range.start;
+  dateRange.end = range.end;
   pagination.current = 1;
-  fetchInvoices();
+  void invoicesQuery.refetch();
 }
 
-function handleView(row: any) {
-  dialog.visible = true;
-  dialog.readonly = true;
-  dialog.title = `Chi tiết hóa đơn ${row.invoiceNumber}`;
+function handleView(row: AdminInvoiceSummaryResponse) {
   dialog.invoice = { ...row };
+  dialog.visible = true;
 }
 
-async function handleSendForApproval(invoice: any) {
+async function handleApproveInvoice(invoice: AdminInvoiceSummaryResponse) {
   try {
     await ElMessageBox.confirm(
-      `Gửi yêu cầu phê duyệt cho hóa đơn ${invoice.invoiceNumber} tới Admin?`,
-      'Xác nhận gửi duyệt',
-      {
-        confirmButtonText: 'Gửi duyệt ngay',
-        cancelButtonText: 'Hủy',
-        type: 'info',
-      }
-    );
-
-    invoice._loading = true;
-    actionLoading.value = true;
-    await invoiceApi.updateAdminStatus(invoice.id, {
-      status: 'processing',
-      processedBy: 'NV Quản lý đơn',
-    });
-
-    ElMessage.success(`Hóa đơn ${invoice.invoiceNumber} đã được gửi Admin duyệt thành công!`);
-    invoice.status = 'processing';
-    if (dialog.invoice && dialog.invoice.id === invoice.id) {
-      dialog.invoice.status = 'processing';
-    }
-  } catch (e: any) {
-    if (e !== 'cancel') {
-      ElMessage.error('Không thể gửi duyệt hóa đơn');
-    }
-  } finally {
-    invoice._loading = false;
-    actionLoading.value = false;
-  }
-}
-
-async function handleApproveInvoice(invoice: any) {
-  try {
-    await ElMessageBox.confirm(
-      `Xác nhận phê duyệt hợp đồng / hóa đơn ${invoice.invoiceNumber}?\n\nSau khi duyệt thành công, hợp đồng sẽ chuyển sang trạng thái "Đã duyệt / Hoàn tất" và trả về cho phân hệ Đơn hàng.`,
+      `Xác nhận phê duyệt hóa đơn ${invoice.invoiceNumber}?`,
       'Phê duyệt hợp đồng',
       {
-        confirmButtonText: '✓ Duyệt hợp đồng',
+        confirmButtonText: 'Duyệt hợp đồng',
         cancelButtonText: 'Bỏ qua',
         type: 'success',
       }
     );
 
-    invoice._loading = true;
-    actionLoading.value = true;
-    await invoiceApi.updateAdminStatus(invoice.id, {
-      status: 'completed',
-      processedBy: 'Admin',
+    await updateStatusMutation.mutateAsync({
+      id: invoice.id,
+      data: { status: 'completed', processedBy: 'Admin' },
     });
 
-    ElMessage.success(`Hợp đồng ${invoice.invoiceNumber} đã được phê duyệt thành công!`);
-    invoice.status = 'completed';
-    if (dialog.invoice && dialog.invoice.id === invoice.id) {
+    ElMessage.success(`Đã phê duyệt hóa đơn ${invoice.invoiceNumber}`);
+    if (dialog.invoice?.id === invoice.id) {
       dialog.invoice.status = 'completed';
     }
-    fetchInvoices();
-  } catch (e: any) {
+  } catch (e: unknown) {
     if (e !== 'cancel') {
-      ElMessage.error('Không thể phê duyệt hợp đồng');
+      ElMessage.error('Không thể phê duyệt hóa đơn');
     }
-  } finally {
-    invoice._loading = false;
-    actionLoading.value = false;
   }
 }
 
-async function handleRejectInvoice(invoice: any) {
+async function handleRejectInvoice(invoice: AdminInvoiceSummaryResponse) {
   try {
     const { value: reason } = await ElMessageBox.prompt(
-      `Nhập lý do từ chối phê duyệt hóa đơn ${invoice.invoiceNumber}:`,
+      `Nhập lý do từ chối hóa đơn ${invoice.invoiceNumber}:`,
       'Từ chối duyệt hóa đơn',
       {
         confirmButtonText: 'Xác nhận từ chối',
         cancelButtonText: 'Bỏ qua',
-        inputPlaceholder: 'Nhập lý do từ chối (ví dụ: Thiếu thông tin CCCD, giá không khớp...)',
+        inputPlaceholder: 'Nhập lý do từ chối...',
         inputType: 'textarea',
         type: 'warning',
       }
     );
 
-    invoice._loading = true;
-    actionLoading.value = true;
-    await invoiceApi.updateAdminStatus(invoice.id, {
-      status: 'rejected',
-      processedBy: reason ? `Admin (Từ chối: ${reason})` : 'Admin (Từ chối)',
+    const processedBy = reason ? `Admin (Từ chối: ${reason})` : 'Admin (Từ chối)';
+    await updateStatusMutation.mutateAsync({
+      id: invoice.id,
+      data: { status: 'rejected', processedBy },
     });
 
-    ElMessage.warning(`Đã từ chối duyệt hóa đơn ${invoice.invoiceNumber}`);
-    invoice.status = 'rejected';
-    if (dialog.invoice && dialog.invoice.id === invoice.id) {
+    ElMessage.warning(`Đã từ chối hóa đơn ${invoice.invoiceNumber}`);
+    if (dialog.invoice?.id === invoice.id) {
       dialog.invoice.status = 'rejected';
-      dialog.invoice.processedBy = reason ? `Admin (Từ chối: ${reason})` : 'Admin (Từ chối)';
+      dialog.invoice.processedBy = processedBy;
     }
-    fetchInvoices();
-  } catch (e: any) {
+  } catch (e: unknown) {
     if (e !== 'cancel') {
-      ElMessage.error('Không thể từ chối duyệt hợp đồng');
+      ElMessage.error('Không thể từ chối hóa đơn');
     }
-  } finally {
-    invoice._loading = false;
-    actionLoading.value = false;
   }
 }
 
-async function handleCancelInvoice(invoice: any) {
+async function handleCancelInvoice(invoice: AdminInvoiceSummaryResponse) {
   try {
     await ElMessageBox.confirm(
       `Bạn có chắc chắn muốn hủy hóa đơn ${invoice.invoiceNumber}?`,
-      'Cảnh báo hủy hóa đơn',
+      'Xác nhận hủy hóa đơn',
       {
         confirmButtonText: 'Đồng ý hủy',
         cancelButtonText: 'Bỏ qua',
@@ -365,136 +356,43 @@ async function handleCancelInvoice(invoice: any) {
       }
     );
 
-    invoice._loading = true;
-    actionLoading.value = true;
-    await invoiceApi.updateAdminStatus(invoice.id, {
-      status: 'cancelled',
-      processedBy: 'Admin',
+    await updateStatusMutation.mutateAsync({
+      id: invoice.id,
+      data: { status: 'cancelled', processedBy: 'Admin' },
     });
 
-    ElMessage.info(`Hóa đơn ${invoice.invoiceNumber} đã chuyển sang trạng thái đã hủy.`);
-    invoice.status = 'cancelled';
-    if (dialog.invoice && dialog.invoice.id === invoice.id) {
+    ElMessage.info(`Hóa đơn ${invoice.invoiceNumber} đã được hủy`);
+    if (dialog.invoice?.id === invoice.id) {
       dialog.invoice.status = 'cancelled';
     }
-  } catch (e: any) {
+  } catch (e: unknown) {
     if (e !== 'cancel') {
       ElMessage.error('Không thể hủy hóa đơn');
     }
-  } finally {
-    invoice._loading = false;
-    actionLoading.value = false;
   }
 }
 
-async function handleQuickChangeStatus(invoice: any, newStatus: string) {
-  try {
-    invoice._loading = true;
-    await invoiceApi.updateAdminStatus(invoice.id, {
-      status: newStatus,
-      processedBy: 'NV Quản lý đơn',
-    });
-
-    ElMessage.success(
-      `Hóa đơn ${invoice.invoiceNumber} đã đổi sang "${getStatusLabel(newStatus)}"`
-    );
-    invoice.status = newStatus;
-    if (dialog.invoice && dialog.invoice.id === invoice.id) {
-      dialog.invoice.status = newStatus;
-    }
-  } catch (e) {
-    ElMessage.error('Không thể thay đổi trạng thái');
-  } finally {
-    invoice._loading = false;
-  }
-}
-
-const handlePrintInvoice = (invoice: any) => {
+function handlePrintInvoice() {
   window.print();
-};
+}
 
-const handleCreate = () => {
-  createDialog.isEdit = false;
-  createDialog.editId = undefined;
-  createDialog.form = {
-    customerName: '',
-    customerPhone: '',
-    customerIdCard: '',
-    customerAddress: '',
-    vehicleModel: '',
-    vehicleColor: '',
-    chassisNo: '',
-    engineNo: '',
-    vehiclePrice: 0,
-    registrationFee: 0,
-    insuranceFee: 0,
-    voucherCode: '',
-    depositPercentage: 100,
-    paymentMethod: 'transfer',
-    bankName: '',
-    salesPerson: '',
-    deliveryDate: '',
-  };
-  createDialog.selectedVehicleId = undefined;
-
-  searchVehicles('');
-  fetchVouchers();
-  fetchSalesStaff();
-
-  createDialog.visible = true;
-};
-
-const handleEdit = (row: any) => {
-  createDialog.isEdit = true;
-  createDialog.editId = row.id;
-  createDialog.form = {
-    customerName: row.customerName || '',
-    customerPhone: row.customerPhone || '',
-    customerIdCard: row.customerIdCard || '',
-    customerAddress: row.customerAddress || '',
-    vehicleModel: row.vehicleModel || '',
-    vehicleColor: row.vehicleColor || '',
-    chassisNo: row.chassisNo || '',
-    engineNo: row.engineNo || '',
-    vehiclePrice: row.vehiclePrice || 0,
-    registrationFee: row.registrationFee || 0,
-    insuranceFee: row.insuranceFee || 0,
-    voucherCode: row.voucherCode || '',
-    depositPercentage: row.depositPercentage ?? 100,
-    paymentMethod: row.paymentMethod || 'transfer',
-    bankName: row.bankName || '',
-    salesPerson: row.salesPerson || '',
-    deliveryDate: row.deliveryDate ? row.deliveryDate.substring(0, 10) : '',
-    status: row.status || 'pending',
-  };
-  createDialog.selectedVehicleId = undefined;
-
-  searchVehicles('');
-  fetchVouchers();
-  fetchSalesStaff();
-
-  createDialog.visible = true;
-};
-
-const voucherOptions = ref<any[]>([]);
 async function fetchVouchers() {
   try {
     const res = await VoucherApi.getList({ current: 1, size: 50 });
     voucherOptions.value = res.items || [];
-  } catch (error) {
-    console.error('Lỗi tải danh sách voucher:', error);
+  } catch {
+    voucherOptions.value = [];
   }
 }
 
-const salesStaffOptions = ref<EmployeeResponse[]>([]);
 async function fetchSalesStaff() {
   try {
     const data = await EmployeeApi.getList();
     salesStaffOptions.value = data.filter(
       (e) => e.jobTitle && e.jobTitle.toLowerCase().includes('kinh doanh')
     );
-  } catch (error) {
-    console.error('Lỗi tải danh sách nhân viên:', error);
+  } catch {
+    salesStaffOptions.value = [];
   }
 }
 
@@ -508,51 +406,46 @@ async function handleSave() {
     return;
   }
   if (!createDialog.form.vehicleModel) {
-    ElMessage.warning('Vui lòng nhập dòng xe');
+    ElMessage.warning('Vui lòng chọn dòng xe');
     return;
   }
+
   try {
-    actionLoading.value = true;
-
-    if (createDialog.isEdit && createDialog.editId) {
-      await invoiceApi.updateAdmin(createDialog.editId, createDialog.form);
-      ElMessage.success('Cập nhật hóa đơn thành công');
-    } else {
-      await invoiceApi.createAdmin(createDialog.form);
-      ElMessage.success('Tạo hóa đơn thành công');
-    }
-
+    await saveInvoiceMutation.mutateAsync({
+      id: createDialog.isEdit ? createDialog.editId : undefined,
+      data: createDialog.form,
+    });
+    ElMessage.success(
+      createDialog.isEdit ? 'Cập nhật hóa đơn thành công' : 'Tạo hóa đơn thành công'
+    );
     createDialog.visible = false;
-    fetchInvoices();
   } catch (error: any) {
     ElMessage.error(
-      error.message || (createDialog.isEdit ? 'Lỗi khi cập nhật hóa đơn' : 'Lỗi khi tạo hóa đơn')
+      error?.message || (createDialog.isEdit ? 'Lỗi khi cập nhật hóa đơn' : 'Lỗi khi tạo hóa đơn')
     );
-  } finally {
-    actionLoading.value = false;
   }
 }
 
-function formatDate(dateStr: string) {
+function formatDate(dateStr?: string) {
   if (!dateStr) return '-';
   return new Date(dateStr).toLocaleDateString('vi-VN');
 }
 
-function formatCurrency(value: number) {
+function formatCurrency(value?: number) {
   return new Intl.NumberFormat('vi-VN', {
     style: 'currency',
     currency: 'VND',
     minimumFractionDigits: 0,
-  }).format(value);
+  }).format(value ?? 0);
 }
 
 function getStatusLabel(status: string) {
   const map: Record<string, string> = {
-    pending: '📝 Chờ xử lý',
-    processing: '⏳ Chờ Admin duyệt',
-    completed: '✅ Đã hoàn tất',
-    rejected: '⚠️ Từ chối',
-    cancelled: '❌ Đã hủy',
+    pending: 'Chờ xử lý',
+    processing: 'Chờ Admin duyệt',
+    completed: 'Đã hoàn tất',
+    rejected: 'Từ chối',
+    cancelled: 'Đã hủy',
   };
   return map[status] || status;
 }
@@ -576,463 +469,345 @@ function getPaymentLabel(method: string) {
   };
   return map[method] || method;
 }
-
-function getPaymentTagType(method: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    transfer: 'primary',
-    cash: 'success',
-    installment: 'warning',
-  };
-  return map[method] || 'info';
-}
-
-onMounted(() => {
-  fetchInvoices();
-});
 </script>
 
 <template>
-  <div class="resp-page invoices-page flex flex-col gap-4 pb-5">
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-      <ElCard
-        shadow="hover"
-        class="cursor-pointer transition-all border-l-4 !border-l-blue-500"
-        :class="{ 'ring-2 ring-blue-400': filterStatus === '' }"
-        @click="
-          filterStatus = '';
-          handleSearch();
-        "
-      >
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-xs text-gray-500 font-semibold uppercase">Tất cả hóa đơn</div>
-            <div class="text-2xl font-bold text-gray-800 dark:text-gray-100 mt-1">
-              {{ totalCount }}
-            </div>
-          </div>
-          <div class="p-3 bg-blue-50 dark:bg-blue-900/30 text-blue-600 rounded-xl text-xl">
-            <ArtSvgIcon icon="ri:file-list-3-line" />
-          </div>
-        </div>
-      </ElCard>
-
-      <ElCard
-        shadow="hover"
-        class="cursor-pointer transition-all border-l-4 !border-l-amber-500"
-        :class="{ 'ring-2 ring-amber-400': filterStatus === 'pending' }"
-        @click="
-          filterStatus = 'pending';
-          handleSearch();
-        "
-      >
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-xs text-gray-500 font-semibold uppercase">Chờ xử lý</div>
-            <div class="text-2xl font-bold text-amber-600 mt-1">{{ statusCounts.pending }}</div>
-          </div>
-          <div class="p-3 bg-amber-50 dark:bg-amber-900/30 text-amber-600 rounded-xl text-xl">
-            <ArtSvgIcon icon="ri:time-line" />
-          </div>
-        </div>
-      </ElCard>
-
-      <ElCard
-        shadow="hover"
-        class="cursor-pointer transition-all border-l-4 !border-l-indigo-500"
-        :class="{ 'ring-2 ring-indigo-400': filterStatus === 'processing' }"
-        @click="
-          filterStatus = 'processing';
-          handleSearch();
-        "
-      >
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-xs text-gray-500 font-semibold uppercase">Chờ Admin duyệt</div>
-            <div class="text-2xl font-bold text-indigo-600 mt-1">{{ statusCounts.processing }}</div>
-          </div>
-          <div class="p-3 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 rounded-xl text-xl">
-            <ArtSvgIcon icon="ri:user-shared-line" />
-          </div>
-        </div>
-      </ElCard>
-
-      <ElCard
-        shadow="hover"
-        class="cursor-pointer transition-all border-l-4 !border-l-emerald-500"
-        :class="{ 'ring-2 ring-emerald-400': filterStatus === 'completed' }"
-        @click="
-          filterStatus = 'completed';
-          handleSearch();
-        "
-      >
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-xs text-gray-500 font-semibold uppercase">Đã duyệt / Hoàn tất</div>
-            <div class="text-2xl font-bold text-emerald-600 mt-1">{{ statusCounts.completed }}</div>
-          </div>
-          <div class="p-3 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 rounded-xl text-xl">
-            <ArtSvgIcon icon="ri:checkbox-circle-line" />
-          </div>
-        </div>
-      </ElCard>
-    </div>
-
-    <div class="flex items-center justify-between flex-wrap gap-3">
-      <div class="flex items-center gap-3 flex-wrap">
-        <ElInput
-          v-model="searchQuery"
-          placeholder="Tìm theo mã HĐ, tên KH, SĐT, Số khung, Số máy..."
-          clearable
-          size="default"
-          style="width: 360px"
-          @input="handleSearch"
-        >
-          <template #prefix>
-            <ElIcon><Search /></ElIcon>
-          </template>
-        </ElInput>
-        <ElSelect
-          v-model="filterStatus"
-          placeholder="Trạng thái hóa đơn"
-          size="default"
-          clearable
-          style="width: 200px"
-          @change="handleSearch"
-        >
-          <ElOption label="📋 Tất cả trạng thái" value="" />
-          <ElOption label="📝 Chờ xử lý" value="pending" />
-          <ElOption label="⏳ Chờ Admin duyệt" value="processing" />
-          <ElOption label="✅ Đã duyệt / Hoàn tất" value="completed" />
-          <ElOption label="⚠️ Từ chối" value="rejected" />
-          <ElOption label="❌ Đã hủy" value="cancelled" />
-        </ElSelect>
-        <ElButton plain @click="handleResetFilters">
-          <ArtSvgIcon icon="ri:refresh-line" class="mr-1" />
-          Tải lại
-        </ElButton>
-      </div>
-    </div>
-
+  <div class="resp-page invoices-page">
     <ElCard shadow="never" class="invoice-list-card">
-      <ElTable
-        :data="paginatedInvoices"
-        style="width: 100%"
-        stripe
-        border
-        v-loading="loadingList"
-        :header-cell-style="{
-          background: 'var(--el-fill-color-light)',
-          color: 'var(--el-text-color-primary)',
-          fontWeight: '600',
-        }"
-        @row-click="(row) => handleView(row)"
-      >
-        <ElTableColumn label="Mã HĐ" width="140" align="center">
-          <template #default="{ row }">
-            <ElTag size="small" type="primary" effect="plain" class="font-mono font-bold">
-              {{ row.invoiceNumber }}
-            </ElTag>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="Ngày lập" width="110" align="center">
-          <template #default="{ row }">
-            <span class="text-xs">{{ formatDate(row.issueDate) }}</span>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="Khách hàng" min-width="180">
-          <template #default="{ row }">
-            <div class="flex flex-col">
-              <span class="font-medium text-[var(--el-text-color-primary)]">{{
-                row.customerName
-              }}</span>
-              <span class="text-xs text-gray-500 flex items-center gap-1">
-                <ArtSvgIcon icon="ri:phone-line" class="text-[11px]" />
-                {{ row.customerPhone }}
-              </span>
-            </div>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="Xe bán" min-width="190">
-          <template #default="{ row }">
-            <div class="flex flex-col">
-              <span class="font-medium text-[var(--el-text-color-primary)]">{{
-                row.vehicleModel
-              }}</span>
-              <span class="text-xs text-gray-500">{{ row.vehicleColor }}</span>
-            </div>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="Số khung / Máy" width="150" align="center">
-          <template #default="{ row }">
-            <div class="flex flex-col text-xs font-mono">
-              <span class="text-gray-700 dark:text-gray-300">K: {{ row.chassisNo }}</span>
-              <span class="text-gray-400">M: {{ row.engineNo }}</span>
-            </div>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="Tổng tiền" width="140" align="right">
-          <template #default="{ row }">
-            <span class="font-bold text-[var(--el-text-color-primary)]">
-              {{ formatCurrency(row.totalAmount) }}
-            </span>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="Thanh toán" width="120" align="center">
-          <template #default="{ row }">
-            <ElTag :type="getPaymentTagType(row.paymentMethod)" size="small">
-              {{ getPaymentLabel(row.paymentMethod) }}
-            </ElTag>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="Trạng thái" width="140" align="center">
-          <template #default="{ row }">
-            <ElTag
-              :type="getStatusTagType(row.status)"
-              size="small"
-              effect="light"
-              class="font-medium"
+      <div class="filter-bar">
+        <div class="filter-bar__left">
+          <div class="filter-field">
+            <span class="filter-field__label">Trạng thái</span>
+            <ElSelect
+              v-model="filterStatus"
+              placeholder="Tất cả trạng thái"
+              clearable
+              size="default"
+              class="filter-field__control"
+              @change="handleSearch"
             >
+              <ElOption label="Tất cả trạng thái" value="" />
+              <ElOption label="Chờ xử lý" value="pending" />
+              <ElOption label="Chờ Admin duyệt" value="processing" />
+              <ElOption label="Đã hoàn tất" value="completed" />
+              <ElOption label="Từ chối" value="rejected" />
+              <ElOption label="Đã hủy" value="cancelled" />
+            </ElSelect>
+          </div>
+
+          <div class="date-filter-block">
+            <div class="month-pills">
+              <ElButton
+                v-for="m in MONTH_OPTIONS"
+                :key="m"
+                size="small"
+                :type="selectedMonth === m ? 'primary' : 'default'"
+                :plain="selectedMonth !== m"
+                class="month-pill-btn"
+                @click="selectMonth(m)"
+              >
+                T{{ m }}
+              </ElButton>
+            </div>
+
+            <div class="date-range-group">
+              <span class="date-range-group__label">Ngày lập</span>
+              <ElDatePicker
+                v-model="dateRange.start"
+                type="date"
+                placeholder="Từ ngày"
+                format="DD/MM/YYYY"
+                value-format="YYYY-MM-DD"
+                class="date-range-group__picker"
+                clearable
+                @change="onDateRangeChange"
+              />
+              <span class="date-range-group__sep">đến</span>
+              <ElDatePicker
+                v-model="dateRange.end"
+                type="date"
+                placeholder="Đến ngày"
+                format="DD/MM/YYYY"
+                value-format="YYYY-MM-DD"
+                class="date-range-group__picker"
+                clearable
+                @change="onDateRangeChange"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-bar__right">
+          <ElButton type="primary" plain @click="handleResetFilters">Tải lại</ElButton>
+        </div>
+      </div>
+
+      <div class="table-toolbar">
+        <div class="table-toolbar__size">
+          <span>Hiển thị</span>
+          <ElSelect
+            v-model="pagination.size"
+            size="small"
+            class="table-toolbar__size-select"
+            @change="handleSizeChange"
+          >
+            <ElOption :value="10" label="10" />
+            <ElOption :value="20" label="20" />
+            <ElOption :value="50" label="50" />
+            <ElOption :value="100" label="100" />
+          </ElSelect>
+          <span>dữ liệu</span>
+        </div>
+
+        <div class="table-toolbar__search">
+          <span>Tìm kiếm:</span>
+          <ElInput
+            v-model="searchQuery"
+            placeholder="Nhập mã HĐ, khách hàng, SĐT, dòng xe..."
+            clearable
+            size="small"
+            class="table-toolbar__search-input"
+            @input="handleSearch"
+          >
+            <template #prefix>
+              <ElIcon><Search /></ElIcon>
+            </template>
+          </ElInput>
+        </div>
+      </div>
+
+      <ElTable
+        v-loading="loadingList"
+        :data="paginatedInvoices"
+        border
+        stripe
+        class="invoice-table"
+        style="width: 100%"
+        @row-click="handleView"
+      >
+        <ElTableColumn label="Thao tác" min-width="180" align="center">
+          <template #default="{ row }">
+            <div class="table-actions" @click.stop>
+              <ElButton
+                v-if="row.status === 'processing' || row.status === 'pending'"
+                class="action-badge action-badge--approve"
+                type="success"
+                size="small"
+                plain
+                :icon="Check"
+                @click="handleView(row as AdminInvoiceSummaryResponse)"
+              >
+                Duyệt
+              </ElButton>
+              <ElButton
+                class="action-badge action-badge--view"
+                type="primary"
+                size="small"
+                plain
+                :icon="View"
+                @click="handleView(row as AdminInvoiceSummaryResponse)"
+              >
+                Xem
+              </ElButton>
+            </div>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn label="Mã HĐ" min-width="220">
+          <template #default="{ row }">
+            <span class="invoice-code whitespace-nowrap">{{ row.invoiceNumber }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn label="Ngày lập" min-width="145" align="center">
+          <template #default="{ row }">
+            <span class="cell-muted whitespace-nowrap">{{ formatDate(row.issueDate) }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn label="Khách hàng" min-width="155">
+          <template #default="{ row }">
+            <span class="cell-primary whitespace-nowrap">{{ row.customerName }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn label="Số điện thoại" min-width="135">
+          <template #default="{ row }">
+            <span class="cell-muted whitespace-nowrap">{{ row.customerPhone }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn label="Dòng xe" min-width="175">
+          <template #default="{ row }">
+            <span class="cell-primary whitespace-nowrap">{{ row.vehicleModel }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn label="Màu sắc" min-width="150">
+          <template #default="{ row }">
+            <span class="cell-muted whitespace-nowrap">{{ row.vehicleColor || '-' }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn label="Thanh toán" min-width="145">
+          <template #default="{ row }">
+            <span class="cell-primary whitespace-nowrap">{{
+              getPaymentLabel(row.paymentMethod)
+            }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn label="Tổng tiền" min-width="150" align="right">
+          <template #default="{ row }">
+            <span class="cell-amount whitespace-nowrap">{{
+              formatCurrency(row.totalAmount)
+            }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn label="Trạng thái" min-width="150" align="center">
+          <template #default="{ row }">
+            <ElTag :type="getStatusTagType(row.status)" effect="light">
               {{ getStatusLabel(row.status) }}
             </ElTag>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="Thao tác" width="240" align="center" fixed="right">
-          <template #default="{ row }">
-            <div class="flex items-center justify-center gap-1.5 whitespace-nowrap" @click.stop>
-              <ElButton
-                v-if="row.status === 'processing' || row.status === 'pending'"
-                type="primary"
-                size="small"
-                plain
-                @click="handleView(row)"
-              >
-                <ArtSvgIcon icon="ri:edit-box-line" class="mr-1" />
-                Ký duyệt
-              </ElButton>
-
-              <ElTag
-                v-else-if="row.status === 'completed'"
-                type="success"
-                size="small"
-                effect="light"
-                class="font-medium"
-              >
-                Đã duyệt
-              </ElTag>
-
-              <ElTag
-                v-else-if="row.status === 'cancelled'"
-                type="danger"
-                size="small"
-                effect="light"
-                class="font-medium"
-              >
-                Từ chối
-              </ElTag>
-
-              <ElButton link type="primary" size="small" @click="handleView(row)">
-                Chi tiết
-              </ElButton>
-            </div>
-          </template>
-        </ElTableColumn>
       </ElTable>
-    </ElCard>
 
-    <div class="flex justify-between items-center mt-2 px-1">
-      <span class="text-xs text-gray-500">
-        Hiển thị {{ paginatedInvoices.length }} / {{ filteredInvoices.length }} hóa đơn
-      </span>
-      <ElPagination
-        v-model:currentPage="pagination.current"
-        v-model:pageSize="pagination.size"
-        :page-sizes="[10, 20, 50, 100]"
-        :total="filteredInvoices.length"
-        layout="total, sizes, prev, pager, next, jumper"
-        @current-change="handlePageChange"
-        @size-change="handleSizeChange"
-      />
-    </div>
+      <div class="pagination-bar">
+        <span class="pagination-summary">
+          Hiển thị
+          {{ filteredInvoices.length ? (pagination.current - 1) * pagination.size + 1 : 0 }}
+          tới
+          {{ Math.min(pagination.current * pagination.size, filteredInvoices.length) }}
+          của {{ filteredInvoices.length }} dữ liệu
+        </span>
+        <ElPagination
+          v-model:currentPage="pagination.current"
+          v-model:pageSize="pagination.size"
+          :total="filteredInvoices.length"
+          background
+          layout="prev, pager, next"
+          @current-change="handlePageChange"
+        />
+      </div>
+    </ElCard>
 
     <ElDialog
       v-model="dialog.visible"
-      width="820px"
+      width="min(760px, 94vw)"
       :close-on-click-modal="false"
       destroy-on-close
-      class="premium-invoice-modal"
-      :show-close="true"
+      class="invoice-detail-dialog"
     >
       <template #header>
-        <div class="flex items-center gap-3">
-          <div class="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
-            <ArtSvgIcon icon="ri:file-list-3-line" class="text-2xl" />
-          </div>
-          <div>
-            <h3 class="text-lg font-bold text-gray-800 dark:text-gray-100 m-0 leading-tight">
-              Chi tiết Hóa Đơn Bán Xe
-            </h3>
-            <p class="text-sm text-primary font-mono font-bold m-0 mt-1">
-              {{ dialog.invoice?.invoiceNumber }}
-            </p>
-          </div>
-        </div>
-      </template>
-
-      <div v-if="dialog.invoice" class="premium-invoice-body">
-        <div
-          class="flex justify-between items-center bg-gray-50 dark:bg-gray-800/60 p-4 rounded-xl mb-5 border border-gray-100 dark:border-gray-700"
-        >
-          <div>
-            <div class="text-xs text-gray-500 uppercase font-semibold mb-1">Trạng thái Hóa đơn</div>
+        <div class="dialog-head">
+          <h3 class="dialog-head__title">Chi tiết hóa đơn bán xe</h3>
+          <div class="dialog-head__sub">
+            <span class="dialog-head__code">{{ dialog.invoice?.invoiceNumber }}</span>
             <ElTag
+              v-if="dialog.invoice"
               :type="getStatusTagType(dialog.invoice.status)"
-              effect="dark"
-              size="large"
-              class="font-bold px-4"
+              size="small"
+              effect="light"
             >
               {{ getStatusLabel(dialog.invoice.status) }}
             </ElTag>
           </div>
-          <div class="text-right">
-            <div class="text-xs text-gray-500 uppercase font-semibold mb-1">Tổng thanh toán</div>
-            <div class="text-2xl font-black text-red-600 dark:text-red-400">
-              {{ formatCurrency(dialog.invoice.totalAmount) }}
-            </div>
-          </div>
         </div>
+      </template>
 
-        <div class="grid grid-cols-2 gap-4 mb-5">
-          <div class="info-card">
-            <div
-              class="card-header flex items-center gap-2 text-gray-700 dark:text-gray-200 font-semibold mb-3 pb-2 border-b"
-            >
-              <ArtSvgIcon icon="ri:user-smile-line" class="text-blue-500" />
-              <span>Thông tin Khách hàng</span>
-            </div>
-            <div class="space-y-2 text-sm">
-              <div class="flex justify-between">
-                <span class="text-gray-500">Họ tên:</span>
-                <span class="font-medium text-gray-800 dark:text-gray-200">{{
-                  dialog.invoice.customerName
-                }}</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-gray-500">Điện thoại:</span>
-                <span class="font-medium text-gray-800 dark:text-gray-200">{{
-                  dialog.invoice.customerPhone
-                }}</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-gray-500">Số CCCD:</span>
-                <span class="font-medium text-gray-800 dark:text-gray-200">{{
-                  dialog.invoice.customerIdCard || '-'
-                }}</span>
-              </div>
-              <div class="flex flex-col gap-0.5 mt-1">
-                <span class="text-gray-500">Địa chỉ:</span>
-                <span class="font-medium text-gray-800 dark:text-gray-200 text-xs leading-snug">{{
-                  dialog.invoice.customerAddress
-                }}</span>
-              </div>
-            </div>
+      <div v-if="dialog.invoice" class="detail-form-wrap">
+        <ElForm label-position="top" class="detail-form">
+          <ElDivider content-position="left">Thông tin chung</ElDivider>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+            <ElFormItem label="Mã hóa đơn">
+              <ElInput :model-value="dialog.invoice.invoiceNumber" readonly />
+            </ElFormItem>
+            <ElFormItem label="Trạng thái">
+              <ElInput :model-value="getStatusLabel(dialog.invoice.status)" readonly />
+            </ElFormItem>
+            <ElFormItem label="Ngày lập">
+              <ElInput :model-value="formatDate(dialog.invoice.issueDate)" readonly />
+            </ElFormItem>
+            <ElFormItem label="Hình thức thanh toán">
+              <ElInput :model-value="getPaymentLabel(dialog.invoice.paymentMethod)" readonly />
+            </ElFormItem>
           </div>
 
-          <div class="info-card">
-            <div
-              class="card-header flex items-center gap-2 text-gray-700 dark:text-gray-200 font-semibold mb-3 pb-2 border-b"
-            >
-              <ArtSvgIcon icon="ri:motorbike-fill" class="text-orange-500" />
-              <span>Thông tin Xe máy</span>
-            </div>
-            <div class="space-y-2 text-sm">
-              <div class="flex justify-between">
-                <span class="text-gray-500">Dòng xe:</span>
-                <span class="font-medium text-gray-800 dark:text-gray-200">{{
-                  dialog.invoice.vehicleModel
-                }}</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-gray-500">Màu sơn:</span>
-                <span class="font-medium text-gray-800 dark:text-gray-200">{{
-                  dialog.invoice.vehicleColor
-                }}</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-gray-500">Số khung:</span>
-                <span
-                  class="font-mono text-xs bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded text-gray-700 dark:text-gray-300"
-                  >{{ dialog.invoice.chassisNo }}</span
-                >
-              </div>
-              <div class="flex justify-between">
-                <span class="text-gray-500">Số máy:</span>
-                <span
-                  class="font-mono text-xs bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded text-gray-700 dark:text-gray-300"
-                  >{{ dialog.invoice.engineNo }}</span
-                >
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div
-          class="bg-blue-50/50 dark:bg-blue-900/20 p-4 rounded-xl border border-blue-100 dark:border-blue-800/40"
-        >
-          <div class="flex items-center gap-2 text-blue-800 dark:text-blue-300 font-semibold mb-3">
-            <ArtSvgIcon icon="ri:bill-line" />
-            <span>Chi tiết Tài chính & Bàn giao</span>
+          <ElDivider content-position="left">Thông tin khách hàng</ElDivider>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+            <ElFormItem label="Họ tên">
+              <ElInput :model-value="dialog.invoice.customerName" readonly />
+            </ElFormItem>
+            <ElFormItem label="Số điện thoại">
+              <ElInput :model-value="dialog.invoice.customerPhone" readonly />
+            </ElFormItem>
+            <ElFormItem label="Số CCCD">
+              <ElInput :model-value="dialog.invoice.customerIdCard || '-'" readonly />
+            </ElFormItem>
+            <ElFormItem label="Địa chỉ">
+              <ElInput :model-value="dialog.invoice.customerAddress || '-'" readonly />
+            </ElFormItem>
           </div>
 
-          <div class="space-y-2 mb-3 text-sm">
-            <div class="flex justify-between">
-              <span class="text-gray-600 dark:text-gray-400">Giá xe niêm yết:</span>
-              <span class="font-medium text-gray-800 dark:text-gray-200">
-                {{ formatCurrency(dialog.invoice.vehiclePrice || dialog.invoice.totalAmount) }}
-              </span>
-            </div>
+          <ElDivider content-position="left">Thông tin phương tiện</ElDivider>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+            <ElFormItem label="Dòng xe">
+              <ElInput :model-value="dialog.invoice.vehicleModel" readonly />
+            </ElFormItem>
+            <ElFormItem label="Màu sơn">
+              <ElInput :model-value="dialog.invoice.vehicleColor || '-'" readonly />
+            </ElFormItem>
+            <ElFormItem label="Số khung">
+              <ElInput :model-value="dialog.invoice.chassisNo || '-'" readonly />
+            </ElFormItem>
+            <ElFormItem label="Số máy">
+              <ElInput :model-value="dialog.invoice.engineNo || '-'" readonly />
+            </ElFormItem>
+          </div>
 
-            <div class="flex justify-between text-red-500" v-if="dialog.invoice.voucherCode">
-              <span>Mã giảm giá ({{ dialog.invoice.voucherCode }}):</span>
-              <span class="font-medium">
-                -{{
-                  formatCurrency(
-                    Math.max(0, (dialog.invoice.vehiclePrice || 0) - dialog.invoice.totalAmount)
-                  )
-                }}
-              </span>
-            </div>
-
-            <div
-              class="flex justify-between items-center py-1 border-t border-dashed border-gray-200 dark:border-gray-700"
+          <ElDivider content-position="left">Thanh toán & Bàn giao</ElDivider>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+            <ElFormItem label="Giá xe niêm yết">
+              <ElInput
+                :model-value="
+                  formatCurrency(dialog.invoice.vehiclePrice || dialog.invoice.totalAmount)
+                "
+                readonly
+              />
+            </ElFormItem>
+            <ElFormItem label="Tổng thanh toán">
+              <ElInput :model-value="formatCurrency(dialog.invoice.totalAmount)" readonly />
+            </ElFormItem>
+            <ElFormItem v-if="dialog.invoice.voucherCode" label="Mã giảm giá">
+              <ElInput
+                :model-value="`${dialog.invoice.voucherCode} (-${formatCurrency(
+                  Math.max(0, (dialog.invoice.vehiclePrice || 0) - dialog.invoice.totalAmount)
+                )})`"
+                readonly
+              />
+            </ElFormItem>
+            <ElFormItem
+              :label="`Tiền đặt cọc (${dialog.invoice.depositPercentage ?? 100}%)`"
             >
-              <span class="font-semibold text-gray-700 dark:text-gray-300">Tổng thanh toán:</span>
-              <span class="font-bold text-base text-blue-600 dark:text-blue-400">
-                {{ formatCurrency(dialog.invoice.totalAmount) }}
-              </span>
-            </div>
-
-            <div class="flex justify-between items-center text-orange-600 dark:text-orange-400">
-              <span class="font-medium"
-                >Tiền đặt cọc ({{ dialog.invoice.depositPercentage ?? 100 }}%):</span
-              >
-              <span class="font-bold">
-                {{
+              <ElInput
+                :model-value="
                   formatCurrency(
                     ((dialog.invoice.totalAmount || 0) *
                       (dialog.invoice.depositPercentage ?? 100)) /
                       100
                   )
-                }}
-              </span>
-            </div>
-
-            <div
-              class="flex justify-between items-center text-green-600 dark:text-green-400 pt-1"
+                "
+                readonly
+              />
+            </ElFormItem>
+            <ElFormItem
               v-if="(dialog.invoice.depositPercentage ?? 100) < 100"
+              label="Còn lại khi nhận xe"
             >
-              <span class="font-medium">Số tiền còn lại (khi nhận xe):</span>
-              <span class="font-bold">
-                {{
+              <ElInput
+                :model-value="
                   formatCurrency(
                     Math.max(
                       0,
@@ -1040,63 +815,38 @@ onMounted(() => {
                         (dialog.invoice.totalAmount * (dialog.invoice.depositPercentage || 0)) / 100
                     )
                   )
-                }}
-              </span>
-            </div>
-          </div>
-
-          <div
-            class="border-t border-blue-200 dark:border-blue-800/60 pt-3 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm"
-          >
-            <div>
-              <span class="text-gray-500 block text-xs mb-1">Phương thức TT</span>
-              <ElTag size="small" type="info">
-                {{ getPaymentLabel(dialog.invoice.paymentMethod) }}
-              </ElTag>
-              <span v-if="dialog.invoice.bankName" class="block text-xs text-gray-500 mt-0.5">
-                {{ dialog.invoice.bankName }}
-              </span>
-            </div>
-            <div>
-              <span class="text-gray-500 block text-xs mb-1">Nhân viên bán hàng</span>
-              <span class="font-medium text-gray-800 dark:text-gray-200 text-xs">{{
-                dialog.invoice.salesPerson || '---'
-              }}</span>
-            </div>
-            <div>
-              <span class="text-gray-500 block text-xs mb-1">Ngày lập HĐ</span>
-              <span class="font-medium text-gray-800 dark:text-gray-200 text-xs">{{
-                formatDate(dialog.invoice.issueDate)
-              }}</span>
-            </div>
-            <div>
-              <span class="text-gray-500 block text-xs mb-1">Ngày giao dự kiến</span>
-              <span class="font-medium text-gray-800 dark:text-gray-200 text-xs">
-                {{
+                "
+                readonly
+              />
+            </ElFormItem>
+            <ElFormItem label="Nhân viên bán hàng">
+              <ElInput :model-value="dialog.invoice.salesPerson || '-'" readonly />
+            </ElFormItem>
+            <ElFormItem label="Ngày giao dự kiến">
+              <ElInput
+                :model-value="
                   dialog.invoice.deliveryDate ? formatDate(dialog.invoice.deliveryDate) : 'Chưa xếp'
-                }}
-              </span>
-            </div>
+                "
+                readonly
+              />
+            </ElFormItem>
+            <ElFormItem v-if="dialog.invoice.processedBy" label="Người xử lý">
+              <ElInput
+                :model-value="
+                  dialog.invoice.processedAt
+                    ? `${dialog.invoice.processedBy} (${formatDate(dialog.invoice.processedAt)})`
+                    : dialog.invoice.processedBy
+                "
+                readonly
+              />
+            </ElFormItem>
           </div>
-
-          <div
-            v-if="dialog.invoice.processedBy"
-            class="mt-3 pt-2 border-t border-blue-100 dark:border-blue-800/30 flex justify-between items-center text-xs text-gray-500"
-          >
-            <span
-              >Người xử lý / duyệt:
-              <b class="text-gray-700 dark:text-gray-300">{{ dialog.invoice.processedBy }}</b></span
-            >
-            <span v-if="dialog.invoice.processedAt"
-              >Lúc: {{ formatDate(dialog.invoice.processedAt) }}</span
-            >
-          </div>
-        </div>
+        </ElForm>
       </div>
 
       <template #footer>
-        <div class="flex justify-between items-center gap-3 px-2 pb-2">
-          <div class="flex items-center gap-2">
+        <div class="dialog-footer">
+          <div class="dialog-footer__left">
             <template
               v-if="dialog.invoice?.status === 'processing' || dialog.invoice?.status === 'pending'"
             >
@@ -1105,7 +855,6 @@ onMounted(() => {
                 :loading="actionLoading"
                 @click="handleApproveInvoice(dialog.invoice)"
               >
-                <ArtSvgIcon icon="ri:checkbox-circle-line" class="mr-1" />
                 Duyệt hợp đồng
               </ElButton>
               <ElButton
@@ -1114,8 +863,7 @@ onMounted(() => {
                 :loading="actionLoading"
                 @click="handleRejectInvoice(dialog.invoice)"
               >
-                <ArtSvgIcon icon="ri:close-circle-line" class="mr-1" />
-                Từ chối duyệt
+                Từ chối
               </ElButton>
               <ElButton
                 type="danger"
@@ -1123,33 +871,14 @@ onMounted(() => {
                 :loading="actionLoading"
                 @click="handleCancelInvoice(dialog.invoice)"
               >
-                <ArtSvgIcon icon="ri:delete-bin-line" class="mr-1" />
                 Hủy hóa đơn
               </ElButton>
             </template>
-
-            <div
-              v-else-if="dialog.invoice?.status === 'completed'"
-              class="flex items-center gap-1.5 text-emerald-600 font-semibold text-sm"
-            >
-              <ArtSvgIcon icon="ri:checkbox-circle-fill" class="text-base" />
-              <span>Hợp đồng đã được phê duyệt</span>
-            </div>
-            <div
-              v-else-if="dialog.invoice?.status === 'cancelled'"
-              class="flex items-center gap-1.5 text-red-500 font-semibold text-sm"
-            >
-              <ArtSvgIcon icon="ri:close-circle-fill" class="text-base" />
-              <span>Hợp đồng đã bị từ chối / hủy</span>
-            </div>
           </div>
 
-          <div class="flex items-center gap-2">
-            <ElButton type="primary" plain @click="handlePrintInvoice(dialog.invoice)">
-              <ArtSvgIcon icon="ri:printer-line" class="mr-1" />
-              In Hóa Đơn
-            </ElButton>
-            <ElButton @click="dialog.visible = false" plain>Đóng lại</ElButton>
+          <div class="dialog-footer__right">
+            <ElButton type="primary" plain @click="handlePrintInvoice">In hóa đơn</ElButton>
+            <ElButton plain @click="dialog.visible = false">Đóng</ElButton>
           </div>
         </div>
       </template>
@@ -1158,18 +887,18 @@ onMounted(() => {
     <ElDialog
       v-model="createDialog.visible"
       :title="createDialog.isEdit ? 'Chỉnh sửa hóa đơn' : 'Tạo hóa đơn bán xe mới'"
-      width="65%"
+      width="min(720px, 94vw)"
       :close-on-click-modal="false"
       destroy-on-close
     >
       <ElForm
         v-if="createDialog.visible"
         :model="createDialog.form"
-        label-width="160px"
+        label-width="140px"
         label-position="right"
       >
-        <ElDivider content-position="left">📋 Thông tin khách hàng</ElDivider>
-        <div class="grid grid-cols-2 gap-4">
+        <ElDivider content-position="left">Thông tin khách hàng</ElDivider>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <ElFormItem label="Họ tên" required>
             <ElInput v-model="createDialog.form.customerName" />
           </ElFormItem>
@@ -1184,8 +913,8 @@ onMounted(() => {
           </ElFormItem>
         </div>
 
-        <ElDivider content-position="left">🏍️ Thông tin xe</ElDivider>
-        <div class="grid grid-cols-2 gap-4">
+        <ElDivider content-position="left">Thông tin xe</ElDivider>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <ElFormItem label="Dòng xe" required>
             <ElSelect
               v-model="createDialog.selectedVehicleId"
@@ -1202,69 +931,55 @@ onMounted(() => {
               <ElOption
                 v-for="v in vehicleOptions"
                 :key="v.id"
-                :label="(v.productName || v.variantName || '') + ' (' + v.vinNumber + ')'"
+                :label="`${v.productName || v.variantName || ''} (${v.vinNumber})`"
                 :value="v.id"
-              >
-                <div class="flex justify-between items-center w-full">
-                  <span
-                    >{{ v.productName || v.variantName }} ({{ v.colorName }}) - VIN:
-                    {{ v.vinNumber }}</span
-                  >
-                </div>
-              </ElOption>
+              />
             </ElSelect>
           </ElFormItem>
           <ElFormItem label="Màu sơn">
             <ElInput v-model="createDialog.form.vehicleColor" placeholder="VD: Đen nhám" />
           </ElFormItem>
           <ElFormItem label="Số khung" required>
-            <ElInput v-model="createDialog.form.chassisNo" placeholder="VD: RLH12345678" />
+            <ElInput v-model="createDialog.form.chassisNo" />
           </ElFormItem>
           <ElFormItem label="Số máy" required>
-            <ElInput v-model="createDialog.form.engineNo" placeholder="VD: E1234567" />
+            <ElInput v-model="createDialog.form.engineNo" />
           </ElFormItem>
         </div>
 
-        <ElDivider content-position="left">💰 Chi tiết tài chính</ElDivider>
-        <div class="grid grid-cols-12 gap-3 financial-grid">
-          <ElFormItem label="Giá xe" required label-width="auto" class="col-span-3">
+        <ElDivider content-position="left">Chi tiết tài chính</ElDivider>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <ElFormItem label="Giá xe" required label-width="auto">
             <ElInputNumber
               v-model="createDialog.form.vehiclePrice"
               :min="0"
               :step="1000000"
               controls-position="right"
               class="!w-full"
-              style="width: 100%"
             />
           </ElFormItem>
-          <ElFormItem label="Mã voucher" label-width="auto" class="col-span-5">
+          <ElFormItem label="Mã voucher" label-width="auto">
             <ElSelect
               v-model="createDialog.form.voucherCode"
               clearable
               placeholder="Chọn mã voucher"
               class="!w-full"
-              style="width: 100%"
+              @focus="fetchVouchers"
             >
               <ElOption
                 v-for="v in voucherOptions"
                 :key="v.id"
-                :label="
-                  v.code +
-                  ' - ' +
-                  (v.discountType === 'PERCENT'
+                :label="`${v.code} - ${
+                  v.discountType === 'PERCENT'
                     ? `Giảm ${v.discountValue}%`
-                    : `Giảm ${formatCurrency(v.discountValue)}`)
-                "
+                    : `Giảm ${formatCurrency(v.discountValue)}`
+                }`"
                 :value="v.code"
               />
             </ElSelect>
           </ElFormItem>
-          <ElFormItem label="Tỷ lệ cọc" required label-width="auto" class="col-span-4">
-            <ElSelect
-              v-model="createDialog.form.depositPercentage"
-              class="!w-full"
-              style="width: 100%"
-            >
+          <ElFormItem label="Tỷ lệ cọc" required label-width="auto">
+            <ElSelect v-model="createDialog.form.depositPercentage" class="!w-full">
               <ElOption label="Thanh toán đủ (100%)" :value="100" />
               <ElOption label="50%" :value="50" />
               <ElOption label="30%" :value="30" />
@@ -1275,53 +990,33 @@ onMounted(() => {
           </ElFormItem>
         </div>
 
-        <div
-          class="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-md mt-4 border border-gray-100 dark:border-gray-700"
-        >
-          <div class="flex justify-between items-center mb-2">
-            <span class="text-gray-600 dark:text-gray-400">Giá xe:</span>
-            <span class="font-medium text-gray-800 dark:text-gray-200">{{
-              formatCurrency(createDialog.form.vehiclePrice || 0)
-            }}</span>
-          </div>
-          <div
-            class="flex justify-between items-center mb-2 text-red-500"
-            v-if="calculatedDiscount > 0"
-          >
-            <span>Giảm giá (Voucher):</span>
-            <span class="font-medium">-{{ formatCurrency(calculatedDiscount) }}</span>
-          </div>
-          <div class="flex justify-between items-center mb-2">
-            <span class="text-gray-600 dark:text-gray-400">Tổng thanh toán:</span>
-            <span class="font-bold text-lg text-blue-600 dark:text-blue-400">{{
-              formatCurrency(calculatedTotalAmount)
-            }}</span>
-          </div>
-          <div
-            class="flex justify-between items-center pt-2 border-t border-gray-200 dark:border-gray-700"
-          >
-            <span class="text-gray-600 dark:text-gray-400 font-medium"
-              >Số tiền cần cọc ({{ createDialog.form.depositPercentage }}%):</span
-            >
-            <span class="font-bold text-lg text-orange-600 dark:text-orange-400">{{
-              formatCurrency(calculatedDeposit)
-            }}</span>
-          </div>
-          <div
-            class="flex justify-between items-center mt-2 pt-2 border-t border-gray-200 dark:border-gray-700 border-dashed"
-            v-if="calculatedRemaining > 0"
-          >
-            <span class="text-gray-600 dark:text-gray-400 font-medium"
-              >Số tiền còn lại (khi nhận xe):</span
-            >
-            <span class="font-bold text-lg text-green-600 dark:text-green-400">{{
-              formatCurrency(calculatedRemaining)
-            }}</span>
+        <div class="detail-section mt-3">
+          <div class="detail-rows">
+            <div class="detail-row">
+              <span>Giá xe</span>
+              <strong>{{ formatCurrency(createDialog.form.vehiclePrice || 0) }}</strong>
+            </div>
+            <div v-if="calculatedDiscount > 0" class="detail-row">
+              <span>Giảm giá (Voucher)</span>
+              <strong>-{{ formatCurrency(calculatedDiscount) }}</strong>
+            </div>
+            <div class="detail-row">
+              <span>Tổng thanh toán</span>
+              <strong>{{ formatCurrency(calculatedTotalAmount) }}</strong>
+            </div>
+            <div class="detail-row">
+              <span>Cần cọc ({{ createDialog.form.depositPercentage }}%)</span>
+              <strong>{{ formatCurrency(calculatedDeposit) }}</strong>
+            </div>
+            <div v-if="calculatedRemaining > 0" class="detail-row">
+              <span>Còn lại khi nhận xe</span>
+              <strong>{{ formatCurrency(calculatedRemaining) }}</strong>
+            </div>
           </div>
         </div>
 
-        <ElDivider content-position="left">💳 Thanh toán & Giao nhận</ElDivider>
-        <div class="grid grid-cols-2 gap-4">
+        <ElDivider content-position="left">Thanh toán & Giao nhận</ElDivider>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <ElFormItem label="Phương thức" required>
             <ElSelect v-model="createDialog.form.paymentMethod" class="w-full">
               <ElOption label="Chuyển khoản" value="transfer" />
@@ -1330,17 +1025,15 @@ onMounted(() => {
             </ElSelect>
           </ElFormItem>
           <ElFormItem label="Ngân hàng">
-            <ElInput
-              v-model="createDialog.form.bankName"
-              placeholder="VD: Vietcombank, MBBank..."
-            />
+            <ElInput v-model="createDialog.form.bankName" placeholder="VD: Vietcombank" />
           </ElFormItem>
           <ElFormItem label="NV bán hàng">
             <ElSelect
               v-model="createDialog.form.salesPerson"
-              placeholder="Chọn nhân viên kinh doanh"
+              placeholder="Chọn nhân viên"
               class="w-full"
               clearable
+              @focus="fetchSalesStaff"
             >
               <ElOption
                 v-for="staff in salesStaffOptions"
@@ -1361,19 +1054,6 @@ onMounted(() => {
             />
           </ElFormItem>
         </div>
-
-        <ElDivider content-position="left" v-if="createDialog.isEdit">Trạng thái Hóa đơn</ElDivider>
-        <div class="grid grid-cols-2 gap-4" v-if="createDialog.isEdit">
-          <ElFormItem label="Trạng thái hóa đơn">
-            <ElSelect v-model="createDialog.form.status" class="w-full">
-              <ElOption label="Chờ xử lý" value="pending" />
-              <ElOption label="Gửi Admin duyệt" value="processing" />
-              <ElOption label="Duyệt / Hoàn tất" value="completed" />
-              <ElOption label="Từ chối" value="rejected" />
-              <ElOption label="Hủy hóa đơn" value="cancelled" />
-            </ElSelect>
-          </ElFormItem>
-        </div>
       </ElForm>
 
       <template #footer>
@@ -1387,40 +1067,429 @@ onMounted(() => {
 </template>
 
 <style scoped lang="scss">
-.premium-invoice-modal {
-  :deep(.el-dialog__header) {
-    margin-right: 0;
-    border-bottom: 1px solid #f1f5f9;
-    padding-bottom: 16px;
-  }
-
-  :deep(.el-dialog__body) {
-    padding: 20px;
-  }
-
-  :deep(.el-dialog__footer) {
-    border-top: 1px solid #f1f5f9;
-    padding-top: 16px;
-  }
-}
-
-.premium-invoice-body {
-  .info-card {
-    @apply bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm;
-  }
-}
-
 .invoices-page {
-  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 12px;
 }
 
 .invoice-list-card {
-  border-radius: 8px;
+  border-radius: 10px;
+
+  :deep(.el-card__body) {
+    padding: 18px 20px;
+  }
 }
 
-.financial-grid :deep(.el-form-item__label) {
-  white-space: nowrap !important;
-  word-break: keep-all !important;
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+
+  &__left,
+  &__right {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+
+.filter-field {
+  display: flex;
+  align-items: center;
+
+  &__label {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--el-text-color-secondary);
+    background: var(--el-fill-color-light);
+    border: 1px solid var(--el-border-color);
+    border-right: 0;
+    border-radius: 6px 0 0 6px;
+    white-space: nowrap;
+  }
+
+  &__control {
+    width: 190px;
+
+    :deep(.el-select__wrapper) {
+      border-radius: 0 6px 6px 0;
+    }
+  }
+}
+
+.date-filter-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.month-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.month-pill-btn {
+  min-width: 36px;
+  height: 26px !important;
+  padding: 0 8px !important;
+  margin-left: 0 !important;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.date-range-group {
+  display: flex;
+  align-items: center;
+
+  &__label {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--el-text-color-secondary, #64748b);
+    background-color: var(--el-fill-color-light, #f5f7fa);
+    border: 1px solid var(--el-border-color, #dcdfe6);
+    border-right: 0;
+    border-radius: 6px 0 0 6px;
+    white-space: nowrap;
+  }
+
+  &__sep {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary, #64748b);
+    background-color: var(--el-fill-color-light, #f5f7fa);
+    border-top: 1px solid var(--el-border-color, #dcdfe6);
+    border-bottom: 1px solid var(--el-border-color, #dcdfe6);
+    white-space: nowrap;
+  }
+
+  &__picker {
+    width: 145px !important;
+
+    :deep(.el-input__wrapper) {
+      border-radius: 0;
+      box-shadow: 0 0 0 1px var(--el-border-color, #dcdfe6) inset;
+    }
+
+    &:last-child :deep(.el-input__wrapper) {
+      border-radius: 0 6px 6px 0;
+    }
+  }
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--el-text-color-regular);
+
+  &__size {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__size-select {
+    width: 72px;
+  }
+
+  &__search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__search-input {
+    width: 280px;
+    max-width: 100%;
+  }
+}
+
+.invoice-table {
+  font-size: 15px;
+
+  :deep(th.el-table__cell) {
+    padding: 15px 6px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  :deep(td.el-table__cell) {
+    padding: 14px 6px;
+    font-size: 15px;
+  }
+}
+
+.invoice-code {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--el-color-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cell-primary,
+.cell-muted,
+.cell-amount {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--el-text-color-primary);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.pagination-summary {
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+}
+
+.table-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.action-badge {
+  height: 30px;
+  padding: 0 12px;
+  margin-left: 0 !important;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.dialog-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 28px;
+
+  &__title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--el-text-color-primary);
+  }
+
+  &__sub {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__code {
+    font-size: 13px;
+    color: var(--el-text-color-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.detail-form-wrap {
+  max-height: 68vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.detail-form {
+  :deep(.el-form-item) {
+    margin-bottom: 12px;
+  }
+
+  :deep(.el-form-item__label) {
+    padding-bottom: 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--el-text-color-primary);
+  }
+
+  :deep(.el-divider--horizontal) {
+    margin: 14px 0 12px;
+  }
+
+  :deep(.el-divider__text) {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+.detail-section {
+  padding: 14px 16px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  background: var(--el-bg-color);
+}
+
+.detail-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detail-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+
+  span {
+    color: var(--el-text-color-secondary);
+    flex-shrink: 0;
+  }
+
+  strong {
+    font-weight: 500;
+    color: var(--el-text-color-primary);
+    text-align: right;
+  }
+}
+
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  &__left,
+  &__right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+@media (width <= 768px) {
+  .invoices-page {
+    padding: 8px;
+  }
+
+  .invoice-list-card {
+    :deep(.el-card__body) {
+      padding: 12px;
+    }
+  }
+
+  .filter-bar {
+    align-items: stretch;
+
+    &__left,
+    &__right {
+      width: 100%;
+    }
+  }
+
+  .filter-field {
+    width: 100%;
+
+    &__control {
+      flex: 1;
+      width: auto;
+    }
+  }
+
+  .date-filter-block {
+    width: 100%;
+  }
+
+  .date-range-group {
+    flex-wrap: wrap;
+    gap: 6px;
+
+    &__label {
+      border-right: 1px solid var(--el-border-color, #dcdfe6);
+      border-radius: 6px;
+    }
+
+    &__sep {
+      border: 0;
+      background: transparent;
+      padding: 0 4px;
+    }
+
+    &__picker {
+      flex: 1 1 130px;
+      width: auto !important;
+
+      :deep(.el-input__wrapper),
+      &:last-child :deep(.el-input__wrapper) {
+        border-radius: 6px;
+      }
+    }
+  }
+
+  .table-toolbar {
+    &__search {
+      width: 100%;
+    }
+
+    &__search-input {
+      flex: 1;
+      width: auto;
+    }
+  }
+
+  .pagination-bar {
+    justify-content: center;
+  }
+}
+
+@media (width <= 640px) {
+  .invoice-table {
+    font-size: 13.5px;
+
+    :deep(th.el-table__cell),
+    :deep(td.el-table__cell) {
+      padding: 10px 4px;
+      font-size: 13.5px;
+    }
+  }
+
+  .invoice-code,
+  .cell-primary,
+  .cell-muted,
+  .cell-amount {
+    font-size: 13.5px;
+  }
+
+  .dialog-footer {
+    justify-content: flex-end;
+  }
 }
 
 @media print {
@@ -1432,20 +1501,20 @@ onMounted(() => {
     visibility: hidden;
   }
 
-  .premium-invoice-modal,
-  .premium-invoice-modal * {
+  .invoice-detail-dialog,
+  .invoice-detail-dialog * {
     visibility: visible;
   }
 
-  .premium-invoice-modal {
+  .invoice-detail-dialog {
     position: absolute;
     left: 0;
     top: 0;
     width: 100%;
   }
 
-  .premium-invoice-modal :deep(.el-dialog__headerbtn),
-  .premium-invoice-modal :deep(.el-dialog__footer) {
+  .invoice-detail-dialog :deep(.el-dialog__headerbtn),
+  .invoice-detail-dialog :deep(.el-dialog__footer) {
     display: none !important;
   }
 }

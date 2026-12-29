@@ -192,8 +192,12 @@ watchEffect(() => {
         <div class="kpi-card__domain-tag" :class="`tag--${item.color}`">
           {{ item.domainName }}
         </div>
-        <div class="kpi-card__icon">
-          <ArtSvgIcon :icon="item.icon" class="text-xl" />
+        <div
+          v-if="item.change !== null"
+          class="kpi-card__trend"
+          :class="item.change >= 0 ? 'up' : 'down'"
+        >
+          {{ item.change >= 0 ? '▲' : '▼' }} {{ Math.abs(item.change).toFixed(1) }}%
         </div>
       </div>
 
@@ -204,15 +208,7 @@ watchEffect(() => {
 
       <div class="kpi-card__footer">
         <div class="kpi-card__sub-badge" :title="item.subDesc">
-          <ArtSvgIcon :icon="item.subIcon" class="text-xs mr-1" />
           <span>{{ item.subText }}</span>
-        </div>
-        <div
-          v-if="item.change !== null"
-          class="kpi-card__trend"
-          :class="item.change >= 0 ? 'up' : 'down'"
-        >
-          {{ item.change >= 0 ? '▲' : '▼' }} {{ Math.abs(item.change).toFixed(1) }}%
         </div>
       </div>
     </div>

@@ -82,33 +82,6 @@ const formRules = {
       </template>
     </ReportPageHeader>
 
-    <div class="warranty-kpi-grid">
-      <ArtStatsCard
-        title="Tổng điều khoản"
-        :count="statistics.totalTerms"
-        icon="ri:file-list-3-line"
-        iconStyle="bg-primary"
-      />
-      <ArtStatsCard
-        title="Đang áp dụng"
-        :count="statistics.activeTerms"
-        icon="ri:checkbox-circle-line"
-        iconStyle="bg-success"
-      />
-      <ArtStatsCard
-        title="Ngưng áp dụng"
-        :count="statistics.inactiveTerms"
-        icon="ri:time-line"
-        iconStyle="bg-warning"
-      />
-      <ArtStatsCard
-        title="Hãng xe có điều khoản"
-        :count="statistics.brandsCovered"
-        icon="ri:store-2-line"
-        iconStyle="bg-info"
-      />
-    </div>
-
     <ElCard class="warranty-filter-card">
       <ArtSearchBar
         v-model="searchForm"

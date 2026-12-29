@@ -412,50 +412,10 @@ onMounted(() => {
         <h1 class="text-2xl font-bold text-g-900">
           {{ $t('menus.service.workshop.counter.title') }}
         </h1>
-        <p class="mt-1 text-sm text-g-600">
-          Quản lý thu tiền dịch vụ xưởng: Sửa chữa, Bảo trì, Bảo hành, Đặt dịch vụ. Xưởng in phiếu →
-          Khách mang đến quầy → Thu ngân thu tiền.
-        </p>
       </div>
       <div class="flex items-center gap-2">
         <ElButton :icon="Refresh" :loading="loading" @click="refreshData"> Làm mới </ElButton>
       </div>
-    </div>
-
-    <div class="resp-stats-4 grid grid-cols-1 md:grid-cols-4 gap-4">
-      <ElCard shadow="never" class="border-l-4 border-l-red-400">
-        <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Chưa thanh toán</div>
-        <div class="text-2xl font-black text-red-600 mt-1">
-          {{ stats.unpaid }}
-        </div>
-        <div class="text-xs text-slate-400 mt-1">{{ formatCurrency(stats.unpaidAmount) }} đ</div>
-      </ElCard>
-      <ElCard shadow="never" class="border-l-4 border-l-amber-400">
-        <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">
-          Thanh toán một phần
-        </div>
-        <div class="text-2xl font-black text-amber-600 mt-1">
-          {{ stats.partial }}
-        </div>
-        <div class="text-xs text-slate-400 mt-1">{{ formatCurrency(stats.partialAmount) }} đ</div>
-      </ElCard>
-      <ElCard shadow="never" class="border-l-4 border-l-green-400">
-        <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">
-          Đã thanh toán hôm nay
-        </div>
-        <div class="text-2xl font-black text-green-600 mt-1">
-          {{ stats.paidToday }}
-        </div>
-        <div class="text-xs text-slate-400 mt-1">{{ formatCurrency(stats.paidTodayAmount) }} đ</div>
-      </ElCard>
-      <ElCard shadow="never" class="border-l-4 border-l-blue-400">
-        <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">
-          Tổng doanh thu tháng
-        </div>
-        <div class="text-2xl font-black text-blue-600 mt-1">
-          {{ formatCurrency(stats.monthRevenue) }} đ
-        </div>
-      </ElCard>
     </div>
 
     <ElCard shadow="never">

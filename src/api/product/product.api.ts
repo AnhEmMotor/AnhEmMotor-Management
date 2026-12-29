@@ -1,8 +1,9 @@
 import request from '@/common/utils/http';
-import type {
-  Product,
-  ProductList,
-  ProductVariantLiteForInputList,
+import {
+  EN_Product_Status,
+  type Product,
+  type ProductList,
+  type ProductVariantLiteForInputList,
 } from '@/domain/product/product.types';
 
 export const ProductApi = {
@@ -49,6 +50,21 @@ export const ProductApi = {
   delete(id: number) {
     return request.del({
       url: `/Product/DeleteProduct?id=${encodeURIComponent(id)}`,
+    });
+  },
+
+  updateStatus(id: number, status: EN_Product_Status | number) {
+    return request.patch<Product>({
+      url: '/Product/UpdateProductStatus',
+      params: { id, status },
+    });
+  },
+
+  updateStatusMany(ids: number[], status: EN_Product_Status | number) {
+    return request.patch({
+      url: '/Product/UpdateManyProductStatuses',
+      params: { status },
+      data: { ids },
     });
   },
 

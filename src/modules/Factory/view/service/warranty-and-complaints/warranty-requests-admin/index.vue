@@ -47,9 +47,6 @@ onMounted(() => {
         <h1 class="text-2xl font-bold">
           {{ $t('menus.service.warrantyAndComplaints.warrantyRequests') }}
         </h1>
-        <p class="mt-1 text-sm text-slate-500">
-          Danh sách yêu cầu bảo hành kỹ thuật. Chọn 1 hồ sơ để xem chi tiết.
-        </p>
       </div>
     </div>
 

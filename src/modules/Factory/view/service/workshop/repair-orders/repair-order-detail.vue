@@ -485,7 +485,7 @@ const getStatusText = (status: string) => {
   const map: Record<string, string> = {
     Pending: 'Chờ tiếp nhận',
     InProgress: 'Đang sửa chữa',
-    QcPending: 'Đang QC',
+    QcPending: 'Đang kiểm tra chất lượng',
     Completed: 'Hoàn tất',
   };
   return map[status] || status;

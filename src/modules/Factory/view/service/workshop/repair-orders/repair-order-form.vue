@@ -387,7 +387,7 @@ const getStatusText = (status: string) => {
     case 'InProgress':
       return 'Đang sửa chữa';
     case 'QcPending':
-      return 'Đang QC';
+      return 'Đang kiểm tra chất lượng';
     case 'Completed':
       return 'Đã hoàn thành';
     case 'Cancelled':

@@ -457,18 +457,11 @@ onMounted(() => {
 
 <template>
   <div class="resp-page online-orders-page flex flex-col gap-4 pb-5">
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-      <ArtStatsCard
-        v-for="tab in tabs"
-        :key="tab.id"
-        :title="tab.label"
-        :count="getCountForTab(tab.id)"
-        :icon="tab.icon"
-        :iconStyle="tab.iconStyle"
-        class="cursor-pointer"
-        @click="activeTab = tab.id"
-      />
-    </div>
+    <ElRadioGroup v-model="activeTab" size="default">
+      <ElRadioButton v-for="tab in tabs" :key="tab.id" :value="tab.id">
+        {{ tab.label }}
+      </ElRadioButton>
+    </ElRadioGroup>
 
     <ArtSearchBar
       v-model="searchForm"

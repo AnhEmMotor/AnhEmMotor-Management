@@ -570,69 +570,7 @@ onMounted(async () => {
 
 <template>
   <div class="resp-page contract-supplier-container">
-    <div class="supplier-kpi-grid">
-      <ElCard shadow="hover" class="kpi-card">
-        <div class="kpi-card__content">
-          <div>
-            <div class="kpi-card__label">Tổng hợp đồng</div>
-            <div class="kpi-card__value text-primary">{{ stats.totalContracts }}</div>
-            <div class="kpi-card__hint">Tất cả trạng thái</div>
-          </div>
-          <ElIcon class="kpi-card__icon text-primary"><Document /></ElIcon>
-        </div>
-      </ElCard>
-      <ElCard shadow="hover" class="kpi-card">
-        <div class="kpi-card__content">
-          <div>
-            <div class="kpi-card__label">Đang hiệu lực</div>
-            <div class="kpi-card__value text-success">{{ stats.activeContracts }}</div>
-            <div class="kpi-card__hint">Hợp đồng đang chạy</div>
-          </div>
-          <ElIcon class="kpi-card__icon text-success"><CircleCheck /></ElIcon>
-        </div>
-      </ElCard>
-      <ElCard shadow="hover" class="kpi-card">
-        <div class="kpi-card__content">
-          <div>
-            <div class="kpi-card__label">Chờ duyệt</div>
-            <div class="kpi-card__value text-warning">{{ stats.pendingApproval }}</div>
-            <div class="kpi-card__hint">Cần xem xét</div>
-          </div>
-          <ElIcon class="kpi-card__icon text-warning"><Timer /></ElIcon>
-        </div>
-      </ElCard>
-      <ElCard shadow="hover" class="kpi-card">
-        <div class="kpi-card__content">
-          <div>
-            <div class="kpi-card__label">Sắp/Đã hết hạn</div>
-            <div class="kpi-card__value text-danger">
-              {{ stats.expiringContracts + stats.expiredContracts }}
-            </div>
-            <div class="kpi-card__hint">Cần gia hạn/kết thúc</div>
-          </div>
-          <ElIcon class="kpi-card__icon text-danger"><Warning /></ElIcon>
-        </div>
-      </ElCard>
-    </div>
-
-    <ElCard shadow="never" class="supplier-list-card">
-      <template #header>
-        <div class="card-header">
-          <div>
-            <strong>Hợp đồng nhà cung cấp</strong>
-            <small>{{ pagination.total }} hợp đồng</small>
-          </div>
-          <ElButton
-            type="primary"
-            :icon="Plus"
-            @click="handleAdd"
-            v-auth="'Permissions.Accountant.SupplierContractManagement.Create'"
-          >
-            Thêm hợp đồng
-          </ElButton>
-        </div>
-      </template>
-
+    <ElCard shadow="never" class="supplier-list-card standard-list-card">
       <div class="supplier-filter-grid">
         <ElInput
           v-model="searchForm.contractNumber"
@@ -666,20 +604,78 @@ onMounted(async () => {
         <div class="supplier-filter-actions">
           <ElButton @click="handleReset">Đặt lại</ElButton>
           <ElButton type="primary" :icon="Search" @click="handleSearch">Tìm kiếm</ElButton>
+          <ElButton
+            type="primary"
+            plain
+            :icon="Plus"
+            @click="handleAdd"
+            v-auth="'Permissions.Accountant.SupplierContractManagement.Create'"
+          >
+            Thêm hợp đồng
+          </ElButton>
         </div>
       </div>
 
       <div class="supplier-table-scroll">
-        <ElTable :data="data" border style="width: 100%" v-loading="loading">
-          <ElTableColumn label="Số hợp đồng" min-width="160">
+        <ElTable :data="data" border stripe style="width: 100%" v-loading="loading">
+          <ElTableColumn label="Thao tác" min-width="260" align="center">
             <template #default="{ row }">
-              <ElLink
-                type="primary"
-                :underline="false"
+              <div class="table-actions">
+                <ElButton
+                  class="action-badge"
+                  type="primary"
+                  size="small"
+                  plain
+                  :icon="View"
+                  @click="handleView(row as SupplierContractDto)"
+                >
+                  Xem
+                </ElButton>
+                <ElButton
+                  v-if="row.status === 'PendingApproval' || row.status === 'Draft'"
+                  class="action-badge"
+                  type="success"
+                  size="small"
+                  plain
+                  :icon="Check"
+                  @click="handleApprove(row as SupplierContractDto)"
+                >
+                  Duyệt
+                </ElButton>
+                <ElButton
+                  class="action-badge"
+                  type="warning"
+                  size="small"
+                  plain
+                  :icon="Edit"
+                  @click="handleEdit(row as SupplierContractDto)"
+                  v-auth="'Permissions.Accountant.SupplierContractManagement.Edit'"
+                >
+                  Sửa
+                </ElButton>
+                <ElButton
+                  v-if="row.status !== 'Active'"
+                  class="action-badge"
+                  type="danger"
+                  size="small"
+                  plain
+                  :icon="Delete"
+                  @click="handleDelete(row as SupplierContractDto)"
+                  v-auth="'Permissions.Accountant.SupplierContractManagement.Delete'"
+                >
+                  Xóa
+                </ElButton>
+              </div>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="Số hợp đồng" min-width="175">
+            <template #default="{ row }">
+              <span
+                class="code-highlight cursor-pointer"
                 @click="handleView(row as SupplierContractDto)"
               >
-                <span class="font-medium">{{ row.contractNumber }}</span>
-              </ElLink>
+                {{ row.contractNumber }}
+              </span>
             </template>
           </ElTableColumn>
           <ElTableColumn label="Nhà cung cấp" min-width="220">
@@ -689,68 +685,20 @@ onMounted(async () => {
           </ElTableColumn>
           <ElTableColumn label="Giá trị (VNĐ)" min-width="160" align="right">
             <template #default="{ row }">
-              <span class="font-medium tabular-value">{{ formatCurrency(row.contractValue) }}</span>
+              <span class="cell-standard">{{ formatCurrency(row.contractValue) }}</span>
             </template>
           </ElTableColumn>
-          <ElTableColumn label="Ngày hiệu lực" width="130" align="center">
+          <ElTableColumn label="Ngày hiệu lực" min-width="135" align="center">
             <template #default="{ row }">{{ formatDate(row.effectiveDate) }}</template>
           </ElTableColumn>
-          <ElTableColumn label="Ngày hết hạn" width="130" align="center">
+          <ElTableColumn label="Ngày hết hạn" min-width="135" align="center">
             <template #default="{ row }">{{ formatDate(row.expirationDate) }}</template>
           </ElTableColumn>
-          <ElTableColumn label="Trạng thái" width="140" align="center">
+          <ElTableColumn label="Trạng thái" min-width="145" align="center">
             <template #default="{ row }">
-              <ElTag :type="getStatusType(row.status)" effect="dark">
+              <ElTag :type="getStatusType(row.status)" effect="light">
                 {{ getStatusLabel(row.status) }}
               </ElTag>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn label="Thao tác" width="170" align="center" fixed="right">
-            <template #default="{ row }">
-              <div class="supplier-operation-cell">
-                <ElTooltip content="Xem chi tiết" placement="top">
-                  <ElButton
-                    type="primary"
-                    size="small"
-                    circle
-                    :icon="View"
-                    @click="handleView(row as SupplierContractDto)"
-                  />
-                </ElTooltip>
-                <ElTooltip
-                  v-if="row.status === 'PendingApproval' || row.status === 'Draft'"
-                  content="Duyệt hợp đồng"
-                  placement="top"
-                >
-                  <ElButton
-                    type="success"
-                    size="small"
-                    circle
-                    :icon="Check"
-                    @click="handleApprove(row as SupplierContractDto)"
-                  />
-                </ElTooltip>
-                <ElTooltip content="Chỉnh sửa" placement="top">
-                  <ElButton
-                    type="warning"
-                    size="small"
-                    circle
-                    :icon="Edit"
-                    @click="handleEdit(row as SupplierContractDto)"
-                    v-auth="'Permissions.Accountant.SupplierContractManagement.Edit'"
-                  />
-                </ElTooltip>
-                <ElTooltip v-if="row.status !== 'Active'" content="Xóa" placement="top">
-                  <ElButton
-                    type="danger"
-                    size="small"
-                    circle
-                    :icon="Delete"
-                    @click="handleDelete(row as SupplierContractDto)"
-                    v-auth="'Permissions.Accountant.SupplierContractManagement.Delete'"
-                  />
-                </ElTooltip>
-              </div>
             </template>
           </ElTableColumn>
         </ElTable>

@@ -101,26 +101,6 @@ const searchItems = computed(() => [
 
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
-    <div class="resp-stats-3 grid grid-cols-1 md:grid-cols-3 gap-4">
-      <ArtStatsCard
-        :title="$t('menus.product.type.stats.total')"
-        :count="stats.totalCategories"
-        icon="ri:folders-line"
-        iconStyle="bg-primary"
-      />
-      <ArtStatsCard
-        :title="$t('menus.product.type.stats.new')"
-        :count="stats.latestUpdatedCategoryName || 'Chưa có'"
-        :description="
-          stats.latestUpdatedAt
-            ? 'Thời gian cập nhật: ' + formatDateTime(stats.latestUpdatedAt)
-            : 'Chưa có cập nhật mới'
-        "
-        icon="ri:time-line"
-        iconStyle="bg-info"
-      />
-    </div>
-
     <ArtSearchBar
       :items="searchItems"
       :label-width="100"

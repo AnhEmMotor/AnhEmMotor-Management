@@ -267,35 +267,6 @@ const searchItems = [
 
 <template>
   <div class="resp-page flex flex-col gap-4 pb-5">
-    <div id="tour-stats" class="resp-stats-3 grid grid-cols-1 md:grid-cols-3 gap-4">
-      <ArtStatsCard
-        title="Tổng số lượng thương hiệu"
-        :count="statistics.totalBrands"
-        icon="ri:medal-line"
-        iconStyle="bg-primary"
-      />
-      <ArtStatsCard
-        title="Xuất xứ phổ biến"
-        :count="statistics.popularOrigin ? statistics.popularOrigin + '' : 'Chưa có dữ liệu'"
-        :description="
-          statistics.popularOriginCount ? `Số lượng: ${statistics.popularOriginCount}` : '0'
-        "
-        icon="ri:global-line"
-        iconStyle="bg-success"
-      />
-      <ArtStatsCard
-        title="Mới cập nhật"
-        :count="statistics.latestUpdatedBrandName || 'Chưa có'"
-        :description="
-          statistics.latestUpdatedAt
-            ? 'Thời gian cập nhật: ' + formatDateTime(statistics.latestUpdatedAt)
-            : 'Chưa có cập nhật mới'
-        "
-        icon="ri:time-line"
-        iconStyle="bg-info"
-      />
-    </div>
-
     <ArtSearchBar
       id="tour-search"
       v-model="searchForm"
