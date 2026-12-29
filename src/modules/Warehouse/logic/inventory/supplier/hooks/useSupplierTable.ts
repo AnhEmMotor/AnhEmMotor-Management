@@ -51,6 +51,13 @@ export function useSupplierTable() {
       align: 'center',
     },
     {
+      label: 'Trạng thái',
+      prop: 'status',
+      useSlot: true,
+      width: 150,
+      align: 'center',
+    },
+    {
       label: 'Thao tác',
       prop: 'operation',
       useSlot: true,

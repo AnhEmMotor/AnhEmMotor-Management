@@ -48,10 +48,12 @@ export const NewsApi = {
     });
   },
 
-  updateStatus(id: number, data: any) {
+  updateStatus(id: number, data: { is_published?: boolean; status?: number } | number) {
+    const status =
+      typeof data === 'number' ? data : (data.status ?? (data.is_published ? 1 : 0));
     return request.patch<any>({
-      url: `/News/UpdateStatus?id=${encodeURIComponent(id)}`,
-      data,
+      url: '/News/UpdateStatus',
+      params: { id, status },
     });
   },
 

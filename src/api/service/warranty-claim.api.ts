@@ -107,8 +107,12 @@ export const WarrantyClaimApi = {
     }
   ) {
     return request.patch<boolean>({
-      url: `/WarrantyClaims/UpdateStatus?id=${encodeURIComponent(id)}`,
-      data,
+      url: '/WarrantyClaims/UpdateStatus',
+      params: { id, status: data.status },
+      data: {
+        isRecall: data.isRecall,
+        manufacturerDecision: data.manufacturerDecision,
+      },
     });
   },
 

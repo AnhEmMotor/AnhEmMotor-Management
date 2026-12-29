@@ -20,23 +20,46 @@ export interface AssignableContactUser {
   phoneNumber?: string;
 }
 
+const CONTACT_STATUS_MAP: Record<string, number> = {
+  new: 0,
+  assigned: 1,
+  inprogress: 2,
+  closed: 3,
+  interview: 4,
+  offer: 5,
+  rejected: 6,
+  pending: 7,
+  read: 8,
+  resolved: 9,
+};
+
+function toContactStatusNumber(status?: number | string): number | undefined {
+  if (status === undefined || status === null || status === '') return undefined;
+  if (typeof status === 'number') return status;
+  return CONTACT_STATUS_MAP[status.toLowerCase()];
+}
+
 export const ContactApi = {
   getPaginated(params: {
     contactType?: string;
-    status?: string;
+    status?: number | string;
     assignedUserId?: string;
     page?: number;
     pageSize?: number;
   }) {
     return request.get<PaginatedContactResponse>({
       url: '/Contacts/GetPaginated',
-      params,
+      params: {
+        ...params,
+        status: toContactStatusNumber(params.status),
+      },
     });
   },
-  updateStatus(id: number, contactType: string, data: Contact.UpdateStatusRequest) {
+  updateStatus(id: number, contactType: string, data: Contact.UpdateStatusRequest | { status: number | string }) {
+    const status = toContactStatusNumber(data.status) ?? 0;
     return request.patch<void>({
-      url: `/Contacts/UpdateStatus?id=${encodeURIComponent(id)}&contactType=${contactType}`,
-      data,
+      url: '/Contacts/UpdateStatus',
+      params: { id, contactType, status },
     });
   },
   reply(data: Contact.CreateReplyPayload) {

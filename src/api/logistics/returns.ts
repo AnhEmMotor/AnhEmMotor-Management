@@ -5,10 +5,22 @@ import type {
   InspectReturnCommand,
 } from '@/domain/logistics/returns.types';
 
-export function getReturns(status?: string) {
+const RETURN_STATUS_MAP: Record<string, number> = {
+  pending: 0,
+  completed: 1,
+  rejected: 2,
+};
+
+export function getReturns(status?: number | string) {
+  const numericStatus =
+    typeof status === 'number'
+      ? status
+      : status
+        ? RETURN_STATUS_MAP[status.toLowerCase()]
+        : undefined;
   return request.get<ReturnOrderDto[]>({
     url: '/Logistics/GetReturns',
-    params: { status: status || undefined },
+    params: { status: numericStatus },
   });
 }
 

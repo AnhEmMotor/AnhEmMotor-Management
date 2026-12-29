@@ -136,8 +136,23 @@ export interface UpdateAdminInvoiceRequest {
   depositPercentage?: number;
 }
 
+export enum EN_Invoice_Status {
+  Deleted = -1,
+  Pending = 0,
+  Completed = 1,
+  Cancelled = 2,
+  Rejected = 3,
+}
+
+const INVOICE_STATUS_MAP: Record<string, number> = {
+  pending: EN_Invoice_Status.Pending,
+  completed: EN_Invoice_Status.Completed,
+  cancelled: EN_Invoice_Status.Cancelled,
+  rejected: EN_Invoice_Status.Rejected,
+};
+
 export interface UpdateInvoiceStatusRequest {
-  status: string;
+  status: number | string;
   processedBy?: string;
 }
 
@@ -184,9 +199,14 @@ export const invoiceApi = {
     });
   },
   updateAdminStatus(id: number, data: UpdateInvoiceStatusRequest) {
+    const status =
+      typeof data.status === 'number'
+        ? data.status
+        : (INVOICE_STATUS_MAP[(data.status ?? '').toLowerCase()] ?? EN_Invoice_Status.Pending);
     return request.patch<AdminInvoiceDetailResponse>({
-      url: `/AdminInvoices/UpdateInvoiceStatus?id=${encodeURIComponent(id)}`,
-      data,
+      url: '/AdminInvoices/UpdateInvoiceStatus',
+      params: { id, status },
+      data: { processedBy: data.processedBy },
     });
   },
 };

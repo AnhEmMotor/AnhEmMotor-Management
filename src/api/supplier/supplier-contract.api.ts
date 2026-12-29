@@ -15,6 +15,15 @@ export type {
   SupplierContractStatisticsResponse,
 } from '@/domain/supplier/contract.types';
 
+const SUPPLIER_CONTRACT_STATUS_MAP: Record<string, number> = {
+  draft: 0,
+  pendingapproval: 1,
+  active: 2,
+  expired: 3,
+  terminated: 4,
+  completed: 5,
+};
+
 export const SupplierContractApi = {
   getList(params: SupplierContractListParams) {
     const { current, size, filters, sorts, ...rest } = params;
@@ -70,10 +79,14 @@ export const SupplierContractApi = {
     });
   },
 
-  updateStatus(id: string, data: { status: SupplierContractStatus }) {
-    return request.put<SupplierContractDto>({
-      url: `/SupplierContracts/UpdateSupplierContract?id=${encodeURIComponent(id)}`,
-      data,
+  updateStatus(id: string, data: { status: SupplierContractStatus | number }) {
+    const numericStatus =
+      typeof data.status === 'number'
+        ? data.status
+        : (SUPPLIER_CONTRACT_STATUS_MAP[(data.status ?? '').toLowerCase()] ?? 0);
+    return request.patch<SupplierContractDto>({
+      url: '/SupplierContracts/UpdateSupplierContractStatus',
+      params: { id, status: numericStatus },
     });
   },
 

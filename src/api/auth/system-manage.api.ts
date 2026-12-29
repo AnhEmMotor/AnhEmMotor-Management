@@ -50,11 +50,18 @@ export function fetchAssignUserRoles(userId: string, roleIds: string[]) {
   });
 }
 
-export function fetchChangeUserStatus(userId: string, status: string) {
+const USER_STATUS_MAP: Record<string, number> = {
+  banned: 0,
+  active: 1,
+};
+
+export function fetchChangeUserStatus(userId: string, status: number | string) {
+  const numericStatus =
+    typeof status === 'number' ? status : (USER_STATUS_MAP[(status ?? '').toLowerCase()] ?? 1);
   return request.request<any>({
-    url: `/UserManager/ChangeUserStatus?userId=${encodeURIComponent(userId)}`,
+    url: '/UserManager/ChangeUserStatus',
     method: 'PATCH',
-    data: { status },
+    params: { userId, status: numericStatus },
   });
 }
 

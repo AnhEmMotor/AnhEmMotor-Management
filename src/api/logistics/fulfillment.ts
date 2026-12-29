@@ -39,8 +39,8 @@ export function getFulfillmentDetail(id: number) {
 
 export function updateParcelStatus(id: number, newStatus: number) {
   return request.put({
-    url: `/Logistics/UpdateStatus?id=${encodeURIComponent(id)}`,
-    data: { newStatus },
+    url: '/Logistics/UpdateStatus',
+    params: { id, status: newStatus },
   });
 }
 

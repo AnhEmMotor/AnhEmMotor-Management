@@ -253,6 +253,7 @@ const {
 } = useSupplierTable();
 
 import { watchEffect } from 'vue';
+import { getStatusMeta, SUPPLIER_STATUS_META } from '@/common/enums';
 watchEffect(() => {
   if (partnerTypes.value && searchItems.value[1].props) {
     searchItems.value[1].props.options = partnerTypes.value.map((pt) => ({
@@ -406,6 +407,12 @@ const columns = ref([
         <template #partnerTypeId="{ row }">
           <ElTag :type="getPartnerTypeTag(row.partnerTypeId)" size="small">
             {{ getPartnerTypeName(row.partnerTypeId) }}
+          </ElTag>
+        </template>
+
+        <template #status="{ row }">
+          <ElTag :type="getStatusMeta(SUPPLIER_STATUS_META, row.status).type" size="small">
+            {{ getStatusMeta(SUPPLIER_STATUS_META, row.status).label }}
           </ElTag>
         </template>
 

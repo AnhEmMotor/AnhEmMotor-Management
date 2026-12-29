@@ -7,6 +7,15 @@ import type {
   UpdateContractStatusRequest,
 } from '@/domain/sales/contract.types';
 
+const SALES_CONTRACT_STATUS_MAP: Record<string, number> = {
+  draft: 0,
+  pendingapproval: 1,
+  approved: 2,
+  signed: 3,
+  fulfilled: 4,
+  rejected: 5,
+};
+
 export const SalesContractApi = {
   getList(params: {
     current: number;
@@ -67,9 +76,14 @@ export const SalesContractApi = {
   },
 
   updateStatus(contractId: string, status: UpdateContractStatusRequest) {
+    const numericStatus =
+      typeof (status as any).status === 'number'
+        ? (status as any).status
+        : (SALES_CONTRACT_STATUS_MAP[(status.status ?? '').toLowerCase()] ?? 0);
     return request.patch<SalesContractDetailDto>({
-      url: `/SalesContracts/UpdateSalesContractStatus?id=${encodeURIComponent(contractId)}`,
-      data: status,
+      url: '/SalesContracts/UpdateSalesContractStatus',
+      params: { id: contractId, status: numericStatus },
+      data: { rejectReason: (status as any).rejectReason },
     });
   },
 
