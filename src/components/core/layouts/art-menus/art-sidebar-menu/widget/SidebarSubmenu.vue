@@ -41,9 +41,26 @@ const { menuOpen } = storeToRefs(settingStore);
 
 const filteredMenuItems = computed(() => filterRoutes(props.list));
 
+const openInNewTab = ref(false);
+
+const onMenuMouseDown = (e: MouseEvent): void => {
+  openInNewTab.value = e.ctrlKey || e.metaKey;
+};
+
+const onMenuAuxClick = (e: MouseEvent, item: AppRouteRecord): void => {
+  if (e.button === 1) {
+    e.preventDefault();
+    handleMenuJump(item, false, true);
+  }
+};
+
 const goPage = (item: AppRouteRecord): void => {
-  closeMenu();
-  handleMenuJump(item);
+  const newTab = openInNewTab.value;
+  openInNewTab.value = false;
+  if (!newTab) {
+    closeMenu();
+  }
+  handleMenuJump(item, false, newTab);
 };
 
 const closeMenu = (): void => {
@@ -121,6 +138,8 @@ const getUniqueKey = (item: AppRouteRecord, index: number): string => {
       v-else
       :index="String(item.path || item.name || item.meta.title)"
       :level-item="level + 1"
+      @mousedown="onMenuMouseDown"
+      @auxclick="onMenuAuxClick($event, item)"
       @click="goPage(item)"
     >
       <div class="menu-icon flex-cc">

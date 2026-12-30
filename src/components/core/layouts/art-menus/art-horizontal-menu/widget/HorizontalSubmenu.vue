@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, type PropType } from 'vue';
+import { computed, ref, type PropType } from 'vue';
 import type { AppRouteRecord } from '@/types/router';
 import { handleMenuJump } from '@/common/utils/navigation';
 import { formatMenuTitle } from '@/common/utils/router';
@@ -40,9 +40,26 @@ const hasChildren = computed(() => {
   return filteredChildren.value.length > 0;
 });
 
+const openInNewTab = ref(false);
+
+const onMenuMouseDown = (e: MouseEvent) => {
+  openInNewTab.value = e.ctrlKey || e.metaKey;
+};
+
+const onMenuAuxClick = (e: MouseEvent, item: AppRouteRecord) => {
+  if (e.button === 1) {
+    e.preventDefault();
+    handleMenuJump(item, false, true);
+  }
+};
+
 const goPage = (item: AppRouteRecord) => {
-  closeMenu();
-  handleMenuJump(item);
+  const newTab = openInNewTab.value;
+  openInNewTab.value = false;
+  if (!newTab) {
+    closeMenu();
+  }
+  handleMenuJump(item, false, newTab);
 };
 
 const closeMenu = () => {
@@ -75,6 +92,8 @@ const closeMenu = () => {
   <ElMenuItem
     v-else-if="isNavigableRoute"
     :index="item.path || item.meta.title"
+    @mousedown="onMenuMouseDown"
+    @auxclick="onMenuAuxClick($event, item)"
     @click="goPage(item)"
   >
     <ArtSvgIcon

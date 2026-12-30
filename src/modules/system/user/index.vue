@@ -5,6 +5,7 @@ import { fetchGetUserList, fetchDeleteUser, fetchChangeUserStatus, fetchGetRoleL
 import { useQuery } from '@tanstack/vue-query';
 import { useAuth } from '@/common/composables/useAuth';
 import { Permissions } from '@/domain/constants/permissions.ts';
+import { formatRoleLabel } from '../utils/role-label';
 import UserDialog from './modules/user-dialog.vue';
 import UserPasswordDialog from './modules/user-password-dialog.vue';
 import UserDetailPanel from './modules/user-detail-panel.vue';
@@ -90,7 +91,7 @@ const resolveRoleNames = (roles: string[] = []): string[] => {
         String(r.id || '').toLowerCase() === target ||
         String(r.name || '').toLowerCase() === target
     );
-    return matched ? matched.name : val;
+    return matched ? formatRoleLabel(matched.name) : formatRoleLabel(val);
   });
 };
 
@@ -259,7 +260,7 @@ const deleteUser = (row: any) => {
 </script>
 
 <template>
-  <div class="resp-page art-full-height animate__animated animate__fadeIn">
+  <div :class="['resp-page animate__animated animate__fadeIn', { 'art-full-height': viewMode === 'list' }]">
     <!-- first_view: Bộ lọc + Danh sách tài khoản -->
     <template v-if="viewMode === 'list'">
       <ElCard shadow="never" class="standard-list-card">
@@ -522,7 +523,14 @@ const deleteUser = (row: any) => {
 
           <ElTableColumn prop="status" label="Trạng thái" width="130" align="center">
             <template #default="{ row }">
-              <ElTag :type="row.status === 'Active' ? 'success' : 'danger'" size="small">
+              <ElTag
+                size="small"
+                :class="
+                  row.status === 'Active'
+                    ? '!bg-emerald-50 !text-emerald-700 !border-emerald-300 font-semibold'
+                    : '!bg-red-50 !text-red-700 !border-red-300 font-semibold'
+                "
+              >
                 {{ row.status === 'Active' ? 'Hoạt động' : 'Bị khóa' }}
               </ElTag>
             </template>

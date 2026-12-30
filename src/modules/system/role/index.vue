@@ -4,6 +4,7 @@ import { useTable } from '@/common/composables/useTable';
 import { fetchGetRoleList, fetchDeleteRole } from '@/api/auth';
 import { useAuth } from '@/common/composables/useAuth';
 import { Permissions } from '@/domain/constants/permissions.ts';
+import { formatRoleLabel } from '../utils/role-label';
 import RoleEditDialog from './modules/role-edit-dialog.vue';
 import RolePermissionPanel from './modules/role-permission-panel.vue';
 
@@ -153,7 +154,7 @@ const deleteRole = (row: any) => {
 </script>
 
 <template>
-  <div class="resp-page art-full-height animate__animated animate__fadeIn">
+  <div :class="['resp-page animate__animated animate__fadeIn', { 'art-full-height': viewMode === 'list' }]">
     <!-- first_view: Bộ lọc + Danh sách vai trò -->
     <template v-if="viewMode === 'list'">
       <ElCard shadow="never" class="standard-list-card">
@@ -203,7 +204,7 @@ const deleteRole = (row: any) => {
         </div>
 
         <div class="table-toolbar">
-          <div class="table-toolbar__size">
+          <div class="table-toolbar__size whitespace-nowrap">
             <span>Hiển thị</span>
             <ElSelect
               :model-value="pagination.size"
@@ -279,7 +280,7 @@ const deleteRole = (row: any) => {
                 class="code-highlight bg-transparent border-0 p-0 cursor-pointer hover:underline text-left"
                 @click="openPermissionPanel(row)"
               >
-                {{ row.name }}
+                {{ formatRoleLabel(row.name) }}
               </button>
             </template>
           </ElTableColumn>

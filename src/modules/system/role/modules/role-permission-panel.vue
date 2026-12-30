@@ -2,6 +2,7 @@
 import { fetchGetPermissionStructure, fetchGetRolePermissions, fetchUpdateRole } from '@/api/auth';
 import { Permissions } from '@/domain/constants/permissions.ts';
 import { useAuth } from '@/common/composables/useAuth';
+import { formatRoleLabel } from '../../utils/role-label';
 
 interface Props {
   roleData?: any;
@@ -277,12 +278,8 @@ const handleTreeCheck = (_data: any, state: any) => {
 
 <template>
   <div class="vketi-second-view">
-    <div class="vketi-second-view__topbar">
-      <div class="vketi-second-view__title">
-        <span>Phân quyền vai trò:</span>
-        <strong class="text-[var(--el-color-primary)]">{{ roleData?.name }}</strong>
-      </div>
-      <ElButton circle plain @click="emit('close')" title="Đóng">
+    <div class="flex justify-end">
+      <ElButton circle plain size="small" @click="emit('close')" title="Đóng">
         <ArtSvgIcon icon="ri:close-line" />
       </ElButton>
     </div>
@@ -312,7 +309,7 @@ const handleTreeCheck = (_data: any, state: any) => {
               <tr>
                 <th>Tên vai trò</th>
                 <td class="font-semibold text-[var(--el-text-color-primary)]">
-                  {{ roleData?.name || '—' }}
+                  {{ formatRoleLabel(roleData?.name) }}
                 </td>
               </tr>
               <tr>
@@ -345,13 +342,13 @@ const handleTreeCheck = (_data: any, state: any) => {
           </template>
 
           <div v-loading="loadingStructure || loadingCurrent">
-            <div class="flex justify-center mb-3">
-              <ElButtonGroup>
-                <ElButton type="primary" plain size="small" @click="selectAllPermissions">
+            <div class="mb-3">
+              <ElButtonGroup class="vketi-btn-group-full">
+                <ElButton type="primary" plain class="flex-1" @click="selectAllPermissions">
                   <ArtSvgIcon icon="ri:checkbox-multiple-line" class="mr-1" />
                   Chọn tất cả
                 </ElButton>
-                <ElButton type="danger" plain size="small" @click="clearAllPermissions">
+                <ElButton type="danger" plain class="flex-1" @click="clearAllPermissions">
                   <ArtSvgIcon icon="ri:checkbox-multiple-blank-line" class="mr-1" />
                   Bỏ tất cả
                 </ElButton>
@@ -367,7 +364,7 @@ const handleTreeCheck = (_data: any, state: any) => {
             </div>
 
             <div class="vketi-permission-tree-box">
-              <ElScrollbar max-height="52vh">
+              <ElScrollbar max-height="46vh">
                 <ElTree
                   ref="treeRef"
                   :data="treeData"
@@ -389,21 +386,23 @@ const handleTreeCheck = (_data: any, state: any) => {
               </ElScrollbar>
             </div>
           </div>
+
+          <template #footer>
+            <div class="flex items-center justify-end gap-2">
+              <ElButton @click="emit('close')">Đóng</ElButton>
+              <ElButton
+                v-if="hasAuth(Permissions.Admin.RoleManagement.Edit)"
+                type="primary"
+                :loading="saving"
+                @click="savePermission"
+              >
+                Lưu
+              </ElButton>
+            </div>
+          </template>
         </ElCard>
       </ElCol>
     </ElRow>
-
-    <div class="vketi-second-view__footer">
-      <ElButton @click="emit('close')">Đóng</ElButton>
-      <ElButton
-        v-if="hasAuth(Permissions.Admin.RoleManagement.Edit)"
-        type="primary"
-        :loading="saving"
-        @click="savePermission"
-      >
-        Lưu
-      </ElButton>
-    </div>
   </div>
 </template>
 
@@ -412,33 +411,14 @@ const handleTreeCheck = (_data: any, state: any) => {
   display: flex;
   flex-direction: column;
   gap: 14px;
-
-  &__topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 16px;
-    background: var(--el-bg-color);
-    border: 1px solid var(--el-border-color-lighter);
-    border-radius: var(--custom-radius, 8px);
-  }
-
-  &__title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 16px;
-    color: var(--el-text-color-primary);
-  }
+  padding-bottom: 16px;
 
   &__footer {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 12px 16px;
-    background: var(--el-bg-color);
-    border: 1px solid var(--el-border-color-lighter);
-    border-radius: var(--custom-radius, 8px);
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 4px 0;
   }
 }
 
@@ -483,6 +463,15 @@ const handleTreeCheck = (_data: any, state: any) => {
     padding: 10px 12px;
     color: var(--el-text-color-primary);
     overflow-wrap: break-word;
+  }
+}
+
+.vketi-btn-group-full {
+  display: flex !important;
+  width: 100%;
+
+  :deep(> .el-button) {
+    flex: 1;
   }
 }
 

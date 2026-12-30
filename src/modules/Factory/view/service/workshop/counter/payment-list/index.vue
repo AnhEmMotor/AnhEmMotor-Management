@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { escapeHtml } from '@/common/utils/html';
 import { computed, onMounted, reactive, ref } from 'vue';
-import { Refresh, View, Money, Document } from '@element-plus/icons-vue';
+import { Refresh, View, Money, Document, Search } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
 import dayjs from 'dayjs';
 
-import ArtTable from '@/components/core/tables/art-table/index.vue';
 import {
   WorkshopPaymentApi,
   PAYMENT_METHODS,
@@ -31,6 +30,28 @@ const paymentStatuses = PAYMENT_STATUSES.filter((s) => ['Paid', 'Unpaid'].includ
 
 const pagination = ref({ current: 1, size: 10, total: 0 });
 const data = ref<any[]>([]);
+
+const paginationSummary = computed(() => {
+  const total = pagination.value.total || 0;
+  if (total === 0) return 'Hiển thị 0 tới 0 của 0 dữ liệu';
+  const start = (pagination.value.current - 1) * pagination.value.size + 1;
+  const end = Math.min(pagination.value.current * pagination.value.size, total);
+  return `Hiển thị ${start} tới ${end} của ${total} dữ liệu`;
+});
+
+const handleRowCommand = (command: string, row: any) => {
+  switch (command) {
+    case 'pay':
+      openPaymentDialog(row);
+      break;
+    case 'print':
+      printReceipt(row);
+      break;
+    case 'detail':
+      openDetail(row.id);
+      break;
+  }
+};
 
 const stats = reactive({
   unpaid: 0,
@@ -404,131 +425,199 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="resp-page flex flex-col gap-4 pb-5">
-    <div
-      class="flex items-start justify-between gap-4 flex-wrap bg-box p-6 rounded-xl shadow-sm border-full-d"
-    >
-      <div>
-        <h1 class="text-2xl font-bold text-g-900">
-          {{ $t('menus.service.workshop.counter.title') }}
-        </h1>
-      </div>
-      <div class="flex items-center gap-2">
-        <ElButton :icon="Refresh" :loading="loading" @click="refreshData"> Làm mới </ElButton>
-      </div>
-    </div>
+  <div class="resp-page">
+    <ElCard shadow="never" class="standard-list-card">
+      <div class="filter-bar">
+        <div class="filter-bar__left">
+          <div class="filter-field">
+            <span class="filter-field__label">Loại phiếu</span>
+            <ElSelect
+              v-model="sourceType"
+              placeholder="Tất cả loại"
+              clearable
+              class="filter-field__control"
+              @change="handleSearch"
+            >
+              <ElOption
+                v-for="s in sourceTypeOptions"
+                :key="s.value"
+                :label="s.label"
+                :value="s.value"
+              />
+            </ElSelect>
+          </div>
 
-    <ElCard shadow="never">
-      <div class="resp-stats-4 grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div>
-          <label class="block text-[11px] font-black text-slate-400 uppercase tracking-wider mb-2">
-            Tìm kiếm
-          </label>
+          <div class="filter-field">
+            <span class="filter-field__label">Trạng thái TT</span>
+            <ElSelect
+              v-model="paymentStatus"
+              placeholder="Tất cả trạng thái"
+              clearable
+              class="filter-field__control"
+              @change="handleSearch"
+            >
+              <ElOption
+                v-for="s in paymentStatusOptions"
+                :key="s.value"
+                :label="s.label"
+                :value="s.value"
+              />
+            </ElSelect>
+          </div>
+        </div>
+
+        <div class="filter-bar__right">
+          <ElButton type="primary" :loading="loading" @click="handleSearch">Tìm</ElButton>
+          <ElButton :icon="Refresh" plain type="primary" :loading="loading" @click="handleReset">
+            Tải lại
+          </ElButton>
+        </div>
+      </div>
+
+      <div class="table-toolbar">
+        <div class="table-toolbar__size">
+          <span>Hiển thị</span>
+          <ElSelect
+            :model-value="pagination.size"
+            size="small"
+            class="table-toolbar__size-select"
+            @change="handleSizeChange"
+          >
+            <ElOption :value="10" label="10" />
+            <ElOption :value="20" label="20" />
+            <ElOption :value="50" label="50" />
+            <ElOption :value="100" label="100" />
+          </ElSelect>
+          <span>dữ liệu</span>
+        </div>
+
+        <div class="table-toolbar__search">
+          <span>Tìm kiếm:</span>
           <ElInput
             v-model="query"
             placeholder="Mã phiếu, tên KH, SĐT, biển số..."
             clearable
+            size="small"
+            class="table-toolbar__search-input"
             @keyup.enter="handleSearch"
-          />
-        </div>
-        <div>
-          <label class="block text-[11px] font-black text-slate-400 uppercase tracking-wider mb-2">
-            Loại phiếu
-          </label>
-          <ElSelect v-model="sourceType" placeholder="Chọn loại" class="w-full" clearable>
-            <ElOption
-              v-for="s in sourceTypeOptions"
-              :key="s.value"
-              :label="s.label"
-              :value="s.value"
-            />
-          </ElSelect>
-        </div>
-        <div>
-          <label class="block text-[11px] font-black text-slate-400 uppercase tracking-wider mb-2">
-            Trạng thái TT
-          </label>
-          <ElSelect v-model="paymentStatus" placeholder="Chọn trạng thái" class="w-full" clearable>
-            <ElOption
-              v-for="s in paymentStatusOptions"
-              :key="s.value"
-              :label="s.label"
-              :value="s.value"
-            />
-          </ElSelect>
-        </div>
-        <div class="flex flex-col justify-end">
-          <div class="flex items-center gap-3">
-            <ElButton type="primary" :loading="loading" @click="handleSearch"> Tìm kiếm </ElButton>
-            <ElButton :disabled="loading" @click="handleReset"> Đặt lại </ElButton>
-          </div>
+          >
+            <template #prefix>
+              <ElIcon><Search /></ElIcon>
+            </template>
+          </ElInput>
         </div>
       </div>
-    </ElCard>
 
-    <ElCard shadow="never">
-      <ArtTable
-        row-key="id"
-        :loading="loading"
-        :data="data"
-        :columns="columns"
-        :pagination="pagination"
-        @pagination:size-change="handleSizeChange"
-        @pagination:current-change="handleCurrentChange"
-      >
-        <template #paymentNumber="{ row }">
-          <ElText type="primary" tag="b">{{ row.paymentNumber }}</ElText>
-        </template>
-        <template #sourceType="{ row }">
-          <ElTag :type="sourceTypeTagType(row.sourceType)" effect="dark">
-            {{ getSourceTypeLabel(row.sourceType) }}
-          </ElTag>
-        </template>
-        <template #paymentMethod="{ row }">
-          {{ getPaymentMethodLabel(row.paymentMethod) }}
-        </template>
-        <template #paymentStatus="{ row }">
-          <ElTag :type="paymentStatusTagType(row.paymentStatus)" effect="dark">
-            {{ getPaymentStatusLabel(row.paymentStatus) }}
-          </ElTag>
-        </template>
-        <template #totalAmount="{ row }">
-          <b class="text-red-600">{{ formatCurrency(row.totalAmount) }} đ</b>
-        </template>
-        <template #paidAt="{ row }">
-          {{ row.paidAt ? formatDateTime(row.paidAt) : '—' }}
-        </template>
-        <template #createdAt="{ row }">
-          {{ formatDate(row.createdAt) }}
-        </template>
-        <template #operation="{ row }">
-          <div class="flex gap-2 justify-center flex-wrap">
-            <ElButton
-              v-if="row.paymentStatus === 'Unpaid'"
-              type="success"
-              size="small"
-              :icon="Money"
-              link
-              @click="openPaymentDialog(row)"
+      <ElTable v-loading="loading" :data="data" border stripe class="w-full" row-key="id">
+        <ElTableColumn label="Thao tác" width="130" align="center">
+          <template #default="{ row }">
+            <ElDropdown trigger="click" @command="(cmd: string) => handleRowCommand(cmd, row)">
+              <ElButton size="small" plain>
+                Hành động
+                <ArtSvgIcon icon="ri:arrow-down-s-line" class="ml-1" />
+              </ElButton>
+              <template #dropdown>
+                <ElDropdownMenu>
+                  <ElDropdownItem v-if="row.paymentStatus === 'Unpaid'" command="pay">
+                    <ElIcon><Money /></ElIcon>
+                    Thu tiền
+                  </ElDropdownItem>
+                  <ElDropdownItem v-if="row.paymentStatus === 'Paid'" command="print">
+                    <ElIcon><Document /></ElIcon>
+                    In phiếu
+                  </ElDropdownItem>
+                  <ElDropdownItem command="detail" divided>
+                    <ElIcon><View /></ElIcon>
+                    Chi tiết
+                  </ElDropdownItem>
+                </ElDropdownMenu>
+              </template>
+            </ElDropdown>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="paymentNumber" label="Mã phiếu" min-width="165">
+          <template #default="{ row }">
+            <button
+              type="button"
+              class="code-highlight bg-transparent border-0 p-0 cursor-pointer hover:underline text-left"
+              @click="openDetail(row.id)"
             >
-              Thu tiền
-            </ElButton>
-            <ElButton
-              v-if="row.paymentStatus === 'Paid'"
-              type="primary"
-              size="small"
-              :icon="Document"
-              link
-              @click="printReceipt(row)"
-            >
-              In phiếu
-            </ElButton>
-            <ElButton type="primary" size="small" :icon="View" link @click="openDetail(row.id)">
-              Chi tiết
-            </ElButton>
-          </div>
-        </template>
-      </ArtTable>
+              {{ row.paymentNumber }}
+            </button>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="sourceType" label="Loại phiếu" min-width="145" align="center">
+          <template #default="{ row }">
+            <ElTag :type="sourceTypeTagType(row.sourceType)" effect="light">
+              {{ getSourceTypeLabel(row.sourceType) }}
+            </ElTag>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="customerName" label="Khách hàng" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="cell-standard font-medium">{{ row.customerName || '—' }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="customerPhone" label="SĐT" min-width="130">
+          <template #default="{ row }">
+            <span class="cell-standard">{{ row.customerPhone || '—' }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="vehicleInfo" label="Xe / Biển số" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="cell-standard">{{ row.vehicleInfo || '—' }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="totalAmount" label="Thành tiền" min-width="140" align="right">
+          <template #default="{ row }">
+            <span class="cell-standard font-semibold">{{ formatCurrency(row.totalAmount) }} đ</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="paymentMethod" label="HT thanh toán" min-width="140" align="center">
+          <template #default="{ row }">
+            <span class="cell-standard">{{ getPaymentMethodLabel(row.paymentMethod) || '—' }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="paymentStatus" label="Trạng thái" min-width="140" align="center">
+          <template #default="{ row }">
+            <ElTag :type="paymentStatusTagType(row.paymentStatus)" effect="light">
+              {{ getPaymentStatusLabel(row.paymentStatus) }}
+            </ElTag>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="paidAt" label="Ngày thu" min-width="155" align="center">
+          <template #default="{ row }">
+            <span class="cell-standard">{{ row.paidAt ? formatDateTime(row.paidAt) : '—' }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="createdAt" label="Ngày tạo" min-width="130" align="center">
+          <template #default="{ row }">
+            <span class="cell-standard">{{ formatDate(row.createdAt) }}</span>
+          </template>
+        </ElTableColumn>
+      </ElTable>
+
+      <div class="pagination-bar">
+        <div class="pagination-summary">{{ paginationSummary }}</div>
+        <ElPagination
+          background
+          layout="prev, pager, next"
+          :current-page="pagination.current"
+          :page-size="pagination.size"
+          :total="pagination.total"
+          @current-change="handleCurrentChange"
+        />
+      </div>
     </ElCard>
 
     <ElDialog

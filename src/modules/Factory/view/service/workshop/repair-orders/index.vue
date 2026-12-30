@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import { Permissions } from '@/domain/constants/permissions';
 import { computed, ref, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { Refresh, Plus, Delete as TrashBin } from '@element-plus/icons-vue';
+import { Refresh, Plus, Delete as TrashBin, Search, View, Edit } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 
 import { RepairOrderApi, type RepairOrder } from '@/api/sales';
@@ -23,117 +23,26 @@ const pagination = ref<any>({ current: 1, size: 10, total: 0 });
 const allValidItems = ref<any[]>([]);
 const data = ref<RepairOrder[]>([]);
 
-const searchParams = ref<any>({});
-
-const columnChecks = ref<any[]>([]);
-
-const columns = computed(() => {
-  return [
-    { prop: 'id', label: 'ID', width: 90, align: 'center' },
-    { prop: 'maintenanceNumber', label: 'Mã phiếu', minWidth: 150 },
-    {
-      prop: 'customerName',
-      label: 'Khách hàng',
-      minWidth: 160,
-      useSlot: true,
-      slot: 'customerName',
-    },
-    {
-      prop: 'customerPhone',
-      label: 'SĐT',
-      minWidth: 120,
-      useSlot: true,
-      slot: 'customerPhone',
-    },
-    { prop: 'vehicleInfo', label: 'Xe (Biển số)', minWidth: 180 },
-    {
-      prop: 'technicianName',
-      label: 'Kỹ thuật viên',
-      minWidth: 150,
-      useSlot: true,
-      slot: 'technicianName',
-    },
-    { prop: 'mileage', label: 'Km', width: 110, align: 'right' },
-    {
-      prop: 'totalCost',
-      label: 'Tạm tính',
-      width: 140,
-      align: 'right',
-      useSlot: true,
-      slot: 'totalCost',
-    },
-    {
-      prop: 'voucherDiscount',
-      label: 'Giảm giá',
-      width: 140,
-      align: 'right',
-      useSlot: true,
-      slot: 'voucherDiscount',
-    },
-    {
-      prop: 'voucherFinalTotal',
-      label: 'Tổng tiền',
-      width: 140,
-      align: 'right',
-      useSlot: true,
-      slot: 'voucherFinalTotal',
-    },
-    {
-      prop: 'status',
-      label: 'Trạng thái',
-      minWidth: 140,
-      align: 'center',
-      useSlot: true,
-      slot: 'status',
-    },
-    {
-      prop: 'createdAt',
-      label: 'Tạo lúc',
-      minWidth: 160,
-      useSlot: true,
-      slot: 'createdAt',
-    },
-    {
-      prop: 'operation',
-      label: 'Hành động',
-      width: 250,
-      align: 'center',
-      fixed: 'right' as const,
-      useSlot: true,
-      slot: 'operation',
-    },
-  ];
+const searchParams = ref<any>({
+  licensePlate: '',
+  customerPhone: '',
+  status: '',
+  quickSearch: '',
 });
 
-const searchItems = [
-  {
-    key: 'licensePlate',
-    label: 'VIN / Biển số',
-    prop: 'licensePlate',
-    type: 'text',
-    placeholder: 'Nhập VIN/biển số',
-  },
-  {
-    key: 'customerPhone',
-    label: 'SĐT',
-    prop: 'customerPhone',
-    type: 'text',
-    placeholder: 'Nhập SĐT',
-  },
-  {
-    key: 'status',
-    label: 'Trạng thái',
-    prop: 'status',
-    type: 'select',
-    options: [
-      { label: 'Chờ xử lý', value: 'Pending' },
-      { label: 'Đang sửa chữa', value: 'InProgress' },
-      { label: 'Chờ nghiệm thu', value: 'QcPending' },
-      { label: 'Đã hoàn thành', value: 'Completed' },
-      { label: 'Đã hủy', value: 'Cancelled' },
-    ],
-  },
-];
+const paginationSummary = computed(() => {
+  const total = pagination.value.total || 0;
+  if (total === 0) return 'Hiển thị 0 tới 0 của 0 dữ liệu';
+  const start = (pagination.value.current - 1) * pagination.value.size + 1;
+  const end = Math.min(pagination.value.current * pagination.value.size, total);
+  return `Hiển thị ${start} tới ${end} của ${total} dữ liệu`;
+});
+
+const handleRowCommand = (command: string, row: RepairOrder) => {
+  if (command === 'detail' || command === 'edit') {
+    openDetail(row);
+  }
+};
 
 const refreshData = async () => {
   await fetchData();
@@ -153,6 +62,14 @@ const applyLocalFilterAndPagination = () => {
   if (searchParams.value.status) {
     filtered = filtered.filter((x) => x.status === searchParams.value.status);
   }
+  if (searchParams.value.quickSearch) {
+    const q = searchParams.value.quickSearch.trim().toLowerCase();
+    filtered = filtered.filter((x) =>
+      [x.maintenanceNumber, x.customerName, x.customerPhone, x.vehicleInfo]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q))
+    );
+  }
 
   pagination.value.total = filtered.length;
 
@@ -161,14 +78,13 @@ const applyLocalFilterAndPagination = () => {
   data.value = filtered.slice(start, end);
 };
 
-const handleSearch = (params: any) => {
-  searchParams.value = params || {};
-  pagination.value.current = 1;
-  applyLocalFilterAndPagination();
-};
-
 const handleReset = () => {
-  searchParams.value = {};
+  searchParams.value = {
+    licensePlate: '',
+    customerPhone: '',
+    status: '',
+    quickSearch: '',
+  };
   pagination.value.current = 1;
   applyLocalFilterAndPagination();
 };
@@ -541,136 +457,243 @@ refreshData();
 </script>
 
 <template>
-  <div class="resp-page flex flex-col gap-4 pb-5">
-    <div class="flex items-start justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold">
-          {{ $t('menus.service.workshop.repairOrders') }}
-        </h1>
-      </div>
-
-      <div class="flex gap-2">
-        <ElButton :icon="Refresh" type="primary" :loading="loading" @click="refreshData">
-          Làm mới
-        </ElButton>
-
-        <ElButton type="success" :icon="Plus" :loading="loading" @click="openCreateDialog">
-          Tạo phiếu
-        </ElButton>
-      </div>
-    </div>
-
-    <ArtSearchBar
-      :items="searchItems"
-      :label-width="115"
-      :span="6"
-      @search="handleSearch"
-      @reset="handleReset"
-    />
-
-    <ElCard class="flex-1 art-table-card">
-      <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="refreshData">
-        <template #left>
-          <ElTag type="info" class="mr-2">{{ 'Total: ' + (pagination?.total ?? 0) }}</ElTag>
-        </template>
-      </ArtTableHeader>
-
-      <ArtTable
-        ref="tableRef"
-        row-key="id"
-        :loading="loading"
-        :data="data"
-        :columns="columns"
-        :pagination="pagination"
-        @pagination:size-change="handleSizeChange"
-        @pagination:current-change="handleCurrentChange"
-      >
-        <template #customerName="{ row }">
-          <span v-if="row.customerName" class="font-medium text-gray-800">{{
-            row.customerName
-          }}</span>
-          <span v-else class="text-slate-400 italic">Khách lẻ</span>
-        </template>
-
-        <template #customerPhone="{ row }">
-          <span v-if="row.customerPhone">{{ row.customerPhone }}</span>
-          <span v-else class="text-slate-400 italic">Trống</span>
-        </template>
-
-        <template #totalCost="{ row }">
-          <span class="font-medium text-emerald-600">
-            {{
-              row.totalCost ? new Intl.NumberFormat('vi-VN').format(row.totalCost) + ' ₫' : '0 ₫'
-            }}
-          </span>
-        </template>
-
-        <template #voucherDiscount="{ row }">
-          <span
-            v-if="row.voucherDiscount && row.voucherDiscount > 0"
-            class="font-medium text-emerald-600"
-            >{{
-              row.totalCost
-                ? new Intl.NumberFormat('vi-VN').format(row.voucherDiscount) + ' ₫'
-                : '0 ₫'
-            }}</span
-          >
-          <span v-else class="text-slate-300">-</span>
-        </template>
-        <template #voucherFinalTotal="{ row }">
-          <span class="font-medium text-orange-600">{{
-            row.voucherFinalTotal
-              ? new Intl.NumberFormat('vi-VN').format(row.voucherFinalTotal) + ' ₫'
-              : row.totalCost
-                ? new Intl.NumberFormat('vi-VN').format(row.totalCost) + ' ₫'
-                : '0 ₫'
-          }}</span>
-        </template>
-        <template #voucherCode="{ row }">
-          <span
-            v-if="row.voucherCode"
-            class="bg-green-50 text-green-700 px-2 py-0.5 rounded text-xs font-bold"
-            >{{ row.voucherCode }}</span
-          >
-          <span v-else class="text-slate-300">-</span>
-        </template>
-
-        <template #technicianName="{ row }">
-          <span v-if="row.technicianName" class="font-medium text-gray-700">{{
-            row.technicianName
-          }}</span>
-          <span v-else-if="row.technicianId" class="font-medium text-gray-700">{{
-            getTechnicianName(row.technicianId)
-          }}</span>
-          <span v-else class="italic text-slate-400"> Chưa phân công </span>
-        </template>
-
-        <template #status="{ row }">
-          <ElTag :type="statusTagType(row.status)" effect="light">
-            {{ getStatusText(row.status) }}
-          </ElTag>
-        </template>
-
-        <template #createdAt="{ row }">
-          {{ row.createdAt ? dayjs(row.createdAt).format('DD/MM/YYYY HH:mm') : '' }}
-        </template>
-
-        <template #operation="{ row }">
-          <div class="flex gap-2 justify-center flex-wrap">
-            <ElTooltip content="Chi tiết phiếu" placement="top">
-              <ArtButtonTable type="view" icon="ri:eye-line" @click="openDetail(row)" />
-            </ElTooltip>
-            <ElTooltip content="Chỉnh sửa phiếu" placement="top">
-              <ArtButtonTable
-                type="edit"
-                icon="ri:edit-2-line"
-                @click="openDetail(row)"
-                v-auth="Permissions.Factory.RepairOrderManagement.View"
-              />
-            </ElTooltip>
+  <div class="resp-page">
+    <ElCard shadow="never" class="standard-list-card">
+      <div class="filter-bar">
+        <div class="filter-bar__left">
+          <div class="filter-field">
+            <span class="filter-field__label">Trạng thái</span>
+            <ElSelect
+              v-model="searchParams.status"
+              placeholder="Tất cả trạng thái"
+              clearable
+              class="filter-field__control"
+              @change="applyLocalFilterAndPagination"
+            >
+              <ElOption label="Chờ xử lý" value="Pending" />
+              <ElOption label="Đang sửa chữa" value="InProgress" />
+              <ElOption label="Chờ nghiệm thu" value="QcPending" />
+              <ElOption label="Đã hoàn thành" value="Completed" />
+              <ElOption label="Đã hủy" value="Cancelled" />
+            </ElSelect>
           </div>
-        </template>
-      </ArtTable>
+
+          <div class="filter-field">
+            <span class="filter-field__label">VIN / Biển số</span>
+            <ElInput
+              v-model="searchParams.licensePlate"
+              placeholder="Nhập VIN/biển số..."
+              clearable
+              class="filter-field__control"
+              @input="applyLocalFilterAndPagination"
+            />
+          </div>
+
+          <div class="filter-field">
+            <span class="filter-field__label">SĐT</span>
+            <ElInput
+              v-model="searchParams.customerPhone"
+              placeholder="Nhập SĐT..."
+              clearable
+              class="filter-field__control"
+              @input="applyLocalFilterAndPagination"
+            />
+          </div>
+        </div>
+
+        <div class="filter-bar__right">
+          <ElButton :icon="Refresh" plain type="primary" :loading="loading" @click="handleReset">
+            Tải lại
+          </ElButton>
+          <ElButton type="primary" :icon="Plus" :loading="loading" @click="openCreateDialog">
+            Tạo phiếu
+          </ElButton>
+        </div>
+      </div>
+
+      <div class="table-toolbar">
+        <div class="table-toolbar__size">
+          <span>Hiển thị</span>
+          <ElSelect
+            :model-value="pagination.size"
+            size="small"
+            class="table-toolbar__size-select"
+            @change="handleSizeChange"
+          >
+            <ElOption :value="10" label="10" />
+            <ElOption :value="20" label="20" />
+            <ElOption :value="50" label="50" />
+            <ElOption :value="100" label="100" />
+          </ElSelect>
+          <span>dữ liệu</span>
+        </div>
+
+        <div class="table-toolbar__search">
+          <span>Tìm kiếm:</span>
+          <ElInput
+            v-model="searchParams.quickSearch"
+            placeholder="Mã phiếu, khách hàng, SĐT, biển số..."
+            clearable
+            size="small"
+            class="table-toolbar__search-input"
+            @input="applyLocalFilterAndPagination"
+          >
+            <template #prefix>
+              <ElIcon><Search /></ElIcon>
+            </template>
+          </ElInput>
+        </div>
+      </div>
+
+      <ElTable
+        ref="tableRef"
+        v-loading="loading"
+        :data="data"
+        border
+        stripe
+        class="w-full"
+        row-key="id"
+      >
+        <ElTableColumn label="Thao tác" width="130" align="center">
+          <template #default="{ row }">
+            <ElDropdown
+              trigger="click"
+              @command="(cmd: string) => handleRowCommand(cmd, row as RepairOrder)"
+            >
+              <ElButton size="small" plain>
+                Hành động
+                <ArtSvgIcon icon="ri:arrow-down-s-line" class="ml-1" />
+              </ElButton>
+              <template #dropdown>
+                <ElDropdownMenu>
+                  <ElDropdownItem command="detail">
+                    <ElIcon><View /></ElIcon>
+                    Chi tiết phiếu
+                  </ElDropdownItem>
+                  <ElDropdownItem
+                    v-auth="Permissions.Factory.RepairOrderManagement.View"
+                    command="edit"
+                  >
+                    <ElIcon><Edit /></ElIcon>
+                    Chỉnh sửa phiếu
+                  </ElDropdownItem>
+                </ElDropdownMenu>
+              </template>
+            </ElDropdown>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="maintenanceNumber" label="Mã phiếu" min-width="160">
+          <template #default="{ row }">
+            <button
+              type="button"
+              class="code-highlight bg-transparent border-0 p-0 cursor-pointer hover:underline text-left"
+              @click="openDetail(row as RepairOrder)"
+            >
+              {{ row.maintenanceNumber || `RO-${row.id}` }}
+            </button>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="customerName" label="Khách hàng" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="cell-standard font-medium">{{ row.customerName || 'Khách lẻ' }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="customerPhone" label="SĐT" min-width="130">
+          <template #default="{ row }">
+            <span class="cell-standard">{{ row.customerPhone || '—' }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="vehicleInfo" label="Xe (Biển số)" min-width="175" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="cell-standard">{{ row.vehicleInfo || '—' }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="technicianName" label="Kỹ thuật viên" min-width="155">
+          <template #default="{ row }">
+            <span class="cell-standard">
+              {{
+                row.technicianName ||
+                (row.technicianId ? getTechnicianName(row.technicianId) : 'Chưa phân công')
+              }}
+            </span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="mileage" label="Km" width="105" align="right">
+          <template #default="{ row }">
+            <span class="cell-standard">
+              {{ row.mileage != null ? Number(row.mileage).toLocaleString('vi-VN') : '—' }}
+            </span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="totalCost" label="Tạm tính" width="135" align="right">
+          <template #default="{ row }">
+            <span class="cell-standard">
+              {{ row.totalCost ? new Intl.NumberFormat('vi-VN').format(row.totalCost) + ' ₫' : '0 ₫' }}
+            </span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="voucherDiscount" label="Giảm giá" width="125" align="right">
+          <template #default="{ row }">
+            <span class="cell-standard">
+              {{
+                row.voucherDiscount && row.voucherDiscount > 0
+                  ? new Intl.NumberFormat('vi-VN').format(row.voucherDiscount) + ' ₫'
+                  : '—'
+              }}
+            </span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="voucherFinalTotal" label="Tổng tiền" width="140" align="right">
+          <template #default="{ row }">
+            <span class="cell-standard font-semibold">
+              {{
+                row.voucherFinalTotal
+                  ? new Intl.NumberFormat('vi-VN').format(row.voucherFinalTotal) + ' ₫'
+                  : row.totalCost
+                    ? new Intl.NumberFormat('vi-VN').format(row.totalCost) + ' ₫'
+                    : '0 ₫'
+              }}
+            </span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="status" label="Trạng thái" min-width="145" align="center">
+          <template #default="{ row }">
+            <ElTag :type="statusTagType(row.status)" effect="light">
+              {{ getStatusText(row.status) }}
+            </ElTag>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="createdAt" label="Tạo lúc" min-width="155" align="center">
+          <template #default="{ row }">
+            <span class="cell-standard">
+              {{ row.createdAt ? dayjs(row.createdAt).format('DD/MM/YYYY HH:mm') : '—' }}
+            </span>
+          </template>
+        </ElTableColumn>
+      </ElTable>
+
+      <div class="pagination-bar">
+        <div class="pagination-summary">{{ paginationSummary }}</div>
+        <ElPagination
+          background
+          layout="prev, pager, next"
+          :current-page="pagination.current"
+          :page-size="pagination.size"
+          :total="pagination.total"
+          @current-change="handleCurrentChange"
+        />
+      </div>
     </ElCard>
 
     <ElDialog

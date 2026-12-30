@@ -6,7 +6,19 @@ export const openExternalLink = (link: string) => {
   window.open(link, '_blank');
 };
 
-export const handleMenuJump = (item: AppRouteRecord, jumpToFirst: boolean = false) => {
+const navigateToPath = (path: string, openInNewTab: boolean) => {
+  if (openInNewTab) {
+    const resolved = router.resolve(path);
+    return window.open(resolved.href, '_blank');
+  }
+  return router.push(path);
+};
+
+export const handleMenuJump = (
+  item: AppRouteRecord,
+  jumpToFirst: boolean = false,
+  openInNewTab: boolean = false
+) => {
   const { link, isIframe } = item.meta;
   if (link && !isIframe) {
     return openExternalLink(link);
@@ -14,7 +26,7 @@ export const handleMenuJump = (item: AppRouteRecord, jumpToFirst: boolean = fals
 
   if (!jumpToFirst || !item.children?.length) {
     const targetPath = item.path.startsWith('/') ? item.path : `/reporting/${item.path}`;
-    return router.push(targetPath);
+    return navigateToPath(targetPath, openInNewTab);
   }
 
   const findFirstLeafMenu = (items: AppRouteRecord[]): AppRouteRecord | undefined => {
@@ -29,7 +41,7 @@ export const handleMenuJump = (item: AppRouteRecord, jumpToFirst: boolean = fals
   const firstChild = findFirstLeafMenu(item.children);
 
   if (!firstChild) {
-    return router.push(item.path);
+    return navigateToPath(item.path, openInNewTab);
   }
 
   if (firstChild.meta?.link) {
@@ -39,5 +51,5 @@ export const handleMenuJump = (item: AppRouteRecord, jumpToFirst: boolean = fals
   const targetFirstPath = firstChild.path.startsWith('/')
     ? firstChild.path
     : `/reporting/${firstChild.path}`;
-  router.push(targetFirstPath);
+  return navigateToPath(targetFirstPath, openInNewTab);
 };

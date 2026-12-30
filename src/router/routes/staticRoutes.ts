@@ -42,13 +42,6 @@ export const staticRoutes: AppRouteRecordRaw[] = [
     component: () => import('@view/error/403.vue'),
     meta: { title: '403', isHideTab: true },
   },
-
-  {
-    path: '/500',
-    name: 'Exception500',
-    component: () => import('@view/error/500.vue'),
-    meta: { title: '500', isHideTab: true },
-  },
   {
     path: '/outside',
     component: () => import('@/modules/index/index.vue'),

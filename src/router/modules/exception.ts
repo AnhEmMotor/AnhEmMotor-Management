@@ -32,16 +32,5 @@ export const exceptionRoutes: AppRouteRecord = {
         isFullPage: true,
       },
     },
-    {
-      path: '500',
-      name: 'Exception500',
-      component: '/exception/500',
-      meta: {
-        title: 'menus.exception.serverError',
-        keepAlive: true,
-        isHideTab: true,
-        isFullPage: true,
-      },
-    },
   ],
 };

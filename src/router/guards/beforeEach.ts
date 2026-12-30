@@ -1,6 +1,7 @@
 import type { Router, RouteLocationNormalized } from 'vue-router';
 import { nextTick } from 'vue';
 import NProgress from 'nprogress';
+import { ElNotification } from 'element-plus';
 import type { NavigationGuardReturn } from 'vue-router';
 import { useSettingStore } from '@/application/store/setting';
 import { useUserStore } from '@/application/store/user';
@@ -103,8 +104,16 @@ export function setupBeforeEachGuard(router: Router): void {
       return await handleRouteGuard(to, from, router);
     } catch (error) {
       console.error('[RouteGuard] Routing error:', error);
+      NProgress.done();
       closeLoading();
-      return { name: 'Exception500' };
+      if (!isHttpError(error)) {
+        ElNotification.error({
+          title: 'Có lỗi từ hệ thống',
+          message: (error as Error)?.message || 'Lỗi máy chủ nội bộ (500), vui lòng thử lại sau',
+          position: 'top-right',
+        });
+      }
+      return false;
     }
   });
 }
@@ -138,9 +147,15 @@ async function handleRouteGuard(
   if (routeInitFailed) {
     if (to.matched.length > 0) {
       return true;
-    } else {
-      return { name: 'Exception500', replace: true };
     }
+    NProgress.done();
+    routeInitFailed = false;
+    ElNotification.error({
+      title: 'Có lỗi từ hệ thống',
+      message: 'Lỗi máy chủ nội bộ (500), vui lòng thử lại sau',
+      position: 'top-right',
+    });
+    return false;
   }
 
   if (!routeRegistry?.isRegistered() && userStore.isLogin) {
@@ -359,6 +374,7 @@ async function handleDynamicRoutes(
   } catch (error) {
     console.error('[RouteGuard] Có lỗi xảy ra:', error);
 
+    NProgress.done();
     closeLoading();
 
     if (isUnauthorizedError(error)) {
@@ -371,9 +387,15 @@ async function handleDynamicRoutes(
 
     if (isHttpError(error)) {
       console.error(`[RouteGuard] Error code: ${error.code}, Message: ${error.message}`);
+    } else {
+      ElNotification.error({
+        title: 'Có lỗi từ hệ thống',
+        message: (error as Error)?.message || 'Lỗi máy chủ nội bộ (500), vui lòng thử lại sau',
+        position: 'top-right',
+      });
     }
 
-    return { name: 'Exception500', replace: true };
+    return false;
   }
 }
 

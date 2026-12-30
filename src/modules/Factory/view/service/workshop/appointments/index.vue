@@ -2,12 +2,11 @@
 import dayjs from 'dayjs';
 import { useRouter } from 'vue-router';
 import { computed, ref } from 'vue';
-import { Refresh, Plus, Check, CloseBold, Document, Edit } from '@element-plus/icons-vue';
+import { Refresh, Plus, Check, CloseBold, Document, Edit, Search } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 
 import type { BookingAppointment } from '@/domain/bookingAppointments/types';
 import { BookingAppointmentApi } from '@/api/booking-appointment.api';
-import ArtDateRangeQuick from '@/components/core/forms/art-date-range-quick/index.vue';
 
 defineOptions({ name: 'BookingAppointmentList' });
 
@@ -16,73 +15,66 @@ const loading = ref(false);
 const tableRef = ref();
 const data = ref<BookingAppointment[]>([]);
 const allValidItems = ref<BookingAppointment[]>([]);
-const searchParams = ref<any>({});
-const columnChecks = ref<any[]>([]);
+const searchParams = ref<any>({
+  keyword: '',
+  serviceType: '',
+  status: '',
+  dateStart: '',
+  dateEnd: '',
+});
+const selectedMonth = ref<number | null>(null);
+const currentRealYear = new Date().getFullYear();
+const MONTH_OPTIONS = Array.from({ length: 12 }, (_, idx) => idx + 1);
 const pagination = ref<any>({ current: 1, size: 10, total: 0 });
 
 const formMode = ref<'create' | 'edit' | 'detail'>('create');
 
-const columns = computed(() => {
-  return [
-    { prop: 'id', label: 'ID', width: 60, align: 'center' },
-    { prop: 'fullName', label: 'Họ tên', minWidth: 130 },
-    { prop: 'phone', label: 'SĐT', width: 115 },
-    {
-      prop: 'serviceType',
-      label: 'Loại dịch vụ',
-      width: 110,
-      align: 'center',
-      useSlot: true,
-      slot: 'serviceType',
-    },
-    {
-      prop: 'appointmentAt',
-      label: 'Ngày / giờ hẹn',
-      width: 145,
-      useSlot: true,
-      slot: 'appointmentAt',
-    },
-    {
-      prop: 'status',
-      label: 'Trạng thái',
-      minWidth: 155,
-      align: 'center',
-      useSlot: true,
-      slot: 'status',
-    },
-    {
-      prop: 'confirmedByName',
-      label: 'Xác nhận bởi',
-      minWidth: 120,
-    },
-    {
-      prop: 'createdAt',
-      label: 'Tạo lúc',
-      width: 145,
-      useSlot: true,
-      slot: 'createdAt',
-    },
-    {
-      prop: 'operation',
-      label: 'Hành động',
-      width: 140,
-      align: 'center',
-      fixed: 'right' as const,
-      useSlot: true,
-      slot: 'operation',
-    },
-  ];
+const paginationSummary = computed(() => {
+  const total = pagination.value.total || 0;
+  if (total === 0) return 'Hiển thị 0 tới 0 của 0 dữ liệu';
+  const start = (pagination.value.current - 1) * pagination.value.size + 1;
+  const end = Math.min(pagination.value.current * pagination.value.size, total);
+  return `Hiển thị ${start} tới ${end} của ${total} dữ liệu`;
 });
 
-const counts = computed(() => {
-  const safe = allValidItems.value || [];
-  return {
-    total: safe.length,
-    pending: safe.filter((x) => x.status === 'Pending').length,
-    confirmed: safe.filter((x) => x.status === 'Confirmed').length,
-    cancelled: safe.filter((x) => x.status === 'Cancelled').length,
-  };
-});
+const selectMonth = (month: number) => {
+  if (selectedMonth.value === month) {
+    selectedMonth.value = null;
+    searchParams.value.dateStart = '';
+    searchParams.value.dateEnd = '';
+  } else {
+    selectedMonth.value = month;
+    const mm = String(month).padStart(2, '0');
+    const lastDay = String(new Date(currentRealYear, month, 0).getDate()).padStart(2, '0');
+    searchParams.value.dateStart = `${currentRealYear}-${mm}-01`;
+    searchParams.value.dateEnd = `${currentRealYear}-${mm}-${lastDay}`;
+  }
+  pagination.value.current = 1;
+  applyLocalFilterAndPagination();
+};
+
+const onDateRangeChange = () => {
+  selectedMonth.value = null;
+  pagination.value.current = 1;
+  applyLocalFilterAndPagination();
+};
+
+const handleRowCommand = (command: string, row: BookingAppointment) => {
+  switch (command) {
+    case 'confirm':
+      openConfirmDialog(row);
+      break;
+    case 'edit':
+      openEditDialog(row);
+      break;
+    case 'cancel':
+      openCancelDialog(row);
+      break;
+    case 'detail':
+      openDetail(row);
+      break;
+  }
+};
 
 const statusTagType = (status: string) => {
   switch (status) {
@@ -159,8 +151,9 @@ const applyLocalFilterAndPagination = () => {
   if (searchParams.value.status) {
     filtered = filtered.filter((x) => x.status === searchParams.value.status);
   }
-  if (Array.isArray(searchParams.value.dateRange)) {
-    const [startStr, endStr] = searchParams.value.dateRange;
+  if (searchParams.value.dateStart || searchParams.value.dateEnd) {
+    const startStr = searchParams.value.dateStart;
+    const endStr = searchParams.value.dateEnd;
     filtered = filtered.filter((x) => {
       const rawDate = x.appointmentAt || x.preferredDate || x.createdAt;
       if (!rawDate) return false;
@@ -177,14 +170,15 @@ const applyLocalFilterAndPagination = () => {
   data.value = filtered.slice(start, end);
 };
 
-const handleSearch = (params: any) => {
-  searchParams.value = params || {};
-  pagination.value.current = 1;
-  applyLocalFilterAndPagination();
-};
-
 const handleReset = () => {
-  searchParams.value = {};
+  selectedMonth.value = null;
+  searchParams.value = {
+    keyword: '',
+    serviceType: '',
+    status: '',
+    dateStart: '',
+    dateEnd: '',
+  };
   pagination.value.current = 1;
   applyLocalFilterAndPagination();
 };
@@ -421,143 +415,261 @@ refreshData();
 </script>
 
 <template>
-  <div class="resp-page flex flex-col gap-4 pb-5">
-    <div class="flex items-start justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold">
-          {{ $t('WorkshopAppointments') }}
-        </h1>
-      </div>
-
-      <div class="flex gap-2">
-        <ElButton :icon="Refresh" type="primary" :loading="loading" @click="refreshData">
-          Làm mới
-        </ElButton>
-        <ElButton type="success" :icon="Plus" :loading="loading" @click="openCreateDialog">
-          Tạo lịch hẹn
-        </ElButton>
-      </div>
-    </div>
-
-    <ArtSearchBar
-      v-model="searchParams"
-      :items="searchItems"
-      :label-width="110"
-      :span="5"
-      @search="handleSearch"
-      @reset="handleReset"
-    >
-      <template #dateRange>
-        <ArtDateRangeQuick v-model="searchParams.dateRange" @change="applyLocalFilterAndPagination" />
-      </template>
-    </ArtSearchBar>
-
-    <ElCard class="flex-1 art-table-card">
-      <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="refreshData">
-        <template #left>
-          <ElTag type="info" class="mr-2"> Total: {{ pagination?.total ?? 0 }} </ElTag>
-        </template>
-      </ArtTableHeader>
-
-      <ArtTable
-        ref="tableRef"
-        row-key="id"
-        :loading="loading"
-        :data="data"
-        :columns="columns"
-        :pagination="pagination"
-        @pagination:size-change="handleSizeChange"
-        @pagination:current-change="handleCurrentChange"
-      >
-        <template #createdAt="{ row }">
-          {{ row.createdAt ? dayjs(row.createdAt).format('DD/MM/YYYY HH:mm') : '' }}
-        </template>
-        <template #appointmentAt="{ row }">
-          {{
-            row.appointmentAt
-              ? dayjs(row.appointmentAt).format('DD/MM/YYYY HH:mm')
-              : row.preferredDate
-                ? dayjs(row.preferredDate).format('DD/MM/YYYY')
-                : '-'
-          }}
-        </template>
-        <template #status="{ row }">
-          <ElTag :type="statusTagType(row.status)">
-            {{ getStatusText(row.status) }}
-          </ElTag>
-        </template>
-        <template #serviceType="{ row }">
-          <ElButton
-            v-if="row.serviceType === 'RepairService'"
-            link
-            type="primary"
-            @click="goToRepair(row)"
-          >
-            Sửa chữa
-          </ElButton>
-          <ElButton
-            v-else-if="row.serviceType === 'WarrantyService'"
-            link
-            type="warning"
-            @click="goToWarranty(row)"
-          >
-            Bảo hành
-          </ElButton>
-          <span v-else class="text-slate-400">-</span>
-        </template>
-        <template #operation="{ row }">
-          <div class="flex items-center justify-center gap-1.5">
-            <ElTooltip v-if="row.status === 'Pending'" content="Xác nhận" placement="top">
-              <ElButton
-                size="small"
-                circle
-                plain
-                type="success"
-                :icon="Check"
-                @click="openConfirmDialog(row)"
-              />
-            </ElTooltip>
-            <ElTooltip
-              v-if="row.status === 'Pending' || row.status === 'Confirmed'"
-              content="Chỉnh sửa"
-              placement="top"
+  <div class="resp-page">
+    <ElCard shadow="never" class="standard-list-card">
+      <div class="filter-bar">
+        <div class="filter-bar__left">
+          <div class="filter-field">
+            <span class="filter-field__label">Trạng thái</span>
+            <ElSelect
+              v-model="searchParams.status"
+              placeholder="Tất cả trạng thái"
+              clearable
+              class="filter-field__control"
+              @change="applyLocalFilterAndPagination"
             >
-              <ElButton
-                size="small"
-                circle
-                plain
-                type="warning"
-                :icon="Edit"
-                @click="openEditDialog(row)"
-              />
-            </ElTooltip>
-            <ElTooltip
-              v-if="row.status === 'Pending' || row.status === 'Confirmed'"
-              content="Hủy"
-              placement="top"
-            >
-              <ElButton
-                size="small"
-                circle
-                plain
-                type="danger"
-                :icon="CloseBold"
-                @click="openCancelDialog(row)"
-              />
-            </ElTooltip>
-            <ElTooltip content="Chi tiết" placement="top">
-              <ElButton
-                size="small"
-                circle
-                plain
-                type="info"
-                :icon="Document"
-                @click="openDetail(row)"
-              />
-            </ElTooltip>
+              <ElOption label="Đang chờ xác nhận" value="Pending" />
+              <ElOption label="Đã xác nhận" value="Confirmed" />
+              <ElOption label="Đã hủy" value="Cancelled" />
+            </ElSelect>
           </div>
-        </template>
-      </ArtTable>
+
+          <div class="filter-field">
+            <span class="filter-field__label">Loại dịch vụ</span>
+            <ElSelect
+              v-model="searchParams.serviceType"
+              placeholder="Tất cả dịch vụ"
+              clearable
+              class="filter-field__control"
+              @change="applyLocalFilterAndPagination"
+            >
+              <ElOption label="Sửa chữa" value="RepairService" />
+              <ElOption label="Bảo hành" value="WarrantyService" />
+            </ElSelect>
+          </div>
+
+          <div class="date-filter-block">
+            <div class="month-pills">
+              <ElButton
+                v-for="m in MONTH_OPTIONS"
+                :key="m"
+                size="small"
+                :type="selectedMonth === m ? 'primary' : 'default'"
+                :plain="selectedMonth !== m"
+                class="month-pill-btn"
+                @click="selectMonth(m)"
+              >
+                T{{ m }}
+              </ElButton>
+            </div>
+
+            <div class="date-range-group">
+              <span class="date-range-group__label">Ngày hẹn</span>
+              <ElDatePicker
+                v-model="searchParams.dateStart"
+                type="date"
+                placeholder="Từ ngày"
+                format="DD/MM/YYYY"
+                value-format="YYYY-MM-DD"
+                class="date-range-group__picker"
+                clearable
+                @change="onDateRangeChange"
+              />
+              <span class="date-range-group__sep">đến</span>
+              <ElDatePicker
+                v-model="searchParams.dateEnd"
+                type="date"
+                placeholder="Đến ngày"
+                format="DD/MM/YYYY"
+                value-format="YYYY-MM-DD"
+                class="date-range-group__picker"
+                clearable
+                @change="onDateRangeChange"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-bar__right">
+          <ElButton :icon="Refresh" plain type="primary" :loading="loading" @click="handleReset">
+            Tải lại
+          </ElButton>
+          <ElButton type="primary" :icon="Plus" :loading="loading" @click="openCreateDialog">
+            Tạo lịch hẹn
+          </ElButton>
+        </div>
+      </div>
+
+      <div class="table-toolbar">
+        <div class="table-toolbar__size">
+          <span>Hiển thị</span>
+          <ElSelect
+            :model-value="pagination.size"
+            size="small"
+            class="table-toolbar__size-select"
+            @change="handleSizeChange"
+          >
+            <ElOption :value="10" label="10" />
+            <ElOption :value="20" label="20" />
+            <ElOption :value="50" label="50" />
+            <ElOption :value="100" label="100" />
+          </ElSelect>
+          <span>dữ liệu</span>
+        </div>
+
+        <div class="table-toolbar__search">
+          <span>Tìm kiếm:</span>
+          <ElInput
+            v-model="searchParams.keyword"
+            placeholder="Nhập họ tên hoặc SĐT..."
+            clearable
+            size="small"
+            class="table-toolbar__search-input"
+            @input="applyLocalFilterAndPagination"
+          >
+            <template #prefix>
+              <ElIcon><Search /></ElIcon>
+            </template>
+          </ElInput>
+        </div>
+      </div>
+
+      <ElTable v-loading="loading" :data="data" border stripe class="w-full" row-key="id">
+        <ElTableColumn label="Thao tác" width="130" align="center">
+          <template #default="{ row }">
+            <ElDropdown
+              trigger="click"
+              @command="(cmd: string) => handleRowCommand(cmd, row as BookingAppointment)"
+            >
+              <ElButton size="small" plain>
+                Hành động
+                <ArtSvgIcon icon="ri:arrow-down-s-line" class="ml-1" />
+              </ElButton>
+              <template #dropdown>
+                <ElDropdownMenu>
+                  <ElDropdownItem v-if="row.status === 'Pending'" command="confirm">
+                    <ElIcon><Check /></ElIcon>
+                    Xác nhận
+                  </ElDropdownItem>
+                  <ElDropdownItem
+                    v-if="row.status === 'Pending' || row.status === 'Confirmed'"
+                    command="edit"
+                  >
+                    <ElIcon><Edit /></ElIcon>
+                    Chỉnh sửa
+                  </ElDropdownItem>
+                  <ElDropdownItem
+                    v-if="row.status === 'Pending' || row.status === 'Confirmed'"
+                    command="cancel"
+                    class="text-[var(--el-color-danger)]"
+                  >
+                    <ElIcon><CloseBold /></ElIcon>
+                    Hủy lịch hẹn
+                  </ElDropdownItem>
+                  <ElDropdownItem command="detail" divided>
+                    <ElIcon><Document /></ElIcon>
+                    Chi tiết
+                  </ElDropdownItem>
+                </ElDropdownMenu>
+              </template>
+            </ElDropdown>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="id" label="Mã LH" min-width="95" align="center">
+          <template #default="{ row }">
+            <button
+              type="button"
+              class="code-highlight bg-transparent border-0 p-0 cursor-pointer hover:underline"
+              @click="openDetail(row as BookingAppointment)"
+            >
+              #{{ row.id }}
+            </button>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="fullName" label="Họ tên" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="cell-standard font-medium">{{ row.fullName || '—' }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="phone" label="SĐT" min-width="130">
+          <template #default="{ row }">
+            <span class="cell-standard">{{ row.phone || '—' }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="serviceType" label="Loại dịch vụ" min-width="130" align="center">
+          <template #default="{ row }">
+            <ElButton
+              v-if="row.serviceType === 'RepairService'"
+              link
+              type="primary"
+              @click="goToRepair(row as BookingAppointment)"
+            >
+              Sửa chữa
+            </ElButton>
+            <ElButton
+              v-else-if="row.serviceType === 'WarrantyService'"
+              link
+              type="warning"
+              @click="goToWarranty(row as BookingAppointment)"
+            >
+              Bảo hành
+            </ElButton>
+            <span v-else class="cell-standard">—</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn label="Ngày / giờ hẹn" min-width="160" align="center">
+          <template #default="{ row }">
+            <span class="cell-standard">
+              {{
+                row.appointmentAt
+                  ? dayjs(row.appointmentAt).format('DD/MM/YYYY HH:mm')
+                  : row.preferredDate
+                    ? dayjs(row.preferredDate).format('DD/MM/YYYY')
+                    : '—'
+              }}
+            </span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="status" label="Trạng thái" min-width="165" align="center">
+          <template #default="{ row }">
+            <ElTag :type="statusTagType(row.status)">
+              {{ getStatusText(row.status) }}
+            </ElTag>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="confirmedByName" label="Xác nhận bởi" min-width="145">
+          <template #default="{ row }">
+            <span class="cell-standard">{{ row.confirmedByName || '—' }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn prop="createdAt" label="Tạo lúc" min-width="155" align="center">
+          <template #default="{ row }">
+            <span class="cell-standard">
+              {{ row.createdAt ? dayjs(row.createdAt).format('DD/MM/YYYY HH:mm') : '—' }}
+            </span>
+          </template>
+        </ElTableColumn>
+      </ElTable>
+
+      <div class="pagination-bar">
+        <div class="pagination-summary">{{ paginationSummary }}</div>
+        <ElPagination
+          background
+          layout="prev, pager, next"
+          :current-page="pagination.current"
+          :page-size="pagination.size"
+          :total="pagination.total"
+          @current-change="handleCurrentChange"
+        />
+      </div>
     </ElCard>
 
     <ElDialog
